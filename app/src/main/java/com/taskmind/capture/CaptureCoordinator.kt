@@ -116,11 +116,12 @@ class CaptureCoordinator(
         // still part of the conversation. Keyed like the capture would be, so
         // the same message re-posted, or moved here later by retention, is
         // kept once.
-        if (remember != null && fields.packageName in WHATSAPP && resolved.messageText.isNotBlank() &&
+        val keep = remember
+        if (keep != null && fields.packageName in WHATSAPP && resolved.messageText.isNotBlank() &&
             !(fields.isGroupSummary && resolved.senderKey.isBlank())
         ) {
             runCatching {
-                remember.invoke(
+                keep(
                     com.taskmind.data.memory.MemoryStore.Message(
                         source = com.taskmind.data.memory.MemoryStore.SOURCE_CAPTURE,
                         ext = SourceRef.forNotification(fields.packageName, resolved.senderKey, resolved.messageText),
