@@ -135,6 +135,8 @@ fun TaskListScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val undo by viewModel.undo.collectAsStateWithLifecycle()
+    val pulse by viewModel.pulse.collectAsStateWithLifecycle()
+    val pulseContext = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -252,6 +254,24 @@ fun TaskListScreen(
             // two colleagues, so it is asked for here, where it will be seen,
             // rather than on a settings page nobody opens. The review inbox
             // used to hold this spot; the Review tab's badge already says it.
+            // v1.37.1: when capture has stopped, that comes first, with its fix.
+            pulse?.let { problem ->
+                PulseBanner(problem) {
+                    when (problem.action) {
+                        com.taskmind.core.CapturePulse.Action.FIX_NOTIFICATION_ACCESS -> runCatching {
+                            pulseContext.startActivity(
+                                com.taskmind.capture.NotificationCaptureService.settingsIntent()
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                        com.taskmind.core.CapturePulse.Action.RETRY_NOW -> viewModel.retryCaptureNow()
+                        com.taskmind.core.CapturePulse.Action.OPEN_HEALTH -> onOpenStatus()
+                        com.taskmind.core.CapturePulse.Action.OPEN_PRIVACY,
+                        com.taskmind.core.CapturePulse.Action.OPEN_PROVIDERS -> onOpenSettings()
+                    }
+                }
+            }
+
             if (!state.ownNamesSet) {
                 NameBanner(
                     title = "Tell TaskMind your name",
@@ -989,6 +1009,33 @@ private fun BundleHeading(group: TaskBundles.Group, onCompleteAll: () -> Unit) {
             )
         }
         TextButton(onClick = onCompleteAll) { Text("Complete all") }
+    }
+}
+
+/** What is stopping capture, in the error colours, with the one button that fixes it (v1.37.1). */
+@Composable
+private fun PulseBanner(problem: com.taskmind.core.CapturePulse.Problem, onAction: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(Radius.card),
+        color = MaterialTheme.colorScheme.errorContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.edge, vertical = Space.snug),
+    ) {
+        Column(Modifier.padding(Space.edge)) {
+            Text(
+                problem.title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Text(
+                problem.body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            TextButton(onClick = onAction) { Text(problem.actionLabel) }
+        }
     }
 }
 

@@ -167,6 +167,49 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
 
     private val filters = MutableStateFlow(TaskListUiState())
 
+    /** v1.37.1: what is stopping capture right now, or null when it works. */
+    private val _pulse = MutableStateFlow<com.taskmind.core.CapturePulse.Problem?>(null)
+    val pulse: StateFlow<com.taskmind.core.CapturePulse.Problem?> = _pulse.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            while (true) {
+                _pulse.value = runCatching { readPulse() }.getOrNull()
+                kotlinx.coroutines.delay(30_000)
+            }
+        }
+    }
+
+    private suspend fun readPulse(): com.taskmind.core.CapturePulse.Problem? = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        val s = container.settingsRepository.current()
+        val raw = container.database.rawCaptureDao()
+        val now = System.currentTimeMillis()
+        com.taskmind.core.CapturePulse.assess(
+            com.taskmind.core.CapturePulse.Input(
+                now = now,
+                notificationAccess = com.taskmind.capture.NotificationCaptureService.isEnabled(container.context),
+                cloudConsent = s.cloudConsent,
+                captureNotifications = s.captureNotifications,
+                hasKey = container.secretStore.hasLlmKey(),
+                whatsAppLastSeen = container.database.seenPackageDao().lastSeen(listOf("com.whatsapp", "com.whatsapp.w4b")),
+                pending = raw.countByState(com.taskmind.core.CaptureState.PENDING_EXTRACTION),
+                oldestPendingAt = raw.oldestCapturedAt(com.taskmind.core.CaptureState.PENDING_EXTRACTION),
+                blocked = raw.countByState(com.taskmind.core.CaptureState.BLOCKED_CONFIG),
+                cooldownUntil = container.runtimeStateStore.current().llmCooldown.until,
+            ),
+        )
+    }
+
+    /** The banner's button for "read them now" and "stuck" problems. */
+    fun retryCaptureNow() {
+        viewModelScope.launch {
+            runCatching { container.extractionPipeline.retryBlockedNow() }
+            com.taskmind.work.Scheduler.enqueueExtraction(container.context)
+            kotlinx.coroutines.delay(5_000)
+            _pulse.value = runCatching { readPulse() }.getOrNull()
+        }
+    }
+
     private val profiles = ProfileStore(container.context)
 
     init {
