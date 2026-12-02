@@ -210,6 +210,9 @@ class AppContainer(context: Context) {
             rawCaptureDao = database.rawCaptureDao(),
             seenPackageDao = database.seenPackageDao(),
             logger = logger,
+            remember = { message ->
+                memoryStore.insertAll(listOf(message))
+            },
         )
     }
 

@@ -230,6 +230,39 @@ class MemoryStore(context: Context) {
         arrayOf(SOURCE_WHATSAPP, chat, since.toString()),
     )
 
+    /**
+     * Messages kept live from notifications (v1.37.1) that the backup now has
+     * too - the same words in the same chat within ten minutes - are removed,
+     * so a message is not found twice. Only captures newer than [since] are
+     * looked at. Returns how many went.
+     */
+    fun dropCapturesCoveredByBackup(since: Long): Int {
+        val db = helper.writableDatabase
+        val ids = db.rawQuery(
+            "SELECT c.id FROM messages c WHERE c.source = ? AND c.at > ? AND EXISTS (" +
+                "SELECT 1 FROM messages w WHERE w.source = ? AND w.chat = c.chat AND w.body = c.body " +
+                "AND w.at BETWEEN c.at - 600000 AND c.at + 600000)",
+            arrayOf(SOURCE_CAPTURE, since.toString(), SOURCE_WHATSAPP),
+        ).use { c ->
+            val out = ArrayList<Long>(c.count)
+            while (c.moveToNext()) out += c.getLong(0)
+            out
+        }
+        if (ids.isEmpty()) return 0
+        db.beginTransaction()
+        try {
+            for (part in ids.chunked(500)) {
+                val list = part.joinToString(",")
+                db.execSQL("DELETE FROM messages_fts WHERE docid IN ($list)")
+                db.execSQL("DELETE FROM messages WHERE id IN ($list)")
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return ids.size
+    }
+
     /** How many messages came from [source]. */
     fun countFrom(source: String): Int = helper.readableDatabase
         .rawQuery("SELECT COUNT(*) FROM messages WHERE source = ?", arrayOf(source))

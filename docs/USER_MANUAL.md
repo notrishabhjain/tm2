@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Nov 16, 2026 · @RJ · For TaskMind 1.37.0
+Nov 16, 2026 · @RJ · For TaskMind 1.37.1
 
 ## Welcome
 
@@ -159,6 +159,10 @@ Everything else is read straight away too. TaskMind no longer waits for Android 
 ### What it cannot see
 
 TaskMind reads notifications, so it misses what never notifies the phone: a chat you had open on screen, a muted group, WhatsApp Web on your laptop. For those, share the chat text or a screenshot to TaskMind, or use a brain dump. Email, calls, voice and screenshots do not depend on notifications.
+
+## When capture stops
+
+If something stops messages becoming tasks, a red card at the top of the task list says what and offers the fix: notification access switched off by the phone (**Turn it on**), the AI paused by its daily limit until a time (**Details**), messages waiting longer than 15 minutes (**Read them now**), a rejected key or model (**Check the provider**), or no WhatsApp message seen for 12 hours in the daytime (**Open Health**). When everything works, there is no card.
 
 ## The Inbox
 
@@ -398,6 +402,8 @@ TaskMind can read every WhatsApp chat at once, both sides, from WhatsApp's own b
 5. In TaskMind, open **Settings, You and your chats, Your WhatsApp history**, type the key and tap **Read my chats**.
 
 A large backup takes a few minutes. When it finishes the card shows how many messages and chats were read. After that it **keeps itself up to date**: WhatsApp writes a new backup every night (unless you changed that in WhatsApp), and TaskMind reads the new messages from it on its own, a few hours later, while the battery is not low. **Read again** still does it at once. The key is remembered.
+
+**Today's messages too.** Every WhatsApp message a notification shows goes into the same memory the moment it arrives, task or not, so search, person pages, briefings and the Twin know today's conversation and not only what the last backup held. When the next backup brings in the same message, the live copy is dropped so it is not found twice. If the card says the automatic refresh cannot find the backup, allow **All files access** on Health.
 
 The history is memory, not a task source: it is what the Twin, search, person pages and briefings answer from. Tasks come from messages as they arrive (notifications, and your replies if that is on), never from old history. If the backup is not found, allow **All files access** on Health or use **Choose the file**.
 

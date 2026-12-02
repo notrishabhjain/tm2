@@ -223,6 +223,10 @@ interface RawCaptureDao {
     @Query("SELECT COUNT(*) FROM raw_captures WHERE state = :state")
     suspend fun countByState(state: CaptureState): Int
 
+    /** When the oldest capture in [state] was taken; null when there is none (v1.37.1). */
+    @Query("SELECT MIN(capturedAt) FROM raw_captures WHERE state = :state")
+    suspend fun oldestCapturedAt(state: CaptureState): Long?
+
     @Query("SELECT COUNT(*) FROM raw_captures")
     suspend fun total(): Int
 
@@ -455,6 +459,10 @@ interface SeenPackageDao {
 
     @Query("SELECT * FROM seen_packages ORDER BY notificationCount DESC, packageName ASC")
     fun observeAll(): Flow<List<SeenPackageEntity>>
+
+    /** When [packageName] last posted any notification; null when never (v1.37.1). */
+    @Query("SELECT MAX(lastSeenAt) FROM seen_packages WHERE packageName IN (:packageName)")
+    suspend fun lastSeen(packageName: List<String>): Long?
 
     @Query("DELETE FROM seen_packages")
     suspend fun deleteAll()

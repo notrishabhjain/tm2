@@ -32,11 +32,20 @@ class CaptureCoordinator(
     private val rawCaptureDao: RawCaptureDao,
     private val seenPackageDao: SeenPackageDao,
     private val logger: ActivityLogger,
+    /**
+     * v1.37.1: every WhatsApp message a notification shows goes into the
+     * long-term memory at once, task or not, so search, person pages,
+     * briefings and the Twin know today's messages - not only what the last
+     * backup held. Null in tests.
+     */
+    private val remember: ((com.taskmind.data.memory.MemoryStore.Message) -> Unit)? = null,
 ) {
 
     companion object {
         /** What mail read from the mailbox carries as its "app". */
         const val EMAIL_APP = "email"
+
+        private val WHATSAPP = setOf("com.whatsapp", "com.whatsapp.w4b")
     }
 
     sealed interface Outcome {
@@ -101,6 +110,30 @@ class CaptureCoordinator(
         if (resolved == null) {
             logger.write(Stage.PREFILTER, LogLevel.DEBUG, "no usable text", fields.packageName)
             return Outcome.Unusable
+        }
+
+        // Into the memory before any filter: a message that is not a task is
+        // still part of the conversation. Keyed like the capture would be, so
+        // the same message re-posted, or moved here later by retention, is
+        // kept once.
+        val keep = remember
+        if (keep != null && fields.packageName in WHATSAPP && resolved.messageText.isNotBlank() &&
+            !(fields.isGroupSummary && resolved.senderKey.isBlank())
+        ) {
+            runCatching {
+                keep(
+                    com.taskmind.data.memory.MemoryStore.Message(
+                        source = com.taskmind.data.memory.MemoryStore.SOURCE_CAPTURE,
+                        ext = SourceRef.forNotification(fields.packageName, resolved.senderKey, resolved.messageText),
+                        chat = resolved.groupName ?: resolved.senderKey.ifBlank { "Unknown" },
+                        isGroup = resolved.groupName != null,
+                        sender = resolved.senderKey.ifBlank { "Unknown" },
+                        fromMe = false,
+                        at = if (fields.postTime > 0) fields.postTime else System.currentTimeMillis(),
+                        body = resolved.messageText.take(8000),
+                    ),
+                )
+            }
         }
 
         // Who the message names, worked out once and used twice: the group
