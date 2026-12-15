@@ -202,6 +202,8 @@ Each card shows the task, who it came from, when, and the exact words it came fr
 | Drop | Deleted. Dropping within a day counts as a "no" that TaskMind learns from (see *Teaching TaskMind*) |
 | Edit | Opens the task to fix the title, date, area or anything else first |
 
+From 1.42 you can also swipe: right to add it to your list (as **Later**), left to drop it. The same works on the **To decide** card on Today.
+
 With a backlog, **Keep all for later** clears the tab in one tap, and **Drop the rest** removes what you did not keep. **Brain dump** and **Add task** sit at the top for anything you think of while you are here.
 
 ### Maybes: possible tasks
@@ -210,6 +212,7 @@ Maybes are possible tasks TaskMind was not sure enough to add, such as a request
 
 - **Add** makes it a task as it is; **Edit and add** lets you correct it first.
 - **Dismiss** says no. It moves to Dropped.
+- From 1.42, swipe a maybe right to add it or left to dismiss it. In Dropped, swipe right to put one back.
 - Maybes nobody answers are dismissed after 7 days (change this in **Settings, Privacy and security**). After a week the tab offers to clear them in one go.
 
 ### Dropped: second chances
@@ -262,7 +265,7 @@ In Agenda, **Move to today** beside Overdue brings every late task to today in o
 ### Acting on tasks
 
 - **Tick** a task to complete it. A repeating task creates its next one when you do.
-- **Swipe** a row left or right to complete it, delete it or snooze it a day, on Today and in Tasks. The row follows your finger and the action's colour shows underneath. Once it has gone far enough, about a third of the way across, the colour deepens and the phone gives a short buzz: let go and it happens. Let go before that and nothing happens. A quick flick works too. Choose what each direction does in **Settings, Reminders and look, Swipe on a task**. With TalkBack, the same actions are in the row's actions menu.
+- **Swipe** a row left or right to complete it, delete it or snooze it a day. From 1.42 this works on every task on Today (your day, suggestions and Waiting on), in Tasks and on a person's page; the **To decide** card and the Inbox swipe right to add and left to drop. The row follows your finger and the action's colour shows underneath. Once it has gone far enough, about a third of the way across, the colour deepens and the phone gives a short buzz: let go and it happens. Let go before that and nothing happens. A quick flick works too. Choose what each direction does in **Settings, Reminders and look, Swipe on a task**. With TalkBack, the same actions are in the row's actions menu.
 - **Long-press** to select several, on Today and in Tasks. Then complete or delete them together, put them on today's list, or tap **Select all** to take every task shown.
 - **Tap a name or badge** under a task to open that person's page. Tap a section heading (**Your day**, **Waiting on**, **To decide**) to open the full list behind it. On a task, the date chip opens the date, and the source opens the person.
 
