@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -28,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.taskmind.core.SwipeDecision
@@ -47,30 +48,33 @@ import com.taskmind.ui.design.Space
 import kotlin.math.roundToInt
 
 /**
- * A task row you can swipe.
+ * One side of a swipe (v1.42): what it is called, how it looks, what it does.
  *
- * WHY THIS IS NOT MATERIAL'S SwipeToDismissBox ANY MORE (v1.42)
+ * [label] is also what a screen reader offers in the row's actions menu.
+ */
+class Swipe(
+    val label: String,
+    val icon: ImageVector,
+    val tone: Tone,
+    val act: () -> Unit,
+) {
+    /** Green for done or yes, red for gone, neutral for reversible. */
+    enum class Tone { POSITIVE, DESTRUCTIVE, NEUTRAL }
+}
+
+/** The swipe a task-list setting stands for, or null for "Nothing". */
+fun SwipeAction.toSwipe(act: () -> Unit): Swipe? = when (this) {
+    SwipeAction.COMPLETE -> Swipe(label, Icons.Filled.Check, Swipe.Tone.POSITIVE, act)
+    SwipeAction.DELETE -> Swipe(label, Icons.Outlined.Delete, Swipe.Tone.DESTRUCTIVE, act)
+    SwipeAction.SNOOZE -> Swipe(label, Icons.Outlined.Snooze, Swipe.Tone.NEUTRAL, act)
+    SwipeAction.NONE -> null
+}
+
+/**
+ * A task row you can swipe, doing what Settings says each direction does.
  *
- * The old row wrapped SwipeToDismissBox and did its work inside the state's
- * `confirmValueChange`, vetoing every change so the row sprang back. That
- * callback is a veto hook, not an "it was swiped" event: Material keeps the
- * first lambda for the row's lifetime (`rememberSwipeToDismissBoxState` does
- * not take keys), so it acted on the task and the swipe setting as they were
- * when the row was first drawn, and it can be asked more than once per swipe
- * (on reaching an edge and again on release). Swipe stopped being reliable.
- *
- * This row owns its gesture instead: a horizontal drag moves the row, the
- * colour and icon of the action show underneath, a tick of haptic feedback
- * says "let go now and it happens", and letting go past that point runs the
- * action exactly once with the task and setting as they are at that moment.
- * The row then springs back; whether it then leaves the list is up to the
- * list (a completed task leaves Today, a snoozed one may not).
- *
- * The rule for "far enough" is [SwipeDecision], which has its own tests.
- *
- * Swiping is off in selection mode, where a tap selects and a long press is
- * already taken. The same actions are offered to screen readers as custom
- * actions, so nobody needs the gesture to use them.
+ * The task list, Today and a person's page all use this; cards with their
+ * own answers (Today's "To decide", the Inbox) use [SwipeRow] directly.
  */
 @Composable
 fun SwipeableTaskRow(
@@ -79,13 +83,63 @@ fun SwipeableTaskRow(
     enabled: Boolean,
     onAction: (SwipeAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** Where the row's card sits inside the full-width row. */
+    inset: PaddingValues = PaddingValues(horizontal = Space.edge),
+    corner: Dp = Radius.row,
+    content: @Composable () -> Unit,
+) {
+    SwipeRow(
+        right = rightAction.toSwipe { onAction(rightAction) },
+        left = leftAction.toSwipe { onAction(leftAction) },
+        enabled = enabled,
+        modifier = modifier,
+        inset = inset,
+        corner = corner,
+        content = content,
+    )
+}
+
+/**
+ * Anything you can swipe left or right to act on (v1.42).
+ *
+ * WHY THIS IS NOT MATERIAL'S SwipeToDismissBox ANY MORE
+ *
+ * Up to 1.41 the task rows wrapped SwipeToDismissBox and did their work inside
+ * its `confirmValueChange`, vetoing every change so the row sprang back. A
+ * test on the real rows (LegacySwipeProbeTest, run in CI) showed what that
+ * cost: Material keeps the first callback for the row's lifetime, so a swipe
+ * acted on the task and on the swipe setting as they were when the row was
+ * first drawn - a changed setting was ignored, and a second snooze set the
+ * same date as the first, so nothing happened. And only Today's "Your day"
+ * rows could be swiped at all; the "To decide" card, suggestions, "Waiting
+ * on", the Inbox and a person's tasks could not.
+ *
+ * This row owns its gesture. A horizontal drag moves it, the colour and icon
+ * of the action show underneath, a buzz says "let go now and it happens",
+ * and letting go past that point runs the action once, with everything as it
+ * is at that moment. The row then springs back; whether it leaves the list is
+ * up to the list. The rule for "far enough" is [SwipeDecision], tested on
+ * its own; the gesture is tested on the real rows in SwipeableTaskRowTest.
+ *
+ * Taps, long presses and the buttons inside still work: a drag only starts
+ * once a finger has clearly moved sideways. Off in selection mode. The same
+ * actions are offered to screen readers as custom actions.
+ */
+@Composable
+fun SwipeRow(
+    right: Swipe?,
+    left: Swipe?,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    /** Where the card sits inside the row, so the colour sits under the card. */
+    inset: PaddingValues = PaddingValues(horizontal = Space.edge),
+    corner: Dp = Radius.row,
     content: @Composable () -> Unit,
 ) {
     // Always the latest: a row drawn before the settings loaded, or before
     // the task last changed, acts on what is true now.
-    val right by rememberUpdatedState(if (enabled) rightAction else SwipeAction.NONE)
-    val left by rememberUpdatedState(if (enabled) leftAction else SwipeAction.NONE)
-    val act by rememberUpdatedState(onAction)
+    val rightNow by rememberUpdatedState(if (enabled) right else null)
+    val leftNow by rememberUpdatedState(if (enabled) left else null)
 
     val density = LocalDensity.current.density
     val haptics = LocalHapticFeedback.current
@@ -93,8 +147,8 @@ fun SwipeableTaskRow(
     var offset by remember { mutableFloatStateOf(0f) }
 
     val dragState = rememberDraggableState { delta ->
-        val max = if (right != SwipeAction.NONE) width else 0f
-        val min = if (left != SwipeAction.NONE) -width else 0f
+        val max = if (rightNow != null) width else 0f
+        val min = if (leftNow != null) -width else 0f
         val before = offset
         val after = (before + delta).coerceIn(min, max)
         offset = after
@@ -103,15 +157,12 @@ fun SwipeableTaskRow(
         }
     }
 
-    val canSwipe = enabled && (rightAction != SwipeAction.NONE || leftAction != SwipeAction.NONE)
-
-    val a11y = buildList {
-        if (enabled && rightAction != SwipeAction.NONE) {
-            add(CustomAccessibilityAction(rightAction.label) { act(rightAction); true })
-        }
-        if (enabled && leftAction != SwipeAction.NONE && leftAction != rightAction) {
-            add(CustomAccessibilityAction(leftAction.label) { act(leftAction); true })
-        }
+    val canSwipe = enabled && (right != null || left != null)
+    val a11y = if (!enabled) {
+        emptyList()
+    } else {
+        listOfNotNull(right, left?.takeIf { it.label != right?.label })
+            .map { swipe -> CustomAccessibilityAction(swipe.label) { swipe.act(); true } }
     }
 
     Box(
@@ -123,13 +174,12 @@ fun SwipeableTaskRow(
                 orientation = Orientation.Horizontal,
                 enabled = canSwipe,
                 onDragStopped = { velocity ->
-                    val side = SwipeDecision.onRelease(offset, velocity, width, density)
-                    val action = when (side) {
-                        SwipeDecision.Side.RIGHT -> right
-                        SwipeDecision.Side.LEFT -> left
-                        null -> SwipeAction.NONE
+                    val chosen = when (SwipeDecision.onRelease(offset, velocity, width, density)) {
+                        SwipeDecision.Side.RIGHT -> rightNow
+                        SwipeDecision.Side.LEFT -> leftNow
+                        null -> null
                     }
-                    if (action != SwipeAction.NONE) act(action)
+                    chosen?.act?.invoke()
                     // Spring home. Holding the drag lock means a new touch
                     // takes over cleanly instead of fighting the animation.
                     dragState.drag(MutatePriority.Default) {
@@ -147,9 +197,11 @@ fun SwipeableTaskRow(
         if (direction != 0) {
             Box(Modifier.matchParentSize().testTag(SWIPE_BACKGROUND_TAG)) {
                 SwipeBackground(
-                    action = if (direction > 0) right else left,
+                    swipe = if (direction > 0) rightNow else leftNow,
                     armed = armed,
                     alignment = if (direction > 0) Alignment.CenterStart else Alignment.CenterEnd,
+                    inset = inset,
+                    corner = corner,
                 )
             }
         }
@@ -163,42 +215,27 @@ fun SwipeableTaskRow(
 internal const val SWIPE_BACKGROUND_TAG = "swipe-background"
 
 /**
- * What shows behind the row as it moves.
- *
- * Colour carries the meaning before the icon is readable: green for done,
- * red for gone, neutral for everything reversible in between. It deepens
- * once the row is far enough out to act, so you can see the moment to let go.
+ * What shows behind the row as it moves. The colour deepens once the row is
+ * far enough out to act, so you can see the moment to let go.
  */
 @Composable
-private fun SwipeBackground(action: SwipeAction, armed: Boolean, alignment: Alignment) {
+private fun SwipeBackground(swipe: Swipe?, armed: Boolean, alignment: Alignment, inset: PaddingValues, corner: Dp) {
+    if (swipe == null) return
     val scheme = MaterialTheme.colorScheme
-    val (colour, tint) = when (action) {
-        SwipeAction.COMPLETE -> if (armed) scheme.primary to scheme.onPrimary else scheme.primaryContainer to scheme.onPrimaryContainer
-        SwipeAction.DELETE -> if (armed) scheme.error to scheme.onError else scheme.errorContainer to scheme.onErrorContainer
-        SwipeAction.SNOOZE -> if (armed) scheme.secondary to scheme.onSecondary else scheme.secondaryContainer to scheme.onSecondaryContainer
-        SwipeAction.NONE -> Color.Transparent to Color.Transparent
+    val (colour, tint) = when (swipe.tone) {
+        Swipe.Tone.POSITIVE -> if (armed) scheme.primary to scheme.onPrimary else scheme.primaryContainer to scheme.onPrimaryContainer
+        Swipe.Tone.DESTRUCTIVE -> if (armed) scheme.error to scheme.onError else scheme.errorContainer to scheme.onErrorContainer
+        Swipe.Tone.NEUTRAL -> if (armed) scheme.secondary to scheme.onSecondary else scheme.secondaryContainer to scheme.onSecondaryContainer
     }
-    val icon: ImageVector? = when (action) {
-        SwipeAction.COMPLETE -> Icons.Filled.Check
-        SwipeAction.DELETE -> Icons.Outlined.Delete
-        SwipeAction.SNOOZE -> Icons.Outlined.Snooze
-        SwipeAction.NONE -> null
-    }
-
-    // Rows are rounded cards inset from the screen edges; the colour sits
-    // under the card, not across the whole width of the screen.
     Box(
         Modifier
             .fillMaxSize()
-            .padding(horizontal = Space.edge)
-            .padding(bottom = 2.dp)
-            .clip(RoundedCornerShape(Radius.row))
+            .padding(inset)
+            .clip(RoundedCornerShape(corner))
             .background(colour)
             .padding(horizontal = Space.section),
         contentAlignment = alignment,
     ) {
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = action.label, tint = tint)
-        }
+        Icon(imageVector = swipe.icon, contentDescription = swipe.label, tint = tint)
     }
 }

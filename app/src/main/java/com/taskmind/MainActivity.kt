@@ -721,7 +721,10 @@ fun TaskMindNavHost(
             arguments = listOf(navArgument("name") { type = NavType.StringType }),
         ) { entry ->
             val vm: com.taskmind.ui.chats.ChatsViewModel = viewModel(factory = AppViewModels.factory)
+            // v1.42: swiping a task on someone's page, with undo.
+            val tasksVm: TaskListViewModel = viewModel(factory = AppViewModels.factory)
             com.taskmind.ui.chats.PersonScreen(
+                tasks = tasksVm,
                 viewModel = vm,
                 name = entry.arguments?.getString("name").orEmpty(),
                 onBack = { navController.goBack(entry) },

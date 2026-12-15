@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -105,7 +106,7 @@ class InteractionProbeTest {
         rule.setContent {
             MaterialTheme {
                 LazyColumn(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
-                    androidx.compose.foundation.lazy.itemsIndexed(tasks, key = { _, t -> t.id }) { index, t ->
+                    itemsIndexed(tasks, key = { _, t -> t.id }) { index, t ->
                         SwipeableTaskRow(SwipeAction.COMPLETE, SwipeAction.SNOOZE, true, { log += "swipe-${t.id}" }, Modifier.testTag("row-${t.id}")) {
                             TaskRow(
                                 task = t, first = index == 0, last = index == tasks.lastIndex,

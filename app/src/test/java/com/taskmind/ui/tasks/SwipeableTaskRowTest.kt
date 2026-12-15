@@ -2,6 +2,15 @@ package com.taskmind.ui.tasks
 
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
@@ -267,6 +276,41 @@ class SwipeableTaskRowTest {
         rule.onNodeWithTag("row-c").performTouchInput { swipeLeft() }
         rule.waitForIdle()
         assertEquals(listOf("b" to SwipeAction.COMPLETE, "c" to SwipeAction.SNOOZE), actions())
+    }
+
+    /** Today's "To decide" card and the Inbox: a card with its own answers. */
+    @Test
+    fun aCardWithItsOwnAnswersSwipesAndStillOpens() {
+        val log = mutableListOf<String>()
+        rule.setContent {
+            MaterialTheme {
+                LazyColumn {
+                    item {
+                        SwipeRow(
+                            right = Swipe("Add to list", Icons.Filled.Check, Swipe.Tone.POSITIVE) { log += "add" },
+                            left = Swipe("Not a task", Icons.Outlined.Delete, Swipe.Tone.DESTRUCTIVE) { log += "drop" },
+                            modifier = Modifier.testTag("card"),
+                        ) {
+                            Surface(onClick = { log += "open" }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text("Send the deck")
+                                    Button(onClick = { log += "button" }) { Text("Keep") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.onNodeWithTag("card").performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("card").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Send the deck").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Keep").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("add", "drop", "open", "button"), log)
     }
 
     // ------------------------------------------- taps still work under it

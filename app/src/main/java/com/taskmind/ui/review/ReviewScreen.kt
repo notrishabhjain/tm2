@@ -23,6 +23,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Restore
+import com.taskmind.ui.tasks.Swipe
+import com.taskmind.ui.tasks.SwipeRow
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Schedule
@@ -205,14 +210,30 @@ fun ReviewScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(items, key = { it.id }) { item ->
-                    ReviewCard(
-                        item = item,
-                        showingDismissed = showingDismissed,
-                        onAccept = { viewModel.accept(item) },
-                        onAcceptEdited = { edit -> viewModel.acceptEdited(item, edit) },
-                        onDismiss = { viewModel.dismiss(item) },
-                        onRestore = { viewModel.restore(item) },
-                    )
+                    // v1.42: swipe right to add (or put back), left to dismiss.
+                    SwipeRow(
+                        right = if (showingDismissed) {
+                            Swipe("Put back", Icons.Outlined.Restore, Swipe.Tone.NEUTRAL) { viewModel.restore(item) }
+                        } else {
+                            Swipe("Add", Icons.Filled.Check, Swipe.Tone.POSITIVE) { viewModel.accept(item) }
+                        },
+                        left = if (showingDismissed) {
+                            null
+                        } else {
+                            Swipe("Dismiss", Icons.Outlined.Delete, Swipe.Tone.DESTRUCTIVE) { viewModel.dismiss(item) }
+                        },
+                        inset = PaddingValues(horizontal = 16.dp),
+                        corner = com.taskmind.ui.design.Radius.card,
+                    ) {
+                        ReviewCard(
+                            item = item,
+                            showingDismissed = showingDismissed,
+                            onAccept = { viewModel.accept(item) },
+                            onAcceptEdited = { edit -> viewModel.acceptEdited(item, edit) },
+                            onDismiss = { viewModel.dismiss(item) },
+                            onRestore = { viewModel.restore(item) },
+                        )
+                    }
                 }
             }
         }
@@ -262,6 +283,13 @@ private fun NewItems(
             }
         }
         items(tasks, key = { it.id }) { task ->
+            // v1.42: swipe right to add it to the list, left to drop it.
+            SwipeRow(
+                right = Swipe("Add to list", Icons.Filled.Check, Swipe.Tone.POSITIVE) { onTriage(task, TaskRepository.Triage.LATER) },
+                left = Swipe("Drop", Icons.Outlined.Delete, Swipe.Tone.DESTRUCTIVE) { onTriage(task, TaskRepository.Triage.DROP) },
+                inset = PaddingValues(horizontal = 16.dp),
+                corner = com.taskmind.ui.design.Radius.card,
+            ) {
             Card(
                 onClick = { onOpen(task.id) },
                 modifier = Modifier
@@ -333,6 +361,7 @@ private fun NewItems(
                         TextButton(onClick = { onTriage(task, TaskRepository.Triage.DROP) }) { Text("Drop") }
                     }
                 }
+            }
             }
         }
     }
