@@ -48,11 +48,14 @@ private fun style(
 )
 
 val TaskMindTypography = Typography(
-    displaySmall = style(34, 40, FontWeight.Normal, (-0.4)),
-    headlineMedium = style(26, 32, FontWeight.SemiBold, (-0.3)),
-    headlineSmall = style(22, 28, FontWeight.SemiBold, (-0.2)),
+    // v1.39: screen titles are big and heavy (Material 3 Expressive), so
+    // where you are is never in doubt.
+    displaySmall = style(36, 42, FontWeight.ExtraBold, (-0.6)),
+    headlineLarge = style(32, 38, FontWeight.ExtraBold, (-0.5)),
+    headlineMedium = style(26, 32, FontWeight.Bold, (-0.3)),
+    headlineSmall = style(22, 28, FontWeight.Bold, (-0.2)),
 
-    titleLarge = style(21, 27, FontWeight.SemiBold, (-0.2)),
+    titleLarge = style(21, 27, FontWeight.Bold, (-0.2)),
     titleMedium = style(16, 22, FontWeight.SemiBold, (-0.1)),
     titleSmall = style(14, 20, FontWeight.Medium),
 

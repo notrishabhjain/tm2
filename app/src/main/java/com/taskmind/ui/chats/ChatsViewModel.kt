@@ -60,7 +60,14 @@ class ChatsViewModel(private val container: AppContainer) : ViewModel() {
         val chats: List<MemoryStore.ChatInfo> = emptyList(),
         val chat: MemoryStore.ChatInfo? = null,
         val recent: List<MemoryStore.Message> = emptyList(),
+        /** Recent calls with them that have a summary, newest first (v1.39). */
+        val calls: List<CallLine> = emptyList(),
+        /** Their number from the phone book, for Call and WhatsApp (v1.39); null without one. */
+        val number: String? = null,
     )
+
+    /** One call on a person's page: when, how long, and what was said. */
+    data class CallLine(val at: Long, val seconds: Long?, val summary: String)
 
     private val _search = MutableStateFlow(SearchState())
     val search: StateFlow<SearchState> = _search.asStateFlow()
@@ -155,6 +162,22 @@ class ChatsViewModel(private val container: AppContainer) : ViewModel() {
                 _person.update { it.copy(youOwe = theirs - waiting.toSet(), theyOwe = waiting) }
             }
         }
+        // Their calls and their number (v1.39): the page reads calls and chat together.
+        viewModelScope.launch {
+            val calls = withContext(Dispatchers.IO) {
+                runCatching {
+                    val now = System.currentTimeMillis()
+                    container.database.callRecordDao().summarizedBetween(now - CALL_WINDOW_MILLIS, now + 60_000L, 60)
+                        .filter { com.taskmind.core.PersonMatch.same(it.contactName ?: it.phoneNumber, name) }
+                        .take(5)
+                        .map { CallLine(it.startTime, it.durationSeconds, it.summary.orEmpty()) }
+                }.getOrDefault(emptyList())
+            }
+            val number = withContext(Dispatchers.IO) {
+                runCatching { com.taskmind.contacts.ContactLookup.numberFor(container.context, name) }.getOrNull()
+            }
+            _person.update { if (it.name == name) it.copy(calls = calls, number = number) else it }
+        }
         viewModelScope.launch {
             val chats = withContext(Dispatchers.IO) {
                 runCatching { container.memoryStore.chatsNamed(name, groups = false) }.getOrDefault(emptyList())
@@ -170,5 +193,10 @@ class ChatsViewModel(private val container: AppContainer) : ViewModel() {
             val recent = withContext(Dispatchers.IO) { container.memoryStore.recent(chat.chat, 25) }
             _person.update { if (it.chat == chat) it.copy(recent = recent) else it }
         }
+    }
+
+    private companion object {
+        /** How far back a person's page looks for calls. */
+        const val CALL_WINDOW_MILLIS = 30L * 24 * 60 * 60 * 1000
     }
 }

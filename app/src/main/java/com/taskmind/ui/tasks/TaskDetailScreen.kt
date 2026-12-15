@@ -40,6 +40,9 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -177,8 +180,7 @@ fun TaskDetailScreen(
                 // fixing one used to mean the web app or delete-and-retype.
                 Text(
                     task.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = if (done) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
@@ -213,6 +215,39 @@ fun TaskDetailScreen(
                 task.tags.filter { it != FollowUp.MAYBE_DONE_TAG }.forEach { MetaChip("#$it") }
             }
 
+            // -- whose move (v1.39) -----------------------------------------
+            // A captured task can be wrong about whose it is. Saying so is
+            // one tap here: theirs makes it a Waiting on task titled for them.
+            if (task.sourceType != SourceType.MANUAL && !done) {
+                val theirs = com.taskmind.core.WaitingOn.matches(task.title, task.tags)
+                val parsed = com.taskmind.tagging.AutoTagger.parseLabel(task.sourceType, task.sourceLabel)
+                val who = parsed.person?.takeIf { parsed.group == null }
+                Spacer(Modifier.height(Space.step))
+                Text(
+                    "Whose move",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Space.tight))
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = !theirs,
+                        onClick = { if (theirs) viewModel.setOwner(mine = true) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                    ) { Text("Mine") }
+                    SegmentedButton(
+                        selected = theirs,
+                        onClick = { if (!theirs) viewModel.setOwner(mine = false) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                    ) {
+                        Text(
+                            who?.let { com.taskmind.core.PersonMatch.firstName(it) + "'s" } ?: "Theirs",
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
             // -- maybe done ------------------------------------------------
             // A message suggested this has been taken care of. The app never
             // closes a task on its own word; it asks, once, here.
@@ -241,9 +276,9 @@ fun TaskDetailScreen(
 
             // -- the one action worth a button -------------------------------
             Spacer(Modifier.height(Space.step))
-            FilledTonalButton(
+            Button(
                 onClick = { if (done) viewModel.reopen() else viewModel.complete() },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
             ) {
                 Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(Space.snug))
@@ -290,10 +325,6 @@ fun TaskDetailScreen(
                     // task, or back into yours. "Not a task" is a delete plus,
                     // for a group, the chance to stop reading it.
                     if (task.sourceType != SourceType.MANUAL) {
-                        val theirs = com.taskmind.core.WaitingOn.matches(task.title, task.tags)
-                        TextButton(onClick = { viewModel.setOwner(mine = theirs) }) {
-                            Text(if (theirs) "It's mine" else "It's theirs")
-                        }
                         TextButton(
                             onClick = {
                                 viewModel.notMine { group ->

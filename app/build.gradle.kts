@@ -11,8 +11,8 @@ plugins {
 
 // versionCode / versionName are the contract the self-updater (spec S19) checks
 // against update.json. Bump both together.
-val appVersionCode = 44
-val appVersionName = "1.38.0"
+val appVersionCode = 45
+val appVersionName = "1.39.0"
 
 /**
  * Release signing.

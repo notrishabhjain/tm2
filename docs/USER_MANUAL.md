@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 15, 2026 · @RJ · For TaskMind 1.38.0
+Dec 15, 2026 · @RJ · For TaskMind 1.39.0
 
 ## Welcome
 
@@ -70,14 +70,16 @@ TaskMind checks its GitHub releases once a day on Wi-Fi. To update, open **Setti
 
 ## The app at a glance
 
-Four tabs sit along the bottom: **Tasks** is your list, **Inbox** is where captured items wait for you, **Twin** plans and chases, and **Settings** holds everything else. The Inbox tab's badge counts what is waiting for a decision.
+From 1.39 four tabs sit along the bottom: **Today**, **People**, **Ask** and **Tasks**. Settings is behind your initials at the top right of Today. The Today tab's badge counts new captured tasks waiting for a decision.
 
 | Tab | What it is for | You use it |
 | --- | --- | --- |
-| Tasks | Your list: Today, Agenda, All, Waiting on, Done, People. Search, add, tick off. | All day |
-| Inbox | New captures (Today / Later / Drop), Maybes (add or dismiss), Dropped (put back) | Morning and evening, a minute each |
-| Twin | Ask, Plan my day, Plan my week, nudges, the history of changes with Undo | Morning, and whenever you need a hand |
-| Settings | You and your chats, Email, Routines and areas, Calls, Reminders and look, Privacy and security, Advanced | Setup, then rarely |
+| Today | **To decide**: the newest captured task, settled with **Add to list**, **Theirs** or **Not a task** (**See all** opens the full Inbox). **Your day**: today's list and what is left from before, with suggestions. **Waiting on**: who owes you, with **Nudge**. One **New** button to type a task, hold to speak, or brain dump | All day |
+| People | Your priority people, then everyone with something open between you: what you owe them and what they owe you. **Chats** searches your chat history | When you deal with someone |
+| Ask | The Twin: ask a question, Plan my day, Plan my week, nudges, the history of changes with Undo | Morning, and whenever you need a hand |
+| Tasks | Every task: Agenda, All, Waiting on, Done. Search, filter, sort, group | When you go looking |
+
+Each person's page shows what you owe each other, their calls in the last 30 days with what was said, and your chat with them, with **Call**, **WhatsApp** and **Ask** at the top. Open it from People, from a notification while they call, or from a task.
 
 **Health** is the screen that answers "is it working?". Open it from **Settings, Advanced, Health and diagnostics**. It shows permissions, today's AI usage, the capture queue, how useful capture has been, and the mailbox status.
 
@@ -92,11 +94,15 @@ Four tabs sit along the bottom: **Tasks** is your list, **Inbox** is where captu
 
 | Where | Button | Does |
 | --- | --- | --- |
-| Tasks, bottom right | New task | Opens the task editor; plain language works ("call Rahul tomorrow 5pm") |
+| Today, bottom right | New | Opens three choices: **Type a task** (plain language works: "call Rahul tomorrow 5pm"), **Hold to speak** a voice note, or **Brain dump** everything on your mind |
+| Today, top right | Your initials | Settings |
+| Today, To decide | Add to list / Theirs / Not a task | Your decision on the newest captured task |
+| A task | Whose move: Mine / *Name*'s | Says whose job it is; theirs moves it to Waiting on |
+| Tasks, bottom right | New task | Opens the task editor |
 | Tasks, top bar | Microphone | Brain dump: say or paste everything on your mind |
 | Tasks, top bar | Search | Finds tasks; a question gets an *Ask TaskMind* button that hands it to the Twin |
 | Tasks, top bar | Filter, sort and group | Area, matter, tag, sort order and grouping |
-| Inbox card | Today / Later / Drop | Your decision on one captured item |
+| Inbox card | Today / Later / Theirs / Drop | Your decision on one captured item |
 | Twin | Plan my day | Proposes today's list, timed around your meetings |
 
 ## How capture works
@@ -166,7 +172,7 @@ If something stops messages becoming tasks, a red card at the top of the task li
 
 ## The Inbox
 
-The Inbox is where everything TaskMind captures waits for one decision from you; clearing it takes a minute in the morning and a minute in the evening. It has three tabs: **New**, **Maybes** and **Dropped**.
+The Inbox is where everything TaskMind captures waits for one decision from you. From 1.39 the newest one is at the top of **Today** as **To decide**, so most days you never open the Inbox itself; **See all** there (or a maybes link when only maybes wait) opens it. It has three tabs: **New**, **Maybes** and **Dropped**.
 
 ### New: captured tasks
 
@@ -210,7 +216,7 @@ When the AI could not tell who does a task from a call, the notification asks **
 
 ## Your task list
 
-The Tasks tab is your whole list, seen six ways; Today is the default, and Inbox items never appear here until you have decided on them.
+The Tasks tab is your whole list. From 1.39 it opens on Agenda and offers Agenda, All, Waiting on and Done; Today and People have tabs of their own, laid out as described below. Inbox items never appear here until you have decided on them.
 
 ### The six views
 

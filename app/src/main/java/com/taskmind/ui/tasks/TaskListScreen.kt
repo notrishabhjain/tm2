@@ -132,8 +132,19 @@ fun TaskListScreen(
     onPlanDay: () -> Unit = {},
     /** A person's page: tasks between you and your chat with them. */
     onOpenPerson: (String) -> Unit = {},
+    /**
+     * The views this screen offers (v1.39). On the Tasks tab Today and People
+     * are left out: each has a tab of its own.
+     */
+    views: List<TaskView> = TaskView.entries,
+    /** Open on this view, e.g. Waiting on from Today's "See all". */
+    startView: TaskView? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(startView, views) {
+        val target = startView ?: views.firstOrNull { it == TaskView.AGENDA } ?: views.first()
+        if (startView != null || state.view !in views) viewModel.setView(target)
+    }
     val undo by viewModel.undo.collectAsStateWithLifecycle()
     val pulse by viewModel.pulse.collectAsStateWithLifecycle()
     val pulseContext = androidx.compose.ui.platform.LocalContext.current
@@ -186,7 +197,7 @@ fun TaskListScreen(
                 )
             } else {
                 TopAppBar(
-                    title = { Text("Tasks", fontWeight = FontWeight.SemiBold) },
+                    title = { Text("Tasks", style = MaterialTheme.typography.headlineMedium) },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
                     ),
@@ -302,7 +313,7 @@ fun TaskListScreen(
                 )
             }
 
-            ViewChips(state = state, onSelect = viewModel::setView)
+            ViewChips(state = state, views = views, onSelect = viewModel::setView)
 
             // Only what is actually narrowing the list, each with its own x.
             ActiveFilters(
@@ -1166,7 +1177,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onClose: () ->
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ViewChips(state: TaskListUiState, onSelect: (TaskView) -> Unit) {
+private fun ViewChips(state: TaskListUiState, views: List<TaskView>, onSelect: (TaskView) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1174,7 +1185,7 @@ private fun ViewChips(state: TaskListUiState, onSelect: (TaskView) -> Unit) {
             .padding(horizontal = Space.step, vertical = Space.tight),
         horizontalArrangement = Arrangement.spacedBy(Space.snug),
     ) {
-        TaskView.entries.forEach { view ->
+        views.forEach { view ->
             val count = state.counts[view] ?: 0
             FilterChip(
                 selected = state.view == view,

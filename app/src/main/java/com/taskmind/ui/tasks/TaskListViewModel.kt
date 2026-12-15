@@ -171,6 +171,21 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
     private val _pulse = MutableStateFlow<com.taskmind.core.CapturePulse.Problem?>(null)
     val pulse: StateFlow<com.taskmind.core.CapturePulse.Problem?> = _pulse.asStateFlow()
 
+    /** v1.39: promises owed to the user, soonest first, for Today's Waiting on. */
+    val waiting: StateFlow<List<TaskEntity>> = container.taskRepository.observeTasks()
+        .map { all ->
+            all.filter {
+                it.status == TaskStatus.ACTIVE && it.parentTaskId == null && !it.inbox &&
+                    com.taskmind.core.WaitingOn.matches(it.title, it.tags)
+            }.sortedWith(compareBy<TaskEntity> { it.dueAt ?: Long.MAX_VALUE }.thenBy { it.createdAt })
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The user's initials, for the settings button on Today (v1.39); empty until a name is set. */
+    val initials: StateFlow<String> = container.settingsRepository.settings
+        .map { s -> s.ownNames.firstOrNull()?.let { com.taskmind.core.Initials.of(it) }.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+
     init {
         viewModelScope.launch {
             while (true) {
