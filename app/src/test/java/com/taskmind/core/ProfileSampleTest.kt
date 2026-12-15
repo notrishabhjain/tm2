@@ -143,3 +143,27 @@ class CapturePulseTest {
         assertEquals(null, CapturePulse.assess(ok.copy(now = night, whatsAppLastSeen = night - 20L * 3_600_000)))
     }
 }
+
+class PersonMatchTest {
+    @Test
+    fun `the same person across a call and a chat`() {
+        assertTrue(PersonMatch.same("Priya Sharma", "priya sharma"))
+        assertTrue(PersonMatch.same("Priya", "Priya Sharma"))
+        assertTrue(PersonMatch.same("Sharma Ji", "Sharma"))
+        assertTrue(PersonMatch.same("+91 98765 43210", "09876543210"))
+        assertFalse(PersonMatch.same("Priya Sharma", "Priya Verma"))
+        assertFalse(PersonMatch.same("Rahul", "Priya Sharma"))
+        assertFalse(PersonMatch.same("98765 43210", "Priya"))
+        assertFalse(PersonMatch.same(null, "Priya"))
+    }
+
+    @Test
+    fun `a task someone else does says so in its title`() {
+        assertEquals("Priya to send revised quote", Ownership.waitingTitle("Send revised quote", "Priya Sharma"))
+        assertEquals("Priya will share the PO copy", Ownership.waitingTitle("Priya will share the PO copy", "Priya Sharma"))
+        assertEquals("Waiting: send the dump", Ownership.waitingTitle("send the dump", "+91 98765 43210"))
+        // Already says it is a chase: no "Priya to follow up ..." nonsense.
+        assertEquals("Follow up on the quote", Ownership.waitingTitle("Follow up on the quote", "Priya"))
+        assertEquals("Check if the PO came", Ownership.waitingTitle("Check if the PO came", null))
+    }
+}

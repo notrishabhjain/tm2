@@ -197,6 +197,8 @@ data class TaskAlert(
     val evidence: String? = null,
     /** From a priority person or group: alerts at once, heads-up. */
     val priority: Boolean = false,
+    /** Somebody else owes this; the user only chases it (v1.38). */
+    val waiting: Boolean = false,
 )
 
 interface TaskCreatedNotifier {

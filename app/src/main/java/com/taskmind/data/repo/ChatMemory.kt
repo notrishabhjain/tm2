@@ -33,6 +33,10 @@ class ChatMemory(
     private val journal: TwinJournal? = null,
     /** The user's own sent replies in a chat between two times (v1.35); none when not set. */
     private val myReplies: (suspend (chat: String, from: Long, to: Long) -> List<ChatContext.Line>)? = null,
+    /** A person's recent WhatsApp chat, both sides, for reading a call with them (v1.38). */
+    private val personChat: (suspend (person: String, from: Long, to: Long) -> List<ChatContext.Line>)? = null,
+    /** Summaries of recent calls with a person, for reading their messages (v1.38). */
+    private val callNotes: (suspend (person: String, from: Long, to: Long) -> List<ChatContext.Line>)? = null,
 ) {
 
     /** The context for one capture. Empty when nothing relevant is known. */
@@ -70,7 +74,22 @@ class ChatMemory(
                         capture.occurredAt - ChatContext.RECENT_WINDOW_MILLIS,
                         capture.occurredAt,
                     ).orEmpty()
+                }.getOrDefault(emptyList()) + runCatching {
+                    // A call with them in the last days (v1.38): "as discussed on
+                    // the call" is then read against what the call said.
+                    if (chat.group == null) {
+                        callNotes?.invoke(chat.sender, capture.occurredAt - LINK_WINDOW_MILLIS, capture.occurredAt).orEmpty()
+                    } else {
+                        emptyList()
+                    }
                 }.getOrDefault(emptyList())
+        } else if (capture.sourceType == SourceType.CALL) {
+            // A call with someone, read next to their recent WhatsApp chat
+            // (v1.38), so the call can update the task the chat made instead
+            // of making a second one, and "the thing I sent you" has a meaning.
+            runCatching {
+                personChat?.invoke(chat.sender, capture.occurredAt - LINK_WINDOW_MILLIS, capture.occurredAt).orEmpty()
+            }.getOrDefault(emptyList())
         } else {
             emptyList()
         }
@@ -117,8 +136,10 @@ class ChatMemory(
         return if (chat.group != null) {
             parsed.group.equals(chat.group, ignoreCase = true)
         } else {
+            // The same person whether the task came from a call or a chat
+            // (v1.38): "Priya" in WhatsApp is "Priya Sharma" in the phone book.
             parsed.group == null && !parsed.person.isNullOrBlank() &&
-                parsed.person.equals(chat.sender, ignoreCase = true)
+                com.taskmind.core.PersonMatch.same(parsed.person, chat.sender)
         }
     }
 
@@ -211,6 +232,8 @@ class ChatMemory(
         copy(notes = p.notes, dueAt = p.dueAt, priority = p.priority, tags = p.tags, reminderAt = p.reminderAt)
 
     private companion object {
+        /** How far back a call and a chat with the same person are read together (v1.38). */
+        const val LINK_WINDOW_MILLIS = 3L * 24 * 60 * 60 * 1000
         /** Wider than the context, because other chats in the same app are filtered out after. */
         const val RECENT_SCAN = 60
         const val OPEN_SCAN = 300

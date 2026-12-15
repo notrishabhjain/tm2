@@ -146,7 +146,10 @@ class ChatsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             container.taskRepository.observeTasks().collect { all ->
                 val theirs = all.filter { t ->
-                    t.status == TaskStatus.ACTIVE && TaskFilters.hasTag(listOf(t), name)
+                    t.status == TaskStatus.ACTIVE && (
+                        TaskFilters.hasTag(listOf(t), name) ||
+                            com.taskmind.core.PersonMatch.same(com.taskmind.tagging.AutoTagger.parseLabel(t.sourceType, t.sourceLabel).person, name)
+                        )
                 }.sortedBy { it.dueAt ?: Long.MAX_VALUE }
                 val waiting = theirs.filter { WaitingOn.matches(it.title, it.tags) }
                 _person.update { it.copy(youOwe = theirs - waiting.toSet(), theyOwe = waiting) }

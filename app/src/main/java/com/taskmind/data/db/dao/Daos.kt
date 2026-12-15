@@ -327,6 +327,14 @@ interface CallRecordDao {
     @Query("SELECT * FROM call_records ORDER BY startTime DESC LIMIT :limit")
     suspend fun recent(limit: Int): List<CallRecordEntity>
 
+    /** The call a capture belongs to (v1.38). */
+    @Query("SELECT * FROM call_records WHERE rawCaptureId = :rawCaptureId LIMIT 1")
+    suspend fun byRawCaptureId(rawCaptureId: String): CallRecordEntity?
+
+    /** Calls between two times that have a summary, newest first (v1.38). */
+    @Query("SELECT * FROM call_records WHERE summary IS NOT NULL AND startTime >= :from AND startTime < :to ORDER BY startTime DESC LIMIT :limit")
+    suspend fun summarizedBetween(from: Long, to: Long, limit: Int): List<CallRecordEntity>
+
     /**
      * Failure mode 4: `durationSeconds >= :minDuration` is FALSE for NULL in
      * SQL, so every call with an unknown duration was silently skipped. The

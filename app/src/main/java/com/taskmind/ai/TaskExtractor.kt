@@ -70,6 +70,10 @@ data class TranscriptInput(
     val context: String = "",
     val rules: String = "",
     val areas: List<String> = emptyList(),
+    /** What the user is called, so the model knows which side of the call is "me" (v1.38). */
+    val userNames: Set<String> = emptySet(),
+    /** "incoming" or "outgoing" when known (v1.38). */
+    val direction: String? = null,
 )
 
 data class EmailInput(
@@ -131,6 +135,8 @@ data class Verdict(
     val title: String?,
     val dueDate: String?,
     val reason: String?,
+    /** "user" or "other" when the reviewer corrects who does it (v1.38); null otherwise. */
+    val owner: String? = null,
 ) {
     val isDrop get() = verdict.equals("drop", ignoreCase = true)
     val isFix get() = verdict.equals("fix", ignoreCase = true)
@@ -235,6 +241,8 @@ class CloudTaskExtractor(
         cachedOrigin = "cloud:${config.model}"
         val user = Prompts.callUser(
             input.occurredAt, input.contactLabel, input.transcript, input.aboutMe, input.context, input.rules, input.areas,
+            userNames = input.userNames,
+            direction = input.direction,
         )
         val result = llm.complete(
             config = config,
@@ -335,6 +343,7 @@ class CloudTaskExtractor(
         val rendered = candidates.map { c ->
             buildString {
                 append("title=").append(c.title)
+                append(" | owner=").append(if (c.assignedToMe) "user" else "other")
                 append(" | evidence=").append(c.evidence ?: "null")
                 append(" | dueDate=").append(c.dueDateRaw ?: "null")
             }
@@ -360,6 +369,7 @@ class CloudTaskExtractor(
                         title = v.str("title"),
                         dueDate = v.str("dueDate"),
                         reason = v.str("reason"),
+                        owner = v.str("owner")?.lowercase()?.takeIf { it == "user" || it == "other" },
                     )
                 }
                 AiResult.Ok(verdicts)

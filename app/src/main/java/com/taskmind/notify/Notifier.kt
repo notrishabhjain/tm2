@@ -223,8 +223,13 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
     private fun taskNotification(taskId: String, title: String, quiet: Boolean, alert: TaskAlert = TaskAlert()): Notification {
         val id = taskNotificationId(taskId)
         val heading = buildString {
-            append(if (alert.priority) "Priority" else "New task")
-            alert.from?.let { append(" from ").append(it) }
+            when {
+                alert.waiting -> append("To chase").also { alert.from?.let { append(" - ").append(it).append(" owes you") } }
+                else -> {
+                    append(if (alert.priority) "Priority" else "New task")
+                    alert.from?.let { append(" from ").append(it) }
+                }
+            }
             alert.dueAt?.let { append(" - due ").append(com.taskmind.ui.components.DateFormats.due(it).replaceFirstChar { c -> c.lowercase() }) }
         }
         val body = buildString {

@@ -263,6 +263,13 @@ class MemoryStore(context: Context) {
         return ids.size
     }
 
+    /** Both sides of [chat] between [from] and [to], oldest first, at most [limit] of the newest (v1.38). */
+    fun between(chat: String, from: Long, to: Long, limit: Int = 15): List<Message> = messages(
+        "SELECT source, ext, chat, is_group, sender, from_me, at, body FROM messages " +
+            "WHERE chat = ? COLLATE NOCASE AND at >= ? AND at < ? ORDER BY at DESC LIMIT " + limit.coerceIn(1, 200),
+        arrayOf(chat, from.toString(), to.toString()),
+    ).reversed()
+
     /** How many messages came from [source]. */
     fun countFrom(source: String): Int = helper.readableDatabase
         .rawQuery("SELECT COUNT(*) FROM messages WHERE source = ?", arrayOf(source))

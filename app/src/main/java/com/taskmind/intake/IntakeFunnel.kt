@@ -194,6 +194,7 @@ class IntakeFunnel(
                 dueAt = resolved.dueAt,
                 evidence = candidate.evidence,
                 priority = candidate.priorityChat,
+                waiting = com.taskmind.core.WaitingOn.matches(candidate.title, candidate.tags),
             ),
         )
 

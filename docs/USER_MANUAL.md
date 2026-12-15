@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Nov 16, 2026 · @RJ · For TaskMind 1.37.1
+Dec 15, 2026 · @RJ · For TaskMind 1.38.0
 
 ## Welcome
 
@@ -514,6 +514,29 @@ TaskMind turns what was agreed on a call into tasks by reading the recording you
 4. What *you* promised becomes your task. What the *other person* promised becomes a Waiting on task for you to chase.
 
 Recordings made before you set TaskMind up are ignored, so an old backlog is never sent.
+
+### Who does what (from 1.38)
+
+A call recording does not say who is speaking, so TaskMind works it out the way you would reading the transcript:
+
+- **A request is for the listener.** If you say "aap quote bhej dijiye", the other person sends the quote. If they say it, you do.
+- **A promise is the speaker's.** "Main kal bhej dunga" belongs to whoever said it.
+- **Names and roles.** Your own names (Settings, About you) and the name of the person on the call are given to the AI, along with who rang whom, so "Priya, can you…" points the right way.
+- **When it is unclear**, the task goes to your Inbox with the note *unclear who does this*, instead of landing on your list as yours.
+
+A task the other person owes reads as theirs: **Priya to send the revised quote**, filed under Waiting on, and its notification says *To chase - Priya owes you*. A second AI check now also looks at who does it, and corrects it rather than dropping the task.
+
+### Calls and chats with the same person (from 1.38)
+
+A call and a WhatsApp chat with the same person are read together:
+
+- When a call is read, your WhatsApp messages with that person from the last three days sit next to it, so "the file I sent you" has a meaning and the call updates the task the chat already made instead of making a second one.
+- When a message arrives, a summary of your calls with that person in the last three days sits next to it, so "as discussed on the call" is understood.
+- Names are matched loosely: *Priya* in WhatsApp is *Priya Sharma* in your phone book, *Sharma ji* is *Sharma*, and *+91 98765 43210* is *09876543210*. Two different people with the same first name only match when one of them is saved with the first name alone.
+- A person's page and the call briefing now include tasks from their calls as well as their chats.
+- A call with a priority person is treated like their chat: straight to your list, with a heads-up.
+
+Call tasks with a clear owner and a clear commitment go straight to the list; ones the AI is less sure of wait in the Inbox for your yes.
 
 ### Settings, Calls
 
