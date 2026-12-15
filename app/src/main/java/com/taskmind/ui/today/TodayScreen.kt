@@ -29,6 +29,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Edit
@@ -266,7 +268,8 @@ fun TodayScreen(
                 }
                 item(key = "decide-card") {
                     val task = inbox.first()
-                    DecideCard(
+                    // Keyed by task, so the next card starts at rest after a swipe.
+                    androidx.compose.runtime.key(task.id) { DecideCard(
                         task = task,
                         behind = (inbox.size - 1).coerceAtMost(2),
                         onOpen = { onOpenTask(task.id) },
@@ -274,7 +277,8 @@ fun TodayScreen(
                         onOwner = { isMine -> review.setOwner(task, isMine) },
                         onDrop = { review.triage(task, TaskRepository.Triage.DROP) },
                         onOpenPerson = onOpenPerson,
-                    )
+                        swipeEnabled = !state.selectionMode,
+                    ) }
                 }
             } else if (state.pendingReviewCount > 0) {
                 item(key = "maybes") {
@@ -314,6 +318,7 @@ fun TodayScreen(
                         leftAction = ui.swipeLeft,
                         enabled = !state.selectionMode,
                         onAction = { action -> viewModel.runSwipe(task, action) },
+                        inset = PaddingValues(start = Space.edge, end = Space.edge, bottom = 2.dp),
                     ) {
                         DayRow(
                             task = task,
@@ -348,17 +353,24 @@ fun TodayScreen(
                         onTitle = { onOpenList("AGENDA") },
                     )
                 }
-                item(key = "suggest-list") {
-                    Grouped {
-                        state.suggestedTasks.take(5).forEachIndexed { i, task ->
-                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer)
-                            SuggestRow(
-                                task = task,
-                                reason = state.reasons[task.id],
-                                onOpen = { onOpenTask(task.id) },
-                                onAdd = { viewModel.planToday(listOf(task.id)) },
-                            )
-                        }
+                // v1.42: one row each, so suggestions swipe like your day.
+                val shown = state.suggestedTasks.take(5)
+                itemsIndexed(shown, key = { _, t -> "s-" + t.id }) { i, task ->
+                    com.taskmind.ui.tasks.SwipeableTaskRow(
+                        rightAction = ui.swipeRight,
+                        leftAction = ui.swipeLeft,
+                        enabled = !state.selectionMode,
+                        onAction = { action -> viewModel.runSwipe(task, action) },
+                        inset = PaddingValues(start = Space.edge, end = Space.edge, bottom = 2.dp),
+                    ) {
+                        SuggestRow(
+                            task = task,
+                            first = i == 0,
+                            last = i == shown.lastIndex,
+                            reason = state.reasons[task.id],
+                            onOpen = { onOpenTask(task.id) },
+                            onAdd = { viewModel.planToday(listOf(task.id)) },
+                        )
                     }
                 }
             }
@@ -375,7 +387,17 @@ fun TodayScreen(
                     )
                 }
                 items(waiting.take(3), key = { "w-" + it.id }) { task ->
-                    WaitingCard(task = task, onOpen = { onOpenTask(task.id) }, onNudge = { onNudge(task.id) }, onOpenPerson = onOpenPerson)
+                    // v1.42: swipe here too - right when they have done it.
+                    com.taskmind.ui.tasks.SwipeableTaskRow(
+                        rightAction = ui.swipeRight,
+                        leftAction = ui.swipeLeft,
+                        enabled = !state.selectionMode,
+                        onAction = { action -> viewModel.runSwipe(task, action) },
+                        inset = PaddingValues(horizontal = Space.edge, vertical = Space.tight),
+                        corner = Radius.card,
+                    ) {
+                        WaitingCard(task = task, onOpen = { onOpenTask(task.id) }, onNudge = { onNudge(task.id) }, onOpenPerson = onOpenPerson)
+                    }
                 }
             }
 
@@ -596,6 +618,8 @@ private fun DecideCard(
     onOwner: (mine: Boolean) -> Unit,
     onDrop: () -> Unit,
     onOpenPerson: (String) -> Unit = {},
+    /** v1.42: swipe right to keep it, left for "Not a task". */
+    swipeEnabled: Boolean = true,
 ) {
     val theirs = WaitingOn.matches(task.title, task.tags)
     val who = AlertCopy.from(task.sourceType, task.sourceLabel)
@@ -630,6 +654,24 @@ private fun DecideCard(
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             )
         }
+        // v1.42: swipe the card right to keep it, left when it is not a task.
+        com.taskmind.ui.tasks.SwipeRow(
+            right = com.taskmind.ui.tasks.Swipe(
+                label = if (theirs) "Keep" else "Add to list",
+                icon = Icons.Filled.Check,
+                tone = com.taskmind.ui.tasks.Swipe.Tone.POSITIVE,
+                act = onAdd,
+            ),
+            left = com.taskmind.ui.tasks.Swipe(
+                label = "Not a task",
+                icon = Icons.Outlined.Delete,
+                tone = com.taskmind.ui.tasks.Swipe.Tone.DESTRUCTIVE,
+                act = onDrop,
+            ),
+            enabled = swipeEnabled,
+            inset = PaddingValues(bottom = if (behind > 0) 14.dp else 0.dp),
+            corner = Radius.card,
+        ) {
         Surface(
             onClick = onOpen,
             shape = RoundedCornerShape(Radius.card),
@@ -709,6 +751,7 @@ private fun DecideCard(
                 }
             }
         }
+        }
     }
 }
 
@@ -732,7 +775,7 @@ private fun Grouped(content: @Composable () -> Unit) {
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun DayRow(
+internal fun DayRow(
     task: TaskEntity,
     first: Boolean,
     last: Boolean,
@@ -812,11 +855,36 @@ private fun DayRow(
 }
 
 @Composable
-private fun SuggestRow(task: TaskEntity, reason: String?, onOpen: () -> Unit, onAdd: () -> Unit) {
+private fun SuggestRow(
+    task: TaskEntity,
+    first: Boolean,
+    last: Boolean,
+    reason: String?,
+    onOpen: () -> Unit,
+    onAdd: () -> Unit,
+) {
+    // v1.42: joined rows, one per item, the way "Your day" is drawn.
+    val outer = Radius.card
+    val inner = 6.dp
+    val shape = RoundedCornerShape(
+        topStart = if (first) outer else inner,
+        topEnd = if (first) outer else inner,
+        bottomStart = if (last) outer else inner,
+        bottomEnd = if (last) outer else inner,
+    )
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.edge)
+            .padding(bottom = 2.dp)
+            .clip(shape)
+            .clickable(onClick = onOpen),
+    ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpen)
             .heightIn(min = 60.dp)
             .padding(start = Space.edge, end = Space.snug),
         verticalAlignment = Alignment.CenterVertically,
@@ -829,6 +897,7 @@ private fun SuggestRow(task: TaskEntity, reason: String?, onOpen: () -> Unit, on
             }
         }
         FilledTonalButton(onClick = onAdd) { Text("Today") }
+    }
     }
 }
 

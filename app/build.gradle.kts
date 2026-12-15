@@ -11,8 +11,8 @@ plugins {
 
 // versionCode / versionName are the contract the self-updater (spec S19) checks
 // against update.json. Bump both together.
-val appVersionCode = 47
-val appVersionName = "1.41.0"
+val appVersionCode = 48
+val appVersionName = "1.42.0"
 
 /**
  * Release signing.
@@ -123,8 +123,22 @@ android {
 
     testOptions {
         unitTests {
-            isIncludeAndroidResources = false
+            // v1.42: true so Robolectric can start the test activity that
+            // the Compose gesture tests draw rows in.
+            isIncludeAndroidResources = true
             isReturnDefaultValues = true
+            all { test ->
+                // Robolectric downloads Android itself at test time; from the
+                // same mirror as the build (see settings.gradle.kts).
+                test.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2",
+                )
+                test.testLogging {
+                    events("failed")
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                }
+            }
         }
     }
 
@@ -184,4 +198,9 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // v1.42: swipe and tap tests on real rows (Robolectric + Compose UI test).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

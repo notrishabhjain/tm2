@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.contacts.ContactLookup
@@ -69,6 +70,8 @@ fun PersonScreen(
     onAskTwin: (String) -> Unit,
     /** v1.41: a call on the page opens the Calls screen. */
     onOpenCalls: () -> Unit = {},
+    /** v1.42: what swiping a task here does, with undo; null turns swipe off. */
+    tasks: com.taskmind.ui.tasks.TaskListViewModel? = null,
 ) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -81,7 +84,22 @@ fun PersonScreen(
     val isPriority = priorities.any { it.equals(priorityName, ignoreCase = true) || it.equals(name, ignoreCase = true) }
     val (tint, ink) = personColors(name)
 
-    Scaffold { padding ->
+    // v1.42: the same swipes as Today and Tasks, from the same setting.
+    val uiPrefs = androidx.compose.runtime.remember(context) { com.taskmind.prefs.UiPreferences(context) }
+    val swipes by uiPrefs.state.collectAsStateWithLifecycle(initialValue = com.taskmind.prefs.UiPreferences.State())
+    val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    val undoFlow = androidx.compose.runtime.remember(tasks) { tasks?.undo ?: kotlinx.coroutines.flow.MutableStateFlow<com.taskmind.ui.tasks.UndoAction?>(null) }
+    val undo by undoFlow.collectAsStateWithLifecycle()
+    LaunchedEffect(undo) {
+        val action = undo ?: return@LaunchedEffect
+        val result = snackbar.showSnackbar(action.message, actionLabel = "Undo", withDismissAction = true)
+        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) tasks?.runUndo(action) else tasks?.consumeUndo()
+    }
+    val swipeRight = if (tasks == null) com.taskmind.prefs.UiPreferences.SwipeAction.NONE else swipes.swipeRight
+    val swipeLeft = if (tasks == null) com.taskmind.prefs.UiPreferences.SwipeAction.NONE else swipes.swipeLeft
+    val onSwipe: (TaskEntity, com.taskmind.prefs.UiPreferences.SwipeAction) -> Unit = { task, action -> tasks?.runSwipe(task, action) }
+
+    Scaffold(snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) }) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
             state = listState,
@@ -187,11 +205,11 @@ fun PersonScreen(
 
             if (ui.youOwe.isNotEmpty()) {
                 item(key = "owe-head") { SectionHeader(title = "You owe") }
-                item(key = "owe") { TaskGroup(ui.youOwe, onOpenTask) }
+                item(key = "owe") { TaskGroup(ui.youOwe, onOpenTask, swipeRight, swipeLeft, onSwipe) }
             }
             if (ui.theyOwe.isNotEmpty()) {
                 item(key = "owed-head") { SectionHeader(title = "They owe you") }
-                item(key = "owed") { TaskGroup(ui.theyOwe, onOpenTask) }
+                item(key = "owed") { TaskGroup(ui.theyOwe, onOpenTask, swipeRight, swipeLeft, onSwipe) }
             }
             if (ui.youOwe.isEmpty() && ui.theyOwe.isEmpty()) {
                 item(key = "none") { Quiet("Nothing open between you.") }
@@ -289,7 +307,13 @@ private fun Tile(count: Int, label: String, container: Color, content: Color, mo
 }
 
 @Composable
-private fun TaskGroup(tasks: List<TaskEntity>, onOpenTask: (String) -> Unit) {
+private fun TaskGroup(
+    tasks: List<TaskEntity>,
+    onOpenTask: (String) -> Unit,
+    swipeRight: com.taskmind.prefs.UiPreferences.SwipeAction = com.taskmind.prefs.UiPreferences.SwipeAction.NONE,
+    swipeLeft: com.taskmind.prefs.UiPreferences.SwipeAction = com.taskmind.prefs.UiPreferences.SwipeAction.NONE,
+    onSwipe: (TaskEntity, com.taskmind.prefs.UiPreferences.SwipeAction) -> Unit = { _, _ -> },
+) {
     Surface(
         shape = RoundedCornerShape(Radius.card),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -298,9 +322,20 @@ private fun TaskGroup(tasks: List<TaskEntity>, onOpenTask: (String) -> Unit) {
         Column {
             tasks.forEachIndexed { i, task ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer)
+                androidx.compose.runtime.key(task.id) {
+                com.taskmind.ui.tasks.SwipeableTaskRow(
+                    rightAction = swipeRight,
+                    leftAction = swipeLeft,
+                    enabled = true,
+                    onAction = { action -> onSwipe(task, action) },
+                    inset = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                    corner = 0.dp,
+                ) {
                 Column(
                     Modifier
                         .fillMaxWidth()
+                        // Opaque, so the swipe colour shows only where the row has moved away.
+                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                         .clickable { onOpenTask(task.id) }
                         .heightIn(min = 56.dp)
                         .padding(horizontal = Space.edge, vertical = Space.snug + 2.dp),
@@ -311,6 +346,8 @@ private fun TaskGroup(tasks: List<TaskEntity>, onOpenTask: (String) -> Unit) {
                     if (meta.isNotBlank()) {
                         Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                }
+                }
                 }
             }
         }
