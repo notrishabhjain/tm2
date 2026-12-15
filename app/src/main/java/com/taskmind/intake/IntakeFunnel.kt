@@ -59,9 +59,15 @@ class IntakeFunnel(
     }
 
     private suspend fun runFunnel(candidate: TaskCandidate, config: FunnelConfig): IntakeResult {
-        // Set when the quote could not be located. Such a candidate may reach
-        // the review inbox but must never be auto-created.
+        // Set when the quote could not be located. Such a candidate is never
+        // put straight on the list: it waits under "To decide", flagged (v1.43).
         var unverifiedEvidence = false
+        // Typed by the person, or a maybe they said yes to (v1.43). Their yes
+        // is the check: no quote matching, no confidence gate. Before 1.43 a
+        // maybe whose quote could not be placed went through both again on
+        // "Add" and came straight back as a new maybe - the same ones, over
+        // and over, and never a task.
+        val userConfirmed = candidate.sourceType == SourceType.MANUAL || candidate.sourceType == SourceType.REVIEW
         // ---- 1. Validate -------------------------------------------------
         val rawTitle = candidate.title.trim()
         if (rawTitle.isBlank()) {
@@ -82,7 +88,7 @@ class IntakeFunnel(
         }
 
         // ---- 2. Evidence check (spec 13) ---------------------------------
-        if (candidate.sourceType != SourceType.MANUAL) {
+        if (!userConfirmed) {
             val tolerance = config.toleranceFor(candidate.sourceType)
             val match = EvidenceMatcher.match(candidate.evidence, candidate.sourceText, tolerance)
             if (!match.matched) {
@@ -120,7 +126,9 @@ class IntakeFunnel(
             setAside(candidate, title, notes, resolved.dueAt, confidence, now, why)
             return IntakeResult.Discarded("set aside: $why")
         }
-        if (candidate.sourceType != SourceType.MANUAL) {
+        var inbox = candidate.inbox
+        var finalNotes = notes
+        if (!userConfirmed) {
             // A missing or unparseable confidence is uncertain, never certain.
             val effective = confidence
             // A priority chat (v1.37): whatever the model called a task is
@@ -148,10 +156,15 @@ class IntakeFunnel(
                     return toReview(candidate, title, notes, resolved.dueAt, effective, now, unverifiedEvidence)
             }
             // Confident enough to create, but the quote could not be placed in
-            // the source. Confidence is the model's opinion of itself; the
-            // evidence check is the only independent one, so it wins.
+            // the source. Up to 1.42 that sent it to the maybes whatever its
+            // confidence - "100% sure" maybes that never became tasks, which
+            // is not what the threshold in Settings says. From 1.43 the
+            // threshold decides: it is created, but waits under "To decide"
+            // (never straight onto the list) with a note saying the words
+            // could not be found, so a made-up task still meets a person first.
             if (unverifiedEvidence) {
-                return toReview(candidate, title, notes, resolved.dueAt, effective, now, unverified = true)
+                inbox = true
+                finalNotes = mergeNotes(notes, UNVERIFIED_NOTE)
             }
         }
 
@@ -160,7 +173,7 @@ class IntakeFunnel(
             id = ids.newId(),
             title = title,
             titleKey = titleKey,
-            notes = notes,
+            notes = finalNotes,
             dueAt = resolved.dueAt,
             priority = candidate.priority,
             projectId = candidate.projectId,
@@ -181,7 +194,7 @@ class IntakeFunnel(
             rawCaptureId = candidate.rawCaptureId,
             createdAt = now,
             area = candidate.area,
-            inbox = candidate.inbox,
+            inbox = inbox,
             plannedFor = candidate.plannedFor,
         )
 
@@ -199,7 +212,7 @@ class IntakeFunnel(
         if (!candidate.provisional) markCapture(candidate)
 
         // ---- 7. Notify ---------------------------------------------------
-        notifier.onTaskCreated(
+        if (!candidate.silent) notifier.onTaskCreated(
             task.id,
             task.title,
             TaskAlert(
@@ -341,6 +354,9 @@ class IntakeFunnel(
 
     companion object {
         const val MAX_TITLE_CHARS = 200
+
+        /** On a task created although its quote could not be found (v1.43). */
+        const val UNVERIFIED_NOTE = "Check this one: the exact words it quotes were not found in the message."
 
         /** Spec 7.1: truncate at 60 for display, store the full title. */
         const val DISPLAY_TITLE_CHARS = 60

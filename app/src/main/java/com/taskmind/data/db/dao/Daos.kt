@@ -295,6 +295,20 @@ interface ReviewItemDao {
     @Query("UPDATE review_items SET state = :state WHERE id = :id")
     suspend fun setState(id: String, state: ReviewState)
 
+    /**
+     * Other waiting copies of the same maybe - same message, same title -
+     * settled with it (v1.43). The accept loop up to 1.42 left several behind.
+     */
+    @Query(
+        "UPDATE review_items SET state = 'ACCEPTED' WHERE state = 'PENDING' AND id != :id " +
+            "AND sourceRef = :sourceRef AND LOWER(title) = LOWER(:title)",
+    )
+    suspend fun settleCopies(id: String, sourceRef: String, title: String)
+
+    /** Waiting maybes at or above a confidence (v1.43: the auto-create bar). */
+    @Query("SELECT * FROM review_items WHERE state = 'PENDING' AND confidence IS NOT NULL AND confidence >= :atLeast ORDER BY createdAt")
+    suspend fun pendingAtLeast(atLeast: Double): List<ReviewItemEntity>
+
     @Query("DELETE FROM review_items WHERE state != 'PENDING' AND createdAt < :before")
     suspend fun purgeResolved(before: Long)
 

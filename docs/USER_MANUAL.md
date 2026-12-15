@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 15, 2026 · @RJ · For TaskMind 1.42.0
+Dec 15, 2026 · @RJ · For TaskMind 1.43.0
 
 ## Welcome
 
@@ -117,11 +117,10 @@ flowchart TD
     C --> D["3. One AI reading"]
     D -->|"no task in it"| X
     D --> E["4. Evidence check: are the quoted words in the source?"]
-    E -->|"quote not found"| M["Inbox, Maybes"]
-    E --> F["5. Confidence gate"]
-    F -->|"confident"| N["Inbox, New"]
-    F -->|"less certain"| M
-    F -->|"unlikely"| X
+    E --> F["5. Confidence gate, at your thresholds"]
+    F -->|"at or above Create"| N["Inbox, New (To decide)"]
+    F -->|"between the two"| M["Inbox, Maybes"]
+    F -->|"below Ask me"| S["Inbox, Dropped (set aside)"]
 ```
 
 Read it top to bottom: every capture passes the same checks, and even the confident ones stop in the Inbox until you say Today, Later or Drop.
@@ -143,8 +142,8 @@ Read it top to bottom: every capture passes the same checks, and even the confid
 1. **The cheap filter (free, on the phone).** One-time codes, bank and delivery alerts, adverts, system notifications and very short texts are thrown away before any AI call. Each rejection is logged with its rule.
 2. **Reading a chat as a whole.** When someone sends several lines in a row, TaskMind waits until the chat has been quiet for eight seconds and reads the burst together (up to 12 messages within 10 minutes).
 3. **The AI reading.** One call decides whether there is a task, whose it is, the title, the due date and the priority. It also sees the earlier messages in that chat, your open tasks with that person, your matters, what you wrote in About you, and your approved rules. A message about an existing task updates that task instead of creating a second one.
-4. **The evidence check.** The AI must quote the exact words that justify the task. Software checks the quote against the original message; a quote that cannot be found sends the task to Maybes instead.
-5. **The confidence gate.** Confident tasks go to the **Inbox, New**. Less certain ones go to **Inbox, Maybes**, collected for the evening digest. The rest are dropped and logged.
+4. **The evidence check.** The AI must quote the exact words that justify the task. Software checks the quote against the original message. From 1.43 a quote that cannot be found no longer overrides your thresholds: a task at or above **Create a task** still becomes a task, but always waits under **To decide** (even from a priority chat) with a note saying the words were not found.
+5. **The confidence gate.** Your two thresholds in **Settings, Advanced, Accuracy** decide, and nothing else does. At or above **Create a task**: a task under **Inbox, New** (**To decide** on Today), or straight onto your list from a priority chat. Between the two: **Inbox, Maybes**, collected for the evening digest. Below **Ask me**: set aside under **Inbox, Dropped**, where you can put it back. A maybe that is at or above **Create a task** (for example one from before 1.43, or after you lower the threshold) moves to **To decide** as a task when Today or the Inbox opens, and once a day.
 
 ### The instant first read
 
@@ -210,7 +209,7 @@ With a backlog, **Keep all for later** clears the tab in one tap, and **Drop the
 
 Maybes are possible tasks TaskMind was not sure enough to add, such as a request in a busy group with nobody named, or a promise someone made you. They wait here for one look, and the evening wrap-up reminds you how many there are.
 
-- **Add** makes it a task as it is; **Edit and add** lets you correct it first.
+- **Add** makes it a task as it is; **Edit and add** lets you correct it first. Your yes is final: from 1.43 the task always goes onto your list, even when TaskMind could not find the quoted words (in 1.42 and earlier such a maybe came straight back as a new maybe). Copies of the same maybe go with it, and if you had added it before and deleted it since, the task comes back.
 - **Dismiss** says no. It moves to Dropped.
 - From 1.42, swipe a maybe right to add it or left to dismiss it. In Dropped, swipe right to put one back.
 - Maybes nobody answers are dismissed after 7 days (change this in **Settings, Privacy and security**). After a week the tab offers to clear them in one go.
@@ -854,7 +853,7 @@ Tap **Use this rule** or **No**; an idea you said no to is never suggested again
 
 Nothing here needs changing for everyday use.
 
-- **Settings, Advanced, Accuracy** sets the two thresholds by hand, how exactly the quoted words must match for messages, pasted transcripts and calls, and the **Second-opinion pass** (on by default: a second AI call reviews each candidate, at the cost of one extra call). **Reset to defaults** undoes it all.
+- **Settings, Advanced, Accuracy** sets the two thresholds by hand (**Create a task at or above** and **Ask me (Maybes) at or above**; from 1.43 the value you set is the value used, to two decimals - before, a few values such as 0.75 or 0.30 were silently read as an older preset), how exactly the quoted words must match for messages, pasted transcripts and calls, and the **Second-opinion pass** (on by default: a second AI call reviews each candidate, at the cost of one extra call). **Reset to defaults** undoes it all.
 - **Prompts** (in Health, under Diagnostics) shows the exact instructions the AI follows for messages, calls, email and the second opinion. **Read and edit** changes one, effective on the next message; **Reset** puts it back. Keep the reply format and the quoting rule intact, or tasks start being thrown away.
 
 ## The web page

@@ -188,15 +188,16 @@ class HowItWorksViewModel(private val container: AppContainer) : ViewModel() {
                     "How the quote is matched",
                     "Case, punctuation, spacing and digit grouping are normalised, and Devanagari is " +
                         "handled the same as Latin. If the quote is not found outright, a sliding window " +
-                        "scores how much of it appears; below the threshold the task is dropped in code, " +
-                        "not by the model.",
+                        "scores how much of it appears. Below the threshold the task never goes straight " +
+                        "onto your list: if it is sure enough it waits under To decide with a note, " +
+                        "otherwise it is a maybe.",
                 ),
                 Rule("Messages must match closely", "The text is exact, so the model has no excuse.", "${(s.notificationTolerance * 100).toInt()}%"),
                 Rule("Pasted transcripts", "Slightly looser: they have been through someone else's transcription.", "${(s.clipboardTolerance * 100).toInt()}%"),
                 Rule("Email", "Typed text, like a paste: the quote must be in the mail's subject or body.", "${(s.clipboardTolerance * 100).toInt()}%"),
                 Rule("Call transcripts", "Loosest, because speech recognition itself makes mistakes.", "${(s.callTolerance * 100).toInt()}%"),
                 Rule("Minimum quote length", "A quote shorter than this proves nothing and is rejected.", "${EvidenceMatcher.MIN_EVIDENCE_CHARS} characters"),
-                Rule("Manual tasks skip this", "You typed it, so there is nothing to verify it against."),
+                Rule("Manual tasks and accepted maybes skip this", "You typed it, or you read it and said yes."),
             ),
         ),
         Stage(
@@ -206,7 +207,12 @@ class HowItWorksViewModel(private val container: AppContainer) : ViewModel() {
             rules = listOf(
                 Rule("Created without asking", "The model's confidence is at or above this.", "${(s.autoCreateThreshold * 100).toInt()}%"),
                 Rule("Sent to Maybes", "Between the two thresholds: real enough to keep, not certain enough to assert."),
-                Rule("Discarded", "Below this, it is logged and dropped.", "${(s.reviewThreshold * 100).toInt()}%"),
+                Rule("Set aside", "Below this, it is kept under Inbox, Dropped, where you can put it back.", "${(s.reviewThreshold * 100).toInt()}%"),
+                Rule(
+                    "Sure maybes become tasks",
+                    "A maybe at or above the first threshold moves to To decide as a task, when Today or the " +
+                        "Inbox opens and once a day.",
+                ),
                 Rule(
                     "Missing confidence counts as uncertain",
                     "If the model does not give a number, it goes to Maybes rather than becoming a task.",

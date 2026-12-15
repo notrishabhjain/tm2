@@ -32,6 +32,13 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         // screen is seeing it, so the count resets here rather than growing
         // forever across sessions.
         container.notifier.clearReviewNotice()
+        // v1.43: a maybe at or above the auto-create bar in Settings is a
+        // task, waiting under "To decide" - not a maybe that never leaves.
+        viewModelScope.launch {
+            runCatching {
+                container.taskRepository.promoteSureMaybes(container.settingsRepository.current().autoCreateThreshold)
+            }
+        }
     }
 
     val items: StateFlow<List<ReviewItemEntity>> = container.taskRepository.observePendingReview()
@@ -84,6 +91,11 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** The "ask me" bar from Settings (v1.43), for the confidence pill's colour. */
+    val askBar: StateFlow<Double> = container.settingsRepository.settings
+        .map { it.reviewThreshold }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.taskmind.data.settings.Settings.DEFAULT.reviewThreshold)
+
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
@@ -116,17 +128,25 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
 
     fun accept(item: ReviewItemEntity) {
         viewModelScope.launch {
-            container.taskRepository.acceptReviewItem(item.id)
-            _message.value = "Added \"${item.title.take(40)}\""
+            val result = container.taskRepository.acceptReviewItem(item.id)
+            _message.value = addedMessage(result, item.title)
         }
     }
 
     /** Accepts the item with the person's corrections. */
     fun acceptEdited(item: ReviewItemEntity, edit: ReviewEdit) {
         viewModelScope.launch {
-            container.taskRepository.acceptReviewItem(item.id, edit)
-            _message.value = "Added \"${edit.title.take(40)}\""
+            val result = container.taskRepository.acceptReviewItem(item.id, edit)
+            _message.value = addedMessage(result, edit.title)
         }
+    }
+
+    /** Says what really happened (v1.43), not "Added" whatever the outcome. */
+    private fun addedMessage(result: com.taskmind.intake.IntakeResult?, title: String): String = when (result) {
+        is com.taskmind.intake.IntakeResult.Created -> "Added \"${title.take(40)}\" to your list"
+        is com.taskmind.intake.IntakeResult.Duplicate -> "\"${title.take(40)}\" is on your list"
+        null -> "That one was already handled"
+        else -> "Could not add it: ${result?.summary ?: "unknown reason"}"
     }
 
     fun dismiss(item: ReviewItemEntity) {

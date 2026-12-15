@@ -15,6 +15,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.taskmind.core.AsrProvider
 import com.taskmind.core.PreFilter
 import com.taskmind.core.Prompts
+import com.taskmind.core.Thresholds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -63,6 +64,9 @@ class SettingsRepository(private val context: Context) {
 
         val autoCreateThreshold = doublePreferencesKey("auto_create_threshold")
         val reviewThreshold = doublePreferencesKey("review_threshold")
+
+        /** Set once the person has chosen thresholds on 1.43 or later: used exactly as stored. */
+        val thresholdsExact = booleanPreferencesKey("thresholds_exact")
         val notificationTolerance = doublePreferencesKey("notification_tolerance")
         val clipboardTolerance = doublePreferencesKey("clipboard_tolerance")
         val callTolerance = doublePreferencesKey("call_tolerance")
@@ -137,8 +141,16 @@ class SettingsRepository(private val context: Context) {
             callRecordingDirUri = this[K.callRecordingDirUri] ?: d.callRecordingDirUri,
             recordingCutoffMillis = this[K.recordingCutoff] ?: d.recordingCutoffMillis,
             freshStartAt = this[K.freshStartAt] ?: d.freshStartAt,
-            autoCreateThreshold = upgradeThreshold(this[K.autoCreateThreshold], d.autoCreateThreshold, AUTO_UPGRADES),
-            reviewThreshold = upgradeThreshold(this[K.reviewThreshold], d.reviewThreshold, REVIEW_UPGRADES),
+            autoCreateThreshold = if (this[K.thresholdsExact] == true) {
+                this[K.autoCreateThreshold] ?: d.autoCreateThreshold
+            } else {
+                upgradeThreshold(this[K.autoCreateThreshold], d.autoCreateThreshold, AUTO_UPGRADES)
+            },
+            reviewThreshold = if (this[K.thresholdsExact] == true) {
+                this[K.reviewThreshold] ?: d.reviewThreshold
+            } else {
+                upgradeThreshold(this[K.reviewThreshold], d.reviewThreshold, REVIEW_UPGRADES)
+            },
             notificationTolerance = this[K.notificationTolerance] ?: d.notificationTolerance,
             clipboardTolerance = this[K.clipboardTolerance] ?: d.clipboardTolerance,
             callTolerance = this[K.callTolerance] ?: d.callTolerance,
@@ -256,9 +268,17 @@ class SettingsRepository(private val context: Context) {
         it[K.recordingCutoff] = now
     }
 
+    /**
+     * Saves the thresholds exactly as chosen (v1.43). Up to 1.42 the old
+     * preset values were remapped on every read, not once: a threshold that
+     * happened to be 0.75 was used as 0.80, 0.30 as 0.50, and so on, so a
+     * choice could silently not be the one the app followed. The remap now
+     * applies only to values saved before 1.43, until the next choice.
+     */
     suspend fun setThresholds(autoCreate: Double, review: Double) = edit {
-        it[K.autoCreateThreshold] = autoCreate
-        it[K.reviewThreshold] = review
+        it[K.autoCreateThreshold] = Thresholds.round(autoCreate)
+        it[K.reviewThreshold] = Thresholds.round(review)
+        it[K.thresholdsExact] = true
     }
 
     suspend fun setTolerances(notification: Double, clipboard: Double, call: Double) = edit {
@@ -283,6 +303,7 @@ class SettingsRepository(private val context: Context) {
         val d = Settings.DEFAULT
         it[K.autoCreateThreshold] = d.autoCreateThreshold
         it[K.reviewThreshold] = d.reviewThreshold
+        it[K.thresholdsExact] = true
         it[K.notificationTolerance] = d.notificationTolerance
         it[K.clipboardTolerance] = d.clipboardTolerance
         it[K.callTolerance] = d.callTolerance

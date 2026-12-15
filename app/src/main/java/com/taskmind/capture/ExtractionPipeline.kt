@@ -319,9 +319,11 @@ class ExtractionPipeline(
                 index = index,
                 evidence = t.evidence,
                 // Only what the funnel itself would create can stand in for a
-                // first read; a maybe goes to the review inbox as usual.
-                confident = t.setAside == null && (t.confidence ?: 0.0) >= config.autoCreateThreshold &&
-                    grounded(t.evidence, source, capture.sourceType),
+                // first read; a maybe goes to the review inbox as usual. From
+                // 1.43 the funnel creates anything at or above the bar, quote
+                // found or not, so the bar alone decides here too - rather than
+                // withdrawing the phone's read only to create the same task again.
+                confident = t.setAside == null && (t.confidence ?: 0.0) >= config.autoCreateThreshold,
             )
         }
         val plan = FirstReadMatch.plan(reads.map { FirstReadMatch.Read(it.taskId, it.evidence) }, found)

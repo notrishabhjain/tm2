@@ -63,6 +63,11 @@ data class TaskCandidate(
      * kept where the user can see it and put it back (Inbox, Dropped).
      */
     val setAside: String? = null,
+    /**
+     * No "new task" notification (v1.43): the person just added it themselves
+     * from the maybes, or the app moved a sure maybe to "To decide".
+     */
+    val silent: Boolean = false,
 )
 
 /** What the funnel decided to persist. Mapped to the Room entity by the sink. */

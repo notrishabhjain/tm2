@@ -207,27 +207,40 @@ class IntakeFunnelTest {
     }
 
     @Test
-    fun `evidence that is not in the source never becomes a task`() = runTest {
-        // The guarantee that matters: an unverifiable quote can NEVER create a
-        // task, however confident the model claims to be. This candidate comes
-        // in at 0.95, well above the auto-create threshold.
+    fun `a confident task whose quote is not in the source waits under To decide, flagged`() = runTest {
+        // v1.43: the threshold in Settings decides. Up to 1.42 an unplaceable
+        // quote sent even a 95%-sure task to the maybes, where it sat as a
+        // "100% sure" maybe and never became a task. It is now created, but
+        // never straight onto the list: it waits for a yes, with a note.
         val h = Harness()
         val r = h.funnel.submit(
             notificationCandidate(evidence = "transfer 90000 to the vendor before Diwali"),
         )
-        assertTrue("$r", r is IntakeResult.SentToReview)
-        assertEquals("must not create a task from an unverifiable quote", 0, h.sink.tasks.size)
+        assertTrue("$r", r is IntakeResult.Created)
+        val task = h.sink.tasks.single()
+        assertTrue("it must wait for the user's yes", task.inbox)
+        assertTrue(task.notes.orEmpty(), task.notes.orEmpty().contains(IntakeFunnel.UNVERIFIED_NOTE))
+        assertTrue(h.review.proposals.isEmpty())
         assertTrue(h.log.lines.any { it.second == LogLevel.WARN })
     }
 
     @Test
-    fun `an unverifiable candidate reaches the user instead of vanishing`() = runTest {
-        // It used to be discarded outright, which meant a real commitment could
-        // disappear with nothing the user would ever see. It now goes to the
-        // review inbox, labelled with why, and notifies.
+    fun `a priority chat's confident task with an unplaceable quote also waits for a yes`() = runTest {
         val h = Harness()
-        h.funnel.submit(notificationCandidate(evidence = "transfer 90000 to the vendor before Diwali"))
+        val r = h.funnel.submit(
+            notificationCandidate(evidence = "transfer 90000 to the vendor before Diwali").copy(priorityChat = true, inbox = false),
+        )
+        assertTrue("$r", r is IntakeResult.Created)
+        assertTrue(h.sink.tasks.single().inbox)
+    }
 
+    @Test
+    fun `an unsure candidate with an unplaceable quote reaches the user instead of vanishing`() = runTest {
+        // Between the two thresholds it is a maybe, labelled with why.
+        val h = Harness()
+        h.funnel.submit(notificationCandidate(evidence = "transfer 90000 to the vendor before Diwali", confidence = 0.6))
+
+        assertEquals(0, h.sink.tasks.size)
         assertEquals(1, h.review.proposals.size)
         val proposal = h.review.proposals.single()
         assertTrue(
@@ -238,11 +251,34 @@ class IntakeFunnelTest {
     }
 
     @Test
-    fun `null evidence from an automated source never becomes a task`() = runTest {
+    fun `null evidence from an automated source is flagged and waits for a yes`() = runTest {
         val h = Harness()
         val r = h.funnel.submit(notificationCandidate(evidence = null))
-        assertTrue("$r", r is IntakeResult.SentToReview)
-        assertEquals(0, h.sink.tasks.size)
+        assertTrue("$r", r is IntakeResult.Created)
+        assertTrue(h.sink.tasks.single().inbox)
+        assertTrue(h.sink.tasks.single().notes.orEmpty().contains(IntakeFunnel.UNVERIFIED_NOTE))
+    }
+
+    @Test
+    fun `an accepted maybe becomes a task even when its quote cannot be found`() = runTest {
+        // The loop the user hit in 1.42 and earlier: "Add" on such a maybe re-ran the
+        // quote check, failed it again, and made a new maybe instead of a task.
+        val h = Harness()
+        val r = h.funnel.submit(
+            notificationCandidate(evidence = "transfer 90000 to the vendor before Diwali", confidence = 1.0)
+                .copy(sourceType = SourceType.REVIEW),
+        )
+        assertTrue("$r", r is IntakeResult.Created)
+        assertTrue("no new maybe", h.review.proposals.isEmpty())
+        assertTrue("on the list, not waiting again", !h.sink.tasks.single().inbox)
+    }
+
+    @Test
+    fun `an accepted maybe is created whatever confidence it carries`() = runTest {
+        val h = Harness()
+        val r = h.funnel.submit(notificationCandidate(confidence = 0.1, evidence = null).copy(sourceType = SourceType.REVIEW))
+        assertTrue("$r", r is IntakeResult.Created)
+        assertTrue(h.review.proposals.isEmpty())
     }
 
     @Test

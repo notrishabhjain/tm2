@@ -32,6 +32,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun byId(id: String): TaskEntity?
 
+    /** The task the unique index matched (v1.43): what a refused insert collided with. */
+    @Query("SELECT * FROM tasks WHERE sourceType = :sourceType AND sourceRef = :sourceRef AND titleKey = :titleKey LIMIT 1")
+    suspend fun byKey(sourceType: com.taskmind.core.SourceType, sourceRef: String, titleKey: String): TaskEntity?
+
     /** Captured tasks waiting in the Inbox for a decision. */
     @Query("SELECT COUNT(*) FROM tasks WHERE inbox = 1 AND status = 'ACTIVE'")
     fun observeInboxCount(): Flow<Int>
