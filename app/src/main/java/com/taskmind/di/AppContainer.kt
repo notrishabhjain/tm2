@@ -125,6 +125,7 @@ class AppContainer(context: Context) {
             funnel = intakeFunnel,
             logger = logger,
             learning = learningStore,
+            onSettled = { id -> notifier.withdrawTask(id) },
         )
     }
 
@@ -210,6 +211,9 @@ class AppContainer(context: Context) {
             rawCaptureDao = database.rawCaptureDao(),
             seenPackageDao = database.seenPackageDao(),
             logger = logger,
+            remember = { message ->
+                memoryStore.insertAll(listOf(message))
+            },
         )
     }
 
@@ -221,6 +225,23 @@ class AppContainer(context: Context) {
             taskDao = database.taskDao(),
             projectDao = database.projectDao(),
             journal = twinJournal,
+            personChat = { person, from, to ->
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val chat = memoryStore.chatsNamed(person, groups = false, limit = 4)
+                        .firstOrNull { com.taskmind.core.PersonMatch.same(it.chat, person) }
+                    chat?.let { c ->
+                        memoryStore.between(c.chat, from, to, limit = 15).map {
+                            com.taskmind.core.ChatContext.Line(it.at, if (it.fromMe) "The user (me) on WhatsApp" else "${it.sender} on WhatsApp", it.body)
+                        }
+                    }.orEmpty()
+                }
+            },
+            callNotes = { person, from, to ->
+                database.callRecordDao().summarizedBetween(from, to, 20)
+                    .filter { com.taskmind.core.PersonMatch.same(it.contactName ?: it.phoneNumber, person) }
+                    .take(2)
+                    .map { com.taskmind.core.ChatContext.Line(it.startTime, "Call with ${it.contactName ?: person} (summary)", it.summary.orEmpty()) }
+            },
             myReplies = { chat, from, to ->
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     memoryStore.repliesBetween(chat, from, to).map {
@@ -258,6 +279,17 @@ class AppContainer(context: Context) {
             emailAddresses = { emailStore.current().mine },
             firstReads = instantCapture,
             mainRestingUntil = { llmClient.restingUntilAny() },
+            saveCallSummary = { id, summary ->
+                val dao = database.callRecordDao()
+                dao.byRawCaptureId(id)?.let { dao.upsert(it.copy(summary = summary, updatedAt = System.currentTimeMillis())) }
+            },
+            callDirection = { id ->
+                when (database.callRecordDao().byRawCaptureId(id)?.direction) {
+                    com.taskmind.core.CallDirection.INCOMING -> "incoming"
+                    com.taskmind.core.CallDirection.OUTGOING -> "outgoing"
+                    else -> null
+                }
+            },
         )
     }
 

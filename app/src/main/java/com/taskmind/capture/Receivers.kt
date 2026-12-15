@@ -181,7 +181,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     val now = System.currentTimeMillis()
                     val due = container.database.taskDao().dueReminders(now)
                     for (task in due) {
-                        container.notifier.postReminder(task.id, task.title, task.notes)
+                        container.notifier.postReminder(task)
                         container.database.taskDao().setReminder(task.id, null, now)
                     }
                     Scheduler.scheduleNextReminder(context, container)

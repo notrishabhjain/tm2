@@ -151,6 +151,7 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenTask: (St
                 NewItems(
                     tasks = newTasks,
                     onTriage = viewModel::triage,
+                    onOwner = viewModel::setOwner,
                     onKeepAll = viewModel::keepAllForLater,
                     onOpen = onOpenTask,
                     onDump = { dumping = true },
@@ -221,6 +222,8 @@ private enum class InboxTab { NEW, MAYBES, DROPPED }
 private fun NewItems(
     tasks: List<TaskEntity>,
     onTriage: (TaskEntity, TaskRepository.Triage) -> Unit,
+    /** v1.39: "Theirs" turns it into a Waiting on task; "Mine" the other way. */
+    onOwner: (TaskEntity, Boolean) -> Unit = { _, _ -> },
     onKeepAll: () -> Unit,
     onOpen: (String) -> Unit,
     onDump: () -> Unit,
@@ -273,12 +276,22 @@ private fun NewItems(
                         Spacer(Modifier.height(8.dp))
                         Text("\u201C$evidence\u201D", style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
                     }
+                    val theirs = com.taskmind.core.WaitingOn.matches(task.title, task.tags)
+                    if (com.taskmind.core.Ownership.isUnclear(task.notes)) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            if (theirs) "Not sure who does this. If it is yours, tap Mine." else "Not sure who does this. If it is theirs, tap Theirs.",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = { onTriage(task, TaskRepository.Triage.TODAY) }, modifier = Modifier.weight(1f)) { Text("Today") }
                         OutlinedButton(onClick = { onTriage(task, TaskRepository.Triage.LATER) }, modifier = Modifier.weight(1f)) {
                             Text("Later")
                         }
+                        TextButton(onClick = { onOwner(task, theirs) }) { Text(if (theirs) "Mine" else "Theirs") }
                         TextButton(onClick = { onTriage(task, TaskRepository.Triage.DROP) }) { Text("Drop") }
                     }
                 }

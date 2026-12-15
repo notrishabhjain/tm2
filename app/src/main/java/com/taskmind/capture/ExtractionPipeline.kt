@@ -65,6 +65,10 @@ class ExtractionPipeline(
     private val firstReads: FirstReads? = null,
     /** When the main provider may next be asked after a rate limit; 0 when it is not resting. */
     private val mainRestingUntil: () -> Long = { 0L },
+    /** "incoming" or "outgoing" for a call's capture, from the call log (v1.38); null when unknown. */
+    private val callDirection: suspend (rawCaptureId: String) -> String? = { null },
+    /** Keeps the model's summary of a call on its record, for linking later chats to it (v1.38). */
+    private val saveCallSummary: suspend (rawCaptureId: String, summary: String) -> Unit = { _, _ -> },
 ) {
 
     sealed interface Outcome {
@@ -363,6 +367,11 @@ class ExtractionPipeline(
         val label = capture.sourceLabel ?: capture.contextLabel ?: "Unknown caller"
         logger.write(Stage.EXTRACT, LogLevel.DEBUG, "LLM call for transcript", "engine=${extractor.originLabel} label=$label")
 
+        val settingsNow = settingsRepository.current()
+        val caller = AutoTagger.parseLabel(SourceType.CALL, label).person ?: label
+        // A call with a priority person gets the same treatment as their chat (v1.38).
+        val priority = capture.sourceType == SourceType.CALL &&
+            settingsNow.priorityChats.any { com.taskmind.core.PersonMatch.same(it, caller) }
         val result = extractor.extractFromTranscript(
             TranscriptInput(
                 contactLabel = label,
@@ -372,8 +381,10 @@ class ExtractionPipeline(
                 sourceLabel = capture.sourceLabel,
                 aboutMe = aboutMe,
                 context = ChatContext.render(block),
-                rules = rules(),
-                areas = settingsRepository.current().areas,
+                rules = if (priority) com.taskmind.core.PriorityChats.withRule(rules()) else rules(),
+                areas = settingsNow.areas,
+                userNames = settingsNow.ownNames,
+                direction = if (capture.sourceType == SourceType.CALL) runCatching { callDirection(capture.id) }.getOrNull() else null,
             ),
         )
         settingsRepository.recordLlmCall(todayKey, capture.sourceApp)
@@ -389,6 +400,9 @@ class ExtractionPipeline(
             "extraction found ${extraction.tasks.size} candidate(s)",
             "tokens=${extraction.tokens ?: "?"} summary=${extraction.summary?.take(300)}",
         )
+        if (capture.sourceType == SourceType.CALL) {
+            extraction.summary?.takeIf { it.isNotBlank() }?.let { s -> runCatching { saveCallSummary(capture.id, s.take(1200)) } }
+        }
 
         val who = AutoTagger.parseLabel(SourceType.CALL, label).person ?: label
         val marked = extraction.done.sumOf { markDone(capture, it, transcript, block, who) }
@@ -401,7 +415,7 @@ class ExtractionPipeline(
         }
 
         val candidates = verifyAndCorrect(fresh, transcript, verifyPass, now, todayKey, capture.sourceApp)
-        return submitAll(capture, candidates, transcript, label, block).withUpdated(updated + marked, capture)
+        return submitAll(capture, candidates, transcript, label, block, priority).withUpdated(updated + marked, capture)
     }
 
     // --------------------------------------------------------------- email
@@ -506,7 +520,10 @@ class ExtractionPipeline(
                 verdict.isFix -> task.copy(
                     title = verdict.title?.takeIf { it.isNotBlank() } ?: task.title,
                     dueDateRaw = verdict.dueDate ?: task.dueDateRaw,
+                    assignedToMe = verdict.owner?.let { it == "user" } ?: task.assignedToMe,
                 )
+                // v1.38: the reviewer may only have corrected who does it.
+                verdict.owner != null -> task.copy(assignedToMe = verdict.owner == "user")
                 else -> task
             }
         }
@@ -530,11 +547,15 @@ class ExtractionPipeline(
         var review = 0
         var dropped = 0
 
+        // Who the other side is, for the title of a task they owe (v1.38). In
+        // a group the sender is not necessarily the one who owes it.
+        val otherSide = AutoTagger.parseLabel(capture.sourceType, capture.sourceLabel)
+            .takeIf { it.group == null }?.person
         for (task in tasks) {
             val tags = if (task.assignedToMe) emptyList() else listOf(WAITING_ON_TAG)
             val matter = ChatContext.resolveMatter(task.matterRef, block)
             val candidate = TaskCandidate(
-                title = task.title,
+                title = if (task.assignedToMe) task.title else com.taskmind.core.Ownership.waitingTitle(task.title, otherSide),
                 evidence = task.evidence,
                 priority = if (priority) com.taskmind.core.PriorityChats.bump(task.priority) else task.priority,
                 dueAtRaw = task.dueDateRaw,

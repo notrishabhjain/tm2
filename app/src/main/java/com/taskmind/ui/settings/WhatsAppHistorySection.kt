@@ -102,6 +102,14 @@ fun WhatsAppHistorySection() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (hasSavedKey && found == null) {
+                Text(
+                    "The automatic refresh cannot find WhatsApp's backup, so the history is not being kept up to date. " +
+                        "Allow All files access on the Health screen, and check WhatsApp is backing up (WhatsApp, Settings, Chats, Chat backup).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             Spacer(Modifier.height(8.dp))
         }
 

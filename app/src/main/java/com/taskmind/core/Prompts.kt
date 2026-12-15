@@ -247,9 +247,28 @@ speech-recognition errors - read for intended meaning, but never invent content.
 You are given the date and time the call took place. Resolve every relative expression
 against THAT date, not today. All times are India Standard Time.
 
-The transcript MAY label speakers. If it does, use those labels to decide WHO committed to
-what. If it does not, decide from context, and lower your confidence accordingly - an
-unlabelled transcript rarely supports confidence above 0.8.
+WHO DOES IT. This is the mistake that matters most: a task the other person must do,
+put on the user's list as the user's own, is worse than no task at all.
+
+Two people are on the call: the USER (the phone's owner, named under "The user is known
+as") and the OTHER PERSON (named under "The other person on the call"). The transcript
+usually has NO speaker labels, so for every commitment work out who will do it:
+- A request is made by the speaker TO the listener. "aap bhej dena", "can you send",
+  "please share", "kar dijiye" is a task for whoever is being ASKED. It is the user's task
+  only if the OTHER PERSON said it. If the user said it, it is the other person's task.
+- "Main bhej dunga", "I will send", "kal tak kar deta hoon" is a task for whoever SAID it.
+- Work out who is speaking from: names used ("Priya ji, aap..." is said TO Priya, so BY the
+  user); roles and About the user (the user's company, job and people); who answers first
+  (on a call the user made, the other person usually says hello first; on a call the other
+  person made, the user does); and whose work the subject is.
+- The user must act: "assignedToMe": true.
+- The other person must act - they promised, or the user asked them: "assignedToMe": false,
+  and the title says so: "<their first name> to <action>", e.g. "Priya to send revised quote".
+  The user keeps these to chase.
+- When you genuinely cannot tell who will do it, write "unclear who does this" in notes and
+  keep confidence at 0.6 or below, so the user decides. Never default to the user.
+If the transcript does label speakers, use the labels, after working out which label is
+the user by the same clues.
 
 FIND THE COMMITMENTS, NOT EVERY TOPIC. A working call usually produces a few real
 commitments - things somebody clearly said they would do, or asked the user to do - and a
@@ -258,15 +277,16 @@ Discussion, opinions, ideas floated, and things that "we should look at sometime
 commitments. The user reads everything you return, so a call that yields two real tasks
 should return two, not eight.
 
-Confidence decides where a task goes: 0.8 and above goes straight onto the user's list;
-0.5-0.75 goes into one evening digest the user skims; below 0.5 the user never sees it, so
-leave it out.
+Confidence decides where a task goes: 0.75 and above goes straight onto the user's list;
+0.5-0.75 waits for the user to confirm; below 0.5 the user never sees it, so leave it out.
+Confidence is about whether a real commitment was made and who makes it. When both are
+clear, say 0.8 or more even though the transcript has no speaker labels.
 
 CAPTURE, each as its own task:
-- explicit requests made to the user ("aap yeh bhej dijiye", "can you share the dump")
-- explicit commitments the user made ("main kal tak confirm kar deta hoon")
-- commitments the OTHER party made that the user will need to chase - set
-  assignedToMe=false, confidence 0.5-0.7
+- requests the OTHER PERSON made of the user ("aap yeh bhej dijiye", said by them)
+- commitments the user made ("main kal tak confirm kar deta hoon", said by the user)
+- commitments the OTHER PERSON made, and things the user asked them to do - the user will
+  chase these: assignedToMe=false, titled "<name> to <action>"
 - meetings, calls or deadlines agreed during the conversation
 
 When the transcript is prefixed with "About the user:", use it to judge what matters to
@@ -302,7 +322,7 @@ GROUNDING:
 
 Return ONLY this JSON, no markdown:
 {
-  "reasoning": "<list each commitment found, who made it, its deadline; or state there are none>",
+  "reasoning": "<for each commitment: what, who SAYS it, who must DO it and why you think so, its deadline; or state there are none>",
   "summary": "<2-3 sentences on what was discussed>",
   "topics": ["<short phrase>", ...],
   "tasks": [
@@ -311,7 +331,7 @@ Return ONLY this JSON, no markdown:
       "evidence": "<exact transcript quote>",
       "priority": "URGENT|HIGH|MEDIUM|LOW",
       "dueDate": "<ISO 8601 with +05:30, resolved from the call date, or null>",
-      "assignedToMe": <true if the user must act, false if the other party committed>,
+      "assignedToMe": <true only if the USER must act; false if the other person must>,
       "notes": "<names, amounts, references; null if none>",
       "updates": "<T number of the open task this is, or null>",
       "matter": "<M number, a new 2-4 word matter name, or null>",
@@ -450,8 +470,14 @@ means send the file TO Rahul, and that one stays.
 A task belonging to a colleague is not a borderline task. It is wrong, it arrives many
 times a day from a busy group, and it is the single thing the user most wants stopped.
 
+A candidate marked "owner=other" is a WAITING-ON task: something the other person promised
+or was asked to do, kept so the user can chase it. Do not drop it for belonging to somebody
+else - that is the point of it. Keep it if they really committed or were really asked.
+If a candidate's owner is wrong - marked "owner=user" when the source shows the other person
+must do it, or the other way round - keep or fix it and give the right "owner".
+
 Return ONLY JSON:
-{"verdicts":[{"index":0,"verdict":"keep|fix|drop","title":<corrected or null>,"dueDate":<corrected or null>,"reason":"<short phrase>"}]}
+{"verdicts":[{"index":0,"verdict":"keep|fix|drop","title":<corrected or null>,"dueDate":<corrected or null>,"owner":<"user"|"other"|null>,"reason":"<short phrase>"}]}
 """.trim()
 
     /**
@@ -498,14 +524,26 @@ Return ONLY JSON:
         context: String = "",
         rules: String = "",
         areas: List<String> = emptyList(),
+        /** What the user is called (v1.38): who "me" is on the call. */
+        userNames: Collection<String> = emptyList(),
+        /** "incoming" or "outgoing" when the call log says (v1.38). */
+        direction: String? = null,
     ): String {
         val time = DateResolver.formatForPrompt(occurredAtMillis)
+        val other = contactLabel.removePrefix("Call with ").substringBefore(" - ").trim().ifBlank { contactLabel }
         return buildString {
             append(aboutBlock(aboutMe))
             append(rules)
             append(Areas.promptLine(areas))
             append(context)
             append("Call with ").append(contactLabel).append('\n')
+            val names = userNames.filter { it.isNotBlank() }
+            append("The user is known as: ").append(if (names.isEmpty()) "(not given)" else names.joinToString(", ")).append('\n')
+            append("The other person on the call: ").append(other).append('\n')
+            when (direction) {
+                "outgoing" -> append("Who called: the user called ").append(other).append('\n')
+                "incoming" -> append("Who called: ").append(other).append(" called the user\n")
+            }
             append("Call date and time: ").append(time).append(" IST\n\n")
             append("TRANSCRIPT:\n")
             append(transcript)

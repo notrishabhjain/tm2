@@ -41,7 +41,17 @@ class TaskRepository(
     private val logger: ActivityLogger,
     /** Where kept and dropped captures are recorded; null records nothing. */
     private val learning: LearningStore? = null,
+    /**
+     * Told when a task is settled - done, deleted, not mine, or taken out of
+     * the Inbox - so a notification about it does not linger in the shade
+     * after it was dealt with in the app (v1.39).
+     */
+    private val onSettled: (taskId: String) -> Unit = {},
 ) {
+
+    private fun settled(id: String) {
+        runCatching { onSettled(id) }
+    }
 
     // ------------------------------------------------------------ feedback
 
@@ -68,6 +78,34 @@ class TaskRepository(
     suspend fun notMine(id: String) {
         learnTask(id) { Feedback.Kind.NOT_MINE }
         taskDao.setStatus(id, TaskStatus.DELETED, null, System.currentTimeMillis())
+        settled(id)
+    }
+
+    /**
+     * The user said whose a task is (v1.39), from a notification or the task
+     * screen. Theirs: it becomes a Waiting on task titled for them ("Priya to
+     * send the quote"). Mine: the other way round. Either way it leaves the
+     * Inbox - saying whose it is was the decision the Inbox was waiting for.
+     */
+    suspend fun setOwner(id: String, mine: Boolean) {
+        val task = taskDao.byId(id) ?: return
+        val parsed = AutoTagger.parseLabel(task.sourceType, task.sourceLabel)
+        val person = parsed.person.takeIf { parsed.group == null }
+        val others = task.tags.filterNot { it.equals(com.taskmind.core.WaitingOn.TAG, ignoreCase = true) }
+        update(
+            task.copy(
+                title = if (mine) {
+                    com.taskmind.core.Ownership.mineTitle(task.title, person)
+                } else {
+                    com.taskmind.core.Ownership.waitingTitle(task.title, person)
+                },
+                tags = if (mine) others else others + com.taskmind.core.WaitingOn.TAG,
+                notes = com.taskmind.core.Ownership.settledNotes(task.notes),
+                inbox = false,
+            ),
+        )
+        logger.write(Stage.FUNNEL, LogLevel.INFO, if (mine) "owner set to the user" else "owner set to the other person", task.title)
+        settled(id)
     }
 
     // ----------------------------------------------------------- observation
@@ -179,6 +217,7 @@ class TaskRepository(
                 update(task.copy(inbox = false, plannedFor = if (choice == Triage.TODAY) todayKey else task.plannedFor))
             }
         }
+        settled(id)
     }
 
     /** Puts tasks on (or, with null, takes them off) a day's Today list. */
@@ -208,6 +247,7 @@ class TaskRepository(
         val now = System.currentTimeMillis()
         val task = taskDao.byId(id) ?: return null
         taskDao.setStatus(id, TaskStatus.COMPLETED, now, now)
+        settled(id)
         if (task.status == TaskStatus.ACTIVE) learn(Feedback.Kind.COMPLETED, task.sourceType, task.sourceLabel)
 
         val rule = task.recurrenceRule
@@ -270,6 +310,7 @@ class TaskRepository(
         val now = System.currentTimeMillis()
         learnTask(id) { if (it.status == TaskStatus.ACTIVE) Feedback.forDelete(it.createdAt, now) else null }
         taskDao.setStatus(id, TaskStatus.DELETED, null, now)
+        settled(id)
     }
 
     suspend fun restore(id: String) = reopen(id)

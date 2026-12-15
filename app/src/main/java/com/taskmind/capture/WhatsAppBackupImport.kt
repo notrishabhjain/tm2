@@ -126,6 +126,8 @@ class WhatsAppBackupImport(private val container: AppContainer) {
 
             val result = readInto(scratch)
             _state.value = result
+            // Live copies of messages the backup now holds go (v1.37.1).
+            runCatching { container.memoryStore.dropCapturesCoveredByBackup(System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000) }
             if (backupTime > 0) prefs.edit().putLong(K_LAST_BACKUP, backupTime).putLong(K_LAST_RUN, System.currentTimeMillis()).apply()
             // New history to search by meaning, if the model is there.
             container.semanticIndex.forget()

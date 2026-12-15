@@ -15,7 +15,9 @@ import com.taskmind.MainActivity
 import com.taskmind.R
 import com.taskmind.core.Brief
 import com.taskmind.core.WeeklyReview
+import com.taskmind.intake.AlertCopy
 import com.taskmind.intake.TaskAlert
+import com.taskmind.tagging.AutoTagger
 import com.taskmind.intake.TaskCreatedNotifier
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -35,7 +37,6 @@ import java.util.concurrent.atomic.AtomicInteger
 class Notifier(private val context: Context) : TaskCreatedNotifier {
 
     private val manager = NotificationManagerCompat.from(context)
-    private val nextId = AtomicInteger(2000)
 
     @Volatile private var lastTaskAlertAt = 0L
 
@@ -78,7 +79,19 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         )
         system.createNotificationChannel(
             NotificationChannel(CHANNEL_BRIEF, "Daily brief", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "The morning brief and the evening wrap-up. Sent only when there is something in them."
+                description = "The morning brief, the evening wrap-up and the weekly look back. Sent only when there is something in them."
+            },
+        )
+        // v1.39: each kind of notification has its own switch in Android
+        // settings, so turning off one does not silence the others.
+        system.createNotificationChannel(
+            NotificationChannel(CHANNEL_FOLLOWUPS, "Follow-ups", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "People whose promises to you are late, and \"anything you agreed?\" after a call or a meeting."
+            },
+        )
+        system.createNotificationChannel(
+            NotificationChannel(CHANNEL_CALLER, "Caller briefing", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "While a saved contact is calling: what you owe each other and the last thing said."
             },
         )
         system.createNotificationChannel(
@@ -128,7 +141,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         val system = context.getSystemService(NotificationManager::class.java)
         val importance = mutableMapOf<String, Int>()
         val blocked = mutableListOf<String>()
-        for (id in listOf(CHANNEL_TASKS, CHANNEL_REVIEW, CHANNEL_REMINDERS)) {
+        for (id in listOf(CHANNEL_TASKS, CHANNEL_PRIORITY, CHANNEL_REMINDERS, CHANNEL_FOLLOWUPS, CHANNEL_CALLER)) {
             val channel = runCatching { system?.getNotificationChannel(id) }.getOrNull()
             val value = channel?.importance ?: NotificationManager.IMPORTANCE_UNSPECIFIED
             importance[id] = value
@@ -182,8 +195,8 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
     /**
      * Spec 7.7 / 17.3: notify if and only if a task was actually created.
      *
-     * Every task gets its own notification the moment it is made, with its
-     * own Done and Not mine. Tasks used to be collapsed into one summary per
+     * Every task gets its own notification the moment it is made, with
+     * buttons that settle it (see [AlertCopy.actions]). Tasks used to be collapsed into one summary per
      * five minutes, so the second task in that window arrived silently and
      * without buttons - which reads as "the notification came late". Only the
      * sound is rationed now: a busy minute buzzes once, and the rest arrive
@@ -195,8 +208,18 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         // A priority task always alerts; the rest share the one buzz a minute.
         val quiet = !alert.priority && now - lastTaskAlertAt < TASK_ALERT_GAP_MILLIS
         if (!quiet) lastTaskAlertAt = now
-        postSafely(taskNotificationId(taskId), taskNotification(taskId, title, quiet, alert))
+        val id = taskNotificationId(taskId)
+        postSafely(id, taskNotification(taskId, title, quiet, alert))
+        alerts[id] = alert
+        refreshCapturedSummary(posted = if (alert.priority) null else id to title)
     }
+
+    /**
+     * What each showing task notification was posted with, so a reworded
+     * title (see [refineTask]) keeps its buttons and its heading. Lost with
+     * the process, which only costs a refined notification its details.
+     */
+    private val alerts = java.util.concurrent.ConcurrentHashMap<Int, TaskAlert>()
 
     /**
      * The model reworded a task the phone read first. If its notification is
@@ -207,12 +230,67 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         if (!canPost()) return
         val id = taskNotificationId(taskId)
         if (!isShowing(id)) return
-        postSafely(id, taskNotification(taskId, title, quiet = true))
+        val alert = alerts[id] ?: TaskAlert()
+        postSafely(id, taskNotification(taskId, title, quiet = true, alert = alert))
+        refreshCapturedSummary(posted = if (alert.priority) null else id to title)
     }
 
-    /** The model found no task where the phone thought there was one: its notification goes too. */
+    /**
+     * The task was dealt with - in the app, from a button, or the model found
+     * no task after all: its notification goes, and the bundle's count with it.
+     */
     fun withdrawTask(taskId: String) {
-        runCatching { manager.cancel(taskNotificationId(taskId)) }
+        val id = taskNotificationId(taskId)
+        alerts.remove(id)
+        runCatching { manager.cancel(id) }
+        refreshCapturedSummary(removed = id)
+    }
+
+    /**
+     * Two or more captured tasks showing are bundled under one line ("3 new
+     * tasks") that lists them, instead of a column of separate cards. Android
+     * only bundles a group that has a summary, and leaves the summary behind
+     * when the app cancels the tasks under it, so it is rebuilt from what is
+     * actually showing every time one comes or goes. Posting and cancelling
+     * reach the system a moment later than the call returns, so the one just
+     * [posted] or [removed] is counted by hand.
+     */
+    private fun refreshCapturedSummary(posted: Pair<Int, String>? = null, removed: Int? = null) {
+        val system = context.getSystemService(NotificationManager::class.java) ?: return
+        data class Shown(val id: Int, val at: Long, val text: CharSequence?)
+        val active = runCatching {
+            system.activeNotifications
+                .filter { it.id != ID_TASK_SUMMARY && it.id != removed && it.notification.group == GROUP_CAPTURED }
+                .map { Shown(it.id, it.postTime, it.notification.extras.getCharSequence(Notification.EXTRA_TEXT)) }
+        }.getOrDefault(emptyList())
+        val showing = if (posted == null) {
+            active
+        } else {
+            active.filter { it.id != posted.first } + Shown(posted.first, System.currentTimeMillis(), posted.second)
+        }
+        if (showing.size < 2) {
+            runCatching { manager.cancel(ID_TASK_SUMMARY) }
+            return
+        }
+        val heading = "${showing.size} new tasks"
+        val style = NotificationCompat.InboxStyle().setBigContentTitle(heading)
+        showing.sortedByDescending { it.at }.take(6).forEach { shown ->
+            if (!shown.text.isNullOrBlank()) style.addLine(shown.text)
+        }
+        if (showing.size > 6) style.setSummaryText("and ${showing.size - 6} more")
+        val summary = NotificationCompat.Builder(context, CHANNEL_TASKS)
+            .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setContentTitle(heading)
+            .setContentText("Tap one to see it, or settle it from its buttons")
+            .setStyle(style)
+            .setGroup(GROUP_CAPTURED)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setSilent(true)
+            .setContentIntent(contentIntent(ROUTE_TASKS))
+            .setAutoCancel(true)
+            .build()
+        postSafely(ID_TASK_SUMMARY, summary)
     }
 
     /**
@@ -222,16 +300,12 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
      */
     private fun taskNotification(taskId: String, title: String, quiet: Boolean, alert: TaskAlert = TaskAlert()): Notification {
         val id = taskNotificationId(taskId)
-        val heading = buildString {
-            append(if (alert.priority) "Priority" else "New task")
-            alert.from?.let { append(" from ").append(it) }
-            alert.dueAt?.let { append(" - due ").append(com.taskmind.ui.components.DateFormats.due(it).replaceFirstChar { c -> c.lowercase() }) }
-        }
+        val heading = AlertCopy.heading(alert, alert.dueAt?.let { com.taskmind.ui.components.DateFormats.due(it) })
         val body = buildString {
             append(title)
             alert.evidence?.takeIf { it.isNotBlank() }?.let { append("\n\n\u201c").append(it.take(300)).append("\u201d") }
         }
-        return NotificationCompat.Builder(context, if (alert.priority) CHANNEL_PRIORITY else CHANNEL_TASKS)
+        val builder = NotificationCompat.Builder(context, if (alert.priority) CHANNEL_PRIORITY else CHANNEL_TASKS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
             .setContentTitle(heading)
             .setContentText(title)
@@ -241,9 +315,21 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setSilent(quiet)
-            .addAction(taskAction(TaskActionReceiver.ACTION_DONE, taskId, id, "Done"))
-            .addAction(taskAction(TaskActionReceiver.ACTION_NOT_MINE, taskId, id, "Not mine"))
-            .build()
+        // Where and when it was said, in the notification's header.
+        alert.source?.let { builder.setSubText(it) }
+        alert.at?.let { builder.setWhen(it).setShowWhen(true) }
+        // A priority task stands on its own; the rest bundle once there are several.
+        if (!alert.priority) builder.setGroup(GROUP_CAPTURED)
+        AlertCopy.actions(alert).forEach { builder.addAction(taskAction(receiverAction(it), taskId, id, it.label)) }
+        return builder.build()
+    }
+
+    private fun receiverAction(action: AlertCopy.Action): String = when (action) {
+        AlertCopy.Action.ADD, AlertCopy.Action.KEEP -> TaskActionReceiver.ACTION_ADD
+        AlertCopy.Action.DONE -> TaskActionReceiver.ACTION_DONE
+        AlertCopy.Action.THEIRS -> TaskActionReceiver.ACTION_THEIRS
+        AlertCopy.Action.MINE -> TaskActionReceiver.ACTION_MINE
+        AlertCopy.Action.NOT_A_TASK -> TaskActionReceiver.ACTION_NOT_MINE
     }
 
     private fun isShowing(id: Int): Boolean = runCatching {
@@ -266,23 +352,50 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         pendingReviewNotices.incrementAndGet()
     }
 
-    fun postReminder(taskId: String, title: String, notes: String?) {
+    /**
+     * A reminder says why it matters - when it is due and who it is with -
+     * and takes the place of the task's earlier notification instead of
+     * stacking a second card for the same task (v1.39). For a promise someone
+     * made the user, the middle button drafts the nudge.
+     */
+    fun postReminder(task: com.taskmind.data.db.entity.TaskEntity) {
         if (!canPost()) return
-        val id = nextId.incrementAndGet()
-        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        val id = taskNotificationId(task.id)
+        alerts.remove(id)
+        val waiting = com.taskmind.core.WaitingOn.matches(task.title, task.tags)
+        val from = AlertCopy.from(task.sourceType, task.sourceLabel)
+        val line = AlertCopy.reminderLine(
+            due = task.dueAt?.let { com.taskmind.ui.components.DateFormats.due(it) },
+            from = from,
+            source = AlertCopy.source(task.sourceType, task.sourceApp),
+            waiting = waiting,
+        )
+        val body = listOfNotNull(line, task.notes?.takeIf { it.isNotBlank() }).joinToString("\n\n")
+        val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
-            .setContentTitle(title)
-            .setContentText(notes ?: "Reminder")
-            .setStyle(NotificationCompat.BigTextStyle().bigText(notes ?: title))
-            .setContentIntent(contentIntent("$ROUTE_TASK_DETAIL/$taskId"))
+            .setContentTitle(task.title)
+            .setContentText(line)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(contentIntent("$ROUTE_TASK_DETAIL/${task.id}"))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
-            .addAction(taskAction(TaskActionReceiver.ACTION_DONE, taskId, id, "Done"))
-            .addAction(taskAction(TaskActionReceiver.ACTION_SNOOZE_HOUR, taskId, id, "In 1 hour"))
-            .addAction(taskAction(TaskActionReceiver.ACTION_TOMORROW, taskId, id, "Tomorrow"))
-            .build()
-        postSafely(id, notification)
+            .addAction(taskAction(TaskActionReceiver.ACTION_DONE, task.id, id, "Done"))
+        val person = AutoTagger.parseLabel(task.sourceType, task.sourceLabel).person
+        if (waiting && person != null) {
+            builder.addAction(
+                NotificationCompat.Action(
+                    R.drawable.ic_stat_taskmind,
+                    "Nudge ${com.taskmind.core.PersonMatch.firstName(person)}",
+                    contentIntent("${MainActivity.ROUTE_TWIN}|nudge:${task.id}"),
+                ),
+            )
+        } else {
+            builder.addAction(taskAction(TaskActionReceiver.ACTION_SNOOZE_HOUR, task.id, id, "In 1 hour"))
+        }
+        builder.addAction(taskAction(TaskActionReceiver.ACTION_TOMORROW, task.id, id, "Tomorrow"))
+        postSafely(id, builder.build())
+        refreshCapturedSummary(removed = id)
     }
 
     /**
@@ -368,7 +481,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
             if (lines.size == 1) "Waiting on $firstPerson" else "Waiting on ${lines.size} people",
         )
         lines.forEach { style.addLine(it) }
-        val notification = NotificationCompat.Builder(context, CHANNEL_BRIEF)
+        val notification = NotificationCompat.Builder(context, CHANNEL_FOLLOWUPS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
             .setContentTitle(if (lines.size == 1) "Waiting on $firstPerson" else "Waiting on ${lines.size} people")
             .setContentText(lines.first())
@@ -390,7 +503,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
     fun postCallFollowUp(who: String) {
         if (!canPost()) return
         val dump = contentIntent("${MainActivity.ROUTE_DUMP}|From the call with $who: ")
-        val notification = NotificationCompat.Builder(context, CHANNEL_BRIEF)
+        val notification = NotificationCompat.Builder(context, CHANNEL_FOLLOWUPS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
             .setContentTitle("Anything you agreed with $who?")
             .setContentText("Say it in 20 seconds and it becomes tasks.")
@@ -407,7 +520,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         if (!canPost()) return
         val style = NotificationCompat.InboxStyle().setBigContentTitle("Before \"$title\"")
         lines.forEach { style.addLine(it) }
-        val notification = NotificationCompat.Builder(context, CHANNEL_BRIEF)
+        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
             .setContentTitle("Before \"$title\"")
             .setContentText(if (lines.size == 1) lines.single() else "${lines.size} open items with the people in it")
@@ -423,7 +536,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         if (!canPost() || lines.isEmpty()) return
         val style = NotificationCompat.InboxStyle().setBigContentTitle("$person is calling")
         lines.forEach { style.addLine(it) }
-        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        val notification = NotificationCompat.Builder(context, CHANNEL_CALLER)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
             .setContentTitle("$person is calling")
             .setContentText(lines.first())
@@ -441,7 +554,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
     fun postMeetingFollowUp(title: String) {
         if (!canPost()) return
         val dump = contentIntent("${MainActivity.ROUTE_DUMP}|From \"$title\": ")
-        val notification = NotificationCompat.Builder(context, CHANNEL_BRIEF)
+        val notification = NotificationCompat.Builder(context, CHANNEL_FOLLOWUPS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
             .setContentTitle("Anything you agreed in \"$title\"?")
             .setContentText("Say it in 20 seconds and it becomes tasks.")
@@ -531,6 +644,11 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         const val CHANNEL_SERVICE = "service"
         const val CHANNEL_UPDATES = "updates"
         const val CHANNEL_BRIEF = "brief"
+        const val CHANNEL_FOLLOWUPS = "followups"
+        const val CHANNEL_CALLER = "caller"
+
+        /** Captured tasks bundle under one summary once there are two (v1.39). */
+        const val GROUP_CAPTURED = "taskmind.captured"
 
         const val ID_TASK_SUMMARY = 1001
         const val ID_REVIEW_SUMMARY = 1003

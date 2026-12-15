@@ -161,6 +161,19 @@ class TaskActionReceiver : BroadcastReceiver() {
                 }
             }
 
+            // v1.39: settle a captured task from its notification.
+            ACTION_ADD -> {
+                taskId ?: return
+                repo.triage(taskId, com.taskmind.data.repo.TaskRepository.Triage.LATER, com.taskmind.core.DateResolver.dayKey(now))
+                cancel(app, notificationId)
+            }
+
+            ACTION_THEIRS, ACTION_MINE -> {
+                taskId ?: return
+                repo.setOwner(taskId, mine = action == ACTION_MINE)
+                cancel(app, notificationId)
+            }
+
             ACTION_MUTE_GROUP -> {
                 val group = intent.getStringExtra(EXTRA_GROUP)?.trim().orEmpty()
                 if (group.isNotEmpty()) {
@@ -183,6 +196,9 @@ class TaskActionReceiver : BroadcastReceiver() {
         const val ACTION_NOT_MINE = "com.taskmind.action.TASK_NOT_MINE"
         const val ACTION_MUTE_GROUP = "com.taskmind.action.MUTE_GROUP"
         const val ACTION_MOVE_SLIPPED = "com.taskmind.action.MOVE_SLIPPED"
+        const val ACTION_ADD = "com.taskmind.action.TASK_ADD"
+        const val ACTION_THEIRS = "com.taskmind.action.TASK_THEIRS"
+        const val ACTION_MINE = "com.taskmind.action.TASK_MINE"
 
         const val EXTRA_TASK_ID = "com.taskmind.extra.TASK_ID"
         const val EXTRA_NOTIFICATION_ID = "com.taskmind.extra.NOTIFICATION_ID"

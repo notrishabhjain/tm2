@@ -20,7 +20,12 @@ object PersonBrief {
 
     suspend fun lines(container: AppContainer, person: String, now: Long = System.currentTimeMillis()): List<String> {
         val tasks = container.taskRepository.observeTasks().first()
-            .filter { it.status == TaskStatus.ACTIVE && it.parentTaskId == null && TaskFilters.hasTag(listOf(it), person) }
+            .filter {
+                it.status == TaskStatus.ACTIVE && it.parentTaskId == null && (
+                    TaskFilters.hasTag(listOf(it), person) ||
+                        com.taskmind.core.PersonMatch.same(com.taskmind.tagging.AutoTagger.parseLabel(it.sourceType, it.sourceLabel).person, person)
+                    )
+            }
         val (theirs, mine) = tasks.partition { WaitingOn.matches(it.title, it.tags) }
         val last = withContext(Dispatchers.IO) {
             runCatching {

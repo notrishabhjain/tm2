@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Nov 16, 2026 · @RJ · For TaskMind 1.37.0
+Dec 15, 2026 · @RJ · For TaskMind 1.38.0
 
 ## Welcome
 
@@ -160,6 +160,10 @@ Everything else is read straight away too. TaskMind no longer waits for Android 
 
 TaskMind reads notifications, so it misses what never notifies the phone: a chat you had open on screen, a muted group, WhatsApp Web on your laptop. For those, share the chat text or a screenshot to TaskMind, or use a brain dump. Email, calls, voice and screenshots do not depend on notifications.
 
+## When capture stops
+
+If something stops messages becoming tasks, a red card at the top of the task list says what and offers the fix: notification access switched off by the phone (**Turn it on**), the AI paused by its daily limit until a time (**Details**), messages waiting longer than 15 minutes (**Read them now**), a rejected key or model (**Check the provider**), or no WhatsApp message seen for 12 hours in the daytime (**Open Health**). When everything works, there is no card.
+
 ## The Inbox
 
 The Inbox is where everything TaskMind captures waits for one decision from you; clearing it takes a minute in the morning and a minute in the evening. It has three tabs: **New**, **Maybes** and **Dropped**.
@@ -191,7 +195,12 @@ Everything you dropped or dismissed, and what TaskMind dismissed for you, is lis
 
 ### When a task is not yours
 
-Open the task and tap **Not mine**, or use **Not mine** on the new-task notification. The task is deleted and TaskMind learns that this kind of message is not for you. If it came from a group, TaskMind offers **Stop watching this group** for the next two minutes.
+There are two different "not mine"s, and from 1.38 they have their own buttons:
+
+- **It is the other person's job.** Tap **Theirs** on the notification, on the Inbox card, or **It's theirs** on the task screen. The task becomes a Waiting on task titled for them (*Priya to send the revised quote*), so you can still chase it. **Mine** (or **It's mine**) turns it back.
+- **It is not a task at all.** Tap **Not a task** on the notification or the task screen, or **Drop** in the Inbox. The task is deleted and TaskMind learns that this kind of message is not for you. If it came from a group, TaskMind offers **Stop watching this group** for the next two minutes.
+
+When the AI could not tell who does a task from a call, the notification asks **Yours or theirs?** and the Inbox card says so.
 
 ### Tips
 
@@ -380,7 +389,7 @@ Tap **Undo** on any of them. Undo puts back exactly what that change changed. If
 
 **In your style.** When your WhatsApp history is imported, a nudge or reply is written the way you write to that person: TaskMind adds up to ten of your own recent messages to them (yours only, with numbers, emails and links masked) as examples of tone and language, so Hinglish stays Hinglish and short stays short. The sheet says how many it used.
 
-You press send, never TaskMind. A note (*Nudged Rahul 3 Nov, WhatsApp*) is added to the task, and that person is not suggested again for three days. You can also start a nudge from **Draft a nudge** on the task screen, and at 11:30 a notification lists who to chase. That notification shares Android's notification category with the daily brief, so there is no separate switch for it yet.
+You press send, never TaskMind. A note (*Nudged Rahul 3 Nov, WhatsApp*) is added to the task, and that person is not suggested again for three days. You can also start a nudge from **Draft a nudge** on the task screen, and at 11:30 a notification lists who to chase. It has its own **Follow-ups** category in Android's notification settings.
 
 ### Search my messages
 
@@ -398,6 +407,8 @@ TaskMind can read every WhatsApp chat at once, both sides, from WhatsApp's own b
 5. In TaskMind, open **Settings, You and your chats, Your WhatsApp history**, type the key and tap **Read my chats**.
 
 A large backup takes a few minutes. When it finishes the card shows how many messages and chats were read. After that it **keeps itself up to date**: WhatsApp writes a new backup every night (unless you changed that in WhatsApp), and TaskMind reads the new messages from it on its own, a few hours later, while the battery is not low. **Read again** still does it at once. The key is remembered.
+
+**Today's messages too.** Every WhatsApp message a notification shows goes into the same memory the moment it arrives, task or not, so search, person pages, briefings and the Twin know today's conversation and not only what the last backup held. When the next backup brings in the same message, the live copy is dropped so it is not found twice. If the card says the automatic refresh cannot find the backup, allow **All files access** on Health.
 
 The history is memory, not a task source: it is what the Twin, search, person pages and briefings answer from. Tasks come from messages as they arrive (notifications, and your replies if that is on), never from old history. If the backup is not found, allow **All files access** on Health or use **Choose the file**.
 
@@ -508,6 +519,29 @@ TaskMind turns what was agreed on a call into tasks by reading the recording you
 4. What *you* promised becomes your task. What the *other person* promised becomes a Waiting on task for you to chase.
 
 Recordings made before you set TaskMind up are ignored, so an old backlog is never sent.
+
+### Who does what (from 1.38)
+
+A call recording does not say who is speaking, so TaskMind works it out the way you would reading the transcript:
+
+- **A request is for the listener.** If you say "aap quote bhej dijiye", the other person sends the quote. If they say it, you do.
+- **A promise is the speaker's.** "Main kal bhej dunga" belongs to whoever said it.
+- **Names and roles.** Your own names (Settings, About you) and the name of the person on the call are given to the AI, along with who rang whom, so "Priya, can you…" points the right way.
+- **When it is unclear**, the task goes to your Inbox with the note *unclear who does this*, instead of landing on your list as yours.
+
+A task the other person owes reads as theirs: **Priya to send the revised quote**, filed under Waiting on, and its notification says *To chase - Priya owes you*. A second AI check now also looks at who does it, and corrects it rather than dropping the task.
+
+### Calls and chats with the same person (from 1.38)
+
+A call and a WhatsApp chat with the same person are read together:
+
+- When a call is read, your WhatsApp messages with that person from the last three days sit next to it, so "the file I sent you" has a meaning and the call updates the task the chat already made instead of making a second one.
+- When a message arrives, a summary of your calls with that person in the last three days sits next to it, so "as discussed on the call" is understood.
+- Names are matched loosely: *Priya* in WhatsApp is *Priya Sharma* in your phone book, *Sharma ji* is *Sharma*, and *+91 98765 43210* is *09876543210*. Two different people with the same first name only match when one of them is saved with the first name alone.
+- A person's page and the call briefing now include tasks from their calls as well as their chats.
+- A call with a priority person is treated like their chat: straight to your list, with a heads-up.
+
+Call tasks with a clear owner and a clear commitment go straight to the list; ones the AI is less sure of wait in the Inbox for your yes.
 
 ### Settings, Calls
 
@@ -620,8 +654,10 @@ Set your own reminder on the task screen under **When**, with **Remind me**. A s
 
 | Notification | Buttons |
 | --- | --- |
-| New task (each its own, straight away; the sound at most once a minute) | Done, Not mine |
-| Reminder | Done, In 1 hour, Tomorrow |
+| New task (each its own, straight away; the sound at most once a minute) | Add to list, Theirs, Not a task. Done instead of Add when it is already on your list (priority chats) |
+| To chase - someone promised you something | Keep, Mine, Not a task |
+| Yours or theirs? - the AI could not tell who does it | Mine, Theirs, Not a task |
+| Reminder: says when it is due and who it is with, and replaces that task's earlier notification | Done, In 1 hour, Tomorrow. For a promise someone made you: Done, Nudge *name*, Tomorrow |
 | Morning brief, 9:00 | Plan my day |
 | Evening wrap-up and digest, 18:30 | Move all to tomorrow, Look at N maybes |
 | Weekly review, Sunday 18:00 | Opens the list |
@@ -631,7 +667,9 @@ Set your own reminder on the task screen under **When**, with **Remind me**. A s
 | A group message became a task by mistake | Stop watching this group (offered for two minutes after Not mine) |
 | A required update | Tap to open Health and install it |
 
-The brief, the wrap-up and the weekly review are switched on or off in **Settings, Reminders and look**. Android's own notification settings for TaskMind control sound and vibration per kind.
+Each new-task notification shows where it was heard (WhatsApp, Call, Email) and when. Two or more bundle under one line, *3 new tasks*, that lists them; each still has its own buttons when you expand the bundle. A task you settle in the app, from Done to Drop, takes its notification with it, so the shade only holds what is still waiting for you.
+
+The brief, the wrap-up and the weekly review are switched on or off in **Settings, Reminders and look**. Android's own notification settings for TaskMind control sound and vibration per kind. From 1.38 each kind has its own category there: **Tasks captured**, **Priority tasks**, **Reminders** (with meeting prep), **Follow-ups** (who to chase, and "anything you agreed?" after a call or meeting), **Caller briefing**, **Daily brief** and **App updates**.
 
 ### The home-screen widget
 

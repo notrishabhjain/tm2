@@ -116,3 +116,54 @@ class PriorityChatsTest {
         assertTrue(PriorityChats.withRule("rule A").startsWith("PRIORITY CHAT"))
     }
 }
+
+class CapturePulseTest {
+    private val noon = java.time.ZonedDateTime.of(2026, 12, 1, 12, 0, 0, 0, DateResolver.IST).toInstant().toEpochMilli()
+    private val ok = CapturePulse.Input(noon, true, true, true, true, noon - 60_000, 0, null, 0, 0)
+
+    @Test
+    fun `nothing is said when capture works`() {
+        assertEquals(null, CapturePulse.assess(ok))
+        // A message read a minute ago is not stuck.
+        assertEquals(null, CapturePulse.assess(ok.copy(pending = 2, oldestPendingAt = noon - 60_000)))
+    }
+
+    @Test
+    fun `the first thing wrong is named, with its fix`() {
+        assertEquals(CapturePulse.Action.FIX_NOTIFICATION_ACCESS, CapturePulse.assess(ok.copy(notificationAccess = false))?.action)
+        assertEquals(CapturePulse.Action.OPEN_PROVIDERS, CapturePulse.assess(ok.copy(hasKey = false))?.action)
+        assertEquals(CapturePulse.Action.OPEN_PROVIDERS, CapturePulse.assess(ok.copy(blocked = 3))?.action)
+        val paused = CapturePulse.assess(ok.copy(pending = 5, oldestPendingAt = noon - 3_600_000, cooldownUntil = noon + 3_600_000))
+        assertTrue(paused!!.body.contains("13:00"))
+        assertEquals(CapturePulse.Action.RETRY_NOW, CapturePulse.assess(ok.copy(pending = 4, oldestPendingAt = noon - 40 * 60_000))?.action)
+        val silent = CapturePulse.assess(ok.copy(whatsAppLastSeen = noon - 20L * 3_600_000))
+        assertEquals(CapturePulse.Action.OPEN_HEALTH, silent?.action)
+        // At night a quiet WhatsApp is normal.
+        val night = noon + 12L * 3_600_000
+        assertEquals(null, CapturePulse.assess(ok.copy(now = night, whatsAppLastSeen = night - 20L * 3_600_000)))
+    }
+}
+
+class PersonMatchTest {
+    @Test
+    fun `the same person across a call and a chat`() {
+        assertTrue(PersonMatch.same("Priya Sharma", "priya sharma"))
+        assertTrue(PersonMatch.same("Priya", "Priya Sharma"))
+        assertTrue(PersonMatch.same("Sharma Ji", "Sharma"))
+        assertTrue(PersonMatch.same("+91 98765 43210", "09876543210"))
+        assertFalse(PersonMatch.same("Priya Sharma", "Priya Verma"))
+        assertFalse(PersonMatch.same("Rahul", "Priya Sharma"))
+        assertFalse(PersonMatch.same("98765 43210", "Priya"))
+        assertFalse(PersonMatch.same(null, "Priya"))
+    }
+
+    @Test
+    fun `a task someone else does says so in its title`() {
+        assertEquals("Priya to send revised quote", Ownership.waitingTitle("Send revised quote", "Priya Sharma"))
+        assertEquals("Priya will share the PO copy", Ownership.waitingTitle("Priya will share the PO copy", "Priya Sharma"))
+        assertEquals("Waiting: send the dump", Ownership.waitingTitle("send the dump", "+91 98765 43210"))
+        // Already says it is a chase: no "Priya to follow up ..." nonsense.
+        assertEquals("Follow up on the quote", Ownership.waitingTitle("Follow up on the quote", "Priya"))
+        assertEquals("Check if the PO came", Ownership.waitingTitle("Check if the PO came", null))
+    }
+}

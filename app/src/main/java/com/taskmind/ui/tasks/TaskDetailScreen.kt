@@ -285,17 +285,22 @@ fun TaskDetailScreen(
                             Text("Add to calendar")
                         }
                     }
-                    // Captured tasks can be wrong about whose they are. Saying
-                    // so is a delete plus, for a group, the chance to stop
-                    // reading it.
+                    // Captured tasks can be wrong about whose they are (v1.39):
+                    // one tap turns it into the other person's Waiting on
+                    // task, or back into yours. "Not a task" is a delete plus,
+                    // for a group, the chance to stop reading it.
                     if (task.sourceType != SourceType.MANUAL) {
+                        val theirs = com.taskmind.core.WaitingOn.matches(task.title, task.tags)
+                        TextButton(onClick = { viewModel.setOwner(mine = theirs) }) {
+                            Text(if (theirs) "It's mine" else "It's theirs")
+                        }
                         TextButton(
                             onClick = {
                                 viewModel.notMine { group ->
                                     if (group == null) onBack() else muteOffer = group
                                 }
                             },
-                        ) { Text("Not mine") }
+                        ) { Text("Not a task") }
                     }
                 }
             }

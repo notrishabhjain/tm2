@@ -122,7 +122,9 @@ class RetentionWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val sender = chat?.sender?.takeIf { it.isNotBlank() } ?: capture.sourceLabel ?: "Unknown"
         return com.taskmind.data.memory.MemoryStore.Message(
             source = com.taskmind.data.memory.MemoryStore.SOURCE_CAPTURE,
-            ext = capture.id,
+            // The same key the live write uses (v1.37.1), so a message kept
+            // when it arrived is not kept twice when its capture is purged.
+            ext = capture.sourceRef ?: capture.id,
             chat = chat?.group ?: sender,
             isGroup = chat?.group != null,
             sender = sender,

@@ -66,6 +66,14 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Whose it is (v1.39): it leaves the Inbox either way, as a task of yours or one you chase. */
+    fun setOwner(task: TaskEntity, mine: Boolean) {
+        viewModelScope.launch {
+            container.taskRepository.setOwner(task.id, mine)
+            _message.value = if (mine) "Yours - on your list" else "Theirs - under Waiting on"
+        }
+    }
+
     /** Keeps every new item, unplanned: the inbox is cleared, nothing is lost. */
     fun keepAllForLater() {
         viewModelScope.launch {

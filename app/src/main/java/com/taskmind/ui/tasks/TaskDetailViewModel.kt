@@ -269,6 +269,12 @@ class TaskDetailViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** Whose it is, said by the user (v1.39): see [com.taskmind.data.repo.TaskRepository.setOwner]. */
+    fun setOwner(mine: Boolean) {
+        val task = _state.value.task ?: return
+        viewModelScope.launch { container.taskRepository.setOwner(task.id, mine) }
+    }
+
     fun muteGroup(group: String) {
         // The screen closes straight after; see [delete].
         container.applicationScope.launch {

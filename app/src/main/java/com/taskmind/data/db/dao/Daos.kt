@@ -223,6 +223,10 @@ interface RawCaptureDao {
     @Query("SELECT COUNT(*) FROM raw_captures WHERE state = :state")
     suspend fun countByState(state: CaptureState): Int
 
+    /** When the oldest capture in [state] was taken; null when there is none (v1.37.1). */
+    @Query("SELECT MIN(capturedAt) FROM raw_captures WHERE state = :state")
+    suspend fun oldestCapturedAt(state: CaptureState): Long?
+
     @Query("SELECT COUNT(*) FROM raw_captures")
     suspend fun total(): Int
 
@@ -322,6 +326,14 @@ interface CallRecordDao {
 
     @Query("SELECT * FROM call_records ORDER BY startTime DESC LIMIT :limit")
     suspend fun recent(limit: Int): List<CallRecordEntity>
+
+    /** The call a capture belongs to (v1.38). */
+    @Query("SELECT * FROM call_records WHERE rawCaptureId = :rawCaptureId LIMIT 1")
+    suspend fun byRawCaptureId(rawCaptureId: String): CallRecordEntity?
+
+    /** Calls between two times that have a summary, newest first (v1.38). */
+    @Query("SELECT * FROM call_records WHERE summary IS NOT NULL AND startTime >= :from AND startTime < :to ORDER BY startTime DESC LIMIT :limit")
+    suspend fun summarizedBetween(from: Long, to: Long, limit: Int): List<CallRecordEntity>
 
     /**
      * Failure mode 4: `durationSeconds >= :minDuration` is FALSE for NULL in
@@ -455,6 +467,10 @@ interface SeenPackageDao {
 
     @Query("SELECT * FROM seen_packages ORDER BY notificationCount DESC, packageName ASC")
     fun observeAll(): Flow<List<SeenPackageEntity>>
+
+    /** When [packageName] last posted any notification; null when never (v1.37.1). */
+    @Query("SELECT MAX(lastSeenAt) FROM seen_packages WHERE packageName IN (:packageName)")
+    suspend fun lastSeen(packageName: List<String>): Long?
 
     @Query("DELETE FROM seen_packages")
     suspend fun deleteAll()
