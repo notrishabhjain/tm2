@@ -287,6 +287,9 @@ object Routes {
     const val LIST = "list?view={view}"
     const val PEOPLE = "people"
 
+    /** v1.41: messages that did not become tasks, and why. */
+    const val NOT_YET = "not_yet"
+
     fun list(view: String? = null) = if (view == null) "list" else "list?view=" + android.net.Uri.encode(view)
 
     fun person(name: String) = "person/" + android.net.Uri.encode(name)
@@ -469,6 +472,14 @@ fun TaskMindNavHost(
                         twinStart = "nudge:$id"
                         navController.navigate(Routes.twin()) { launchSingleTop = true }
                     },
+                    onOpenNotYet = { navController.navigate(Routes.NOT_YET) { launchSingleTop = true } },
+                    onOpenList = { view ->
+                        navController.navigate(Routes.list(view)) {
+                            popUpTo(Routes.TASKS) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
                     startWithEditor = wantNewTask,
                     onEditorRequestHandled = { wantNewTask = false },
                     startWithDump = wantDump,
@@ -513,6 +524,19 @@ fun TaskMindNavHost(
             }
         }
 
+        // Not yet tasks (v1.41): every message that is not on the list, and why.
+        composable(Routes.NOT_YET) { entry ->
+            val vm: com.taskmind.ui.capture.CaptureCheckViewModel = viewModel(factory = AppViewModels.factory)
+            com.taskmind.ui.capture.CaptureCheckScreen(
+                viewModel = vm,
+                onBack = { navController.goBack(entry) },
+                onOpenInbox = { navController.navigate(Routes.REVIEW) },
+                onOpenHealth = { navController.navigate(Routes.STATUS) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
+            )
+        }
+
         // People (v1.39): who you owe, who owes you, your priority people.
         composable(Routes.PEOPLE) {
             val tasksVm: TaskListViewModel = viewModel(factory = AppViewModels.factory)
@@ -539,6 +563,7 @@ fun TaskMindNavHost(
                     twinStart = "nudge:$id"
                     navController.navigate(Routes.twin()) { launchSingleTop = true }
                 },
+                onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
             )
         }
 
@@ -550,6 +575,7 @@ fun TaskMindNavHost(
                 viewModel = vm,
                 onBack = { navController.goBack(entry) },
                 onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
+                onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
             )
         }
 
@@ -702,6 +728,7 @@ fun TaskMindNavHost(
                 onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
                 onSearchChat = { chat -> navController.navigate(Routes.chats(chat = chat)) },
                 onAskTwin = { q -> navController.navigate(Routes.twin(q)) { launchSingleTop = true } },
+                onOpenCalls = { navController.navigate(Routes.CALLS) },
             )
         }
 

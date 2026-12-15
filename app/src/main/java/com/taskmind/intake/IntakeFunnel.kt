@@ -115,6 +115,11 @@ class IntakeFunnel(
 
         // ---- 4. Confidence gate (spec 14.2) ------------------------------
         val now = clock.now()
+        // Already judged probably-not-a-task upstream (v1.41): kept, not created.
+        candidate.setAside?.let { why ->
+            setAside(candidate, title, notes, resolved.dueAt, confidence, now, why)
+            return IntakeResult.Discarded("set aside: $why")
+        }
         if (candidate.sourceType != SourceType.MANUAL) {
             // A missing or unparseable confidence is uncertain, never certain.
             val effective = confidence
@@ -127,10 +132,18 @@ class IntakeFunnel(
                 }
             } else when {
                 effective == null -> return toReview(candidate, title, notes, resolved.dueAt, null, now, unverifiedEvidence)
-                effective < config.reviewThreshold ->
-                    return IntakeResult.Discarded(
-                        "confidence $effective below review threshold ${config.reviewThreshold}",
+                // Below the bar for asking, but kept where it can be found
+                // (v1.41): a real task the model was unsure of must never
+                // simply disappear.
+                effective < config.reviewThreshold -> {
+                    setAside(
+                        candidate, title, notes, resolved.dueAt, effective, now,
+                        "Not sure enough to ask you (${(effective * 100).toInt()}% sure).",
                     )
+                    return IntakeResult.Discarded(
+                        "confidence $effective below review threshold ${config.reviewThreshold} - set aside",
+                    )
+                }
                 effective < config.autoCreateThreshold ->
                     return toReview(candidate, title, notes, resolved.dueAt, effective, now, unverifiedEvidence)
             }
@@ -203,6 +216,49 @@ class IntakeFunnel(
         )
 
         return IntakeResult.Created(task.id, task.title)
+    }
+
+    /**
+     * Keeps a candidate the app will not create or ask about, already
+     * dismissed, so it waits under Inbox, Dropped (v1.41). No notification,
+     * and the capture is left for the pipeline to close. A first read is
+     * never kept this way: the model reads the same message seconds later.
+     */
+    private suspend fun setAside(
+        candidate: TaskCandidate,
+        title: String,
+        notes: String?,
+        dueAt: Long?,
+        confidence: Double?,
+        now: Long,
+        why: String,
+    ) {
+        if (candidate.provisional) return
+        runCatching {
+            reviewSink.propose(
+                ReviewProposal(
+                    id = ids.newId(),
+                    title = title,
+                    notes = notes,
+                    dueAt = dueAt,
+                    priority = candidate.priority,
+                    evidence = candidate.evidence,
+                    confidence = confidence,
+                    reasoning = listOfNotNull(why, candidate.reasoning).joinToString(" "),
+                    sourceText = candidate.sourceText,
+                    sourceType = candidate.sourceType,
+                    sourceRef = candidate.sourceRef,
+                    sourceLabel = candidate.sourceLabel,
+                    sourceApp = candidate.sourceApp,
+                    rawCaptureId = candidate.rawCaptureId,
+                    inferenceOrigin = candidate.inferenceOrigin,
+                    occurredAt = candidate.occurredAt,
+                    createdAt = now,
+                    area = candidate.area,
+                    dismissed = true,
+                ),
+            )
+        }
     }
 
     private suspend fun toReview(

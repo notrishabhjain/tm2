@@ -39,6 +39,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Link
@@ -201,6 +203,12 @@ fun TaskListScreen(
                     onClear = viewModel::clearSelection,
                     onComplete = viewModel::bulkComplete,
                     onDelete = viewModel::bulkDelete,
+                    onSelectAll = { viewModel.selectAll(state.tasks.map { it.id }) }
+                        .takeIf { state.tasks.any { it.id !in state.selection } },
+                    onToday = {
+                        viewModel.planToday(state.selection.toList())
+                        viewModel.clearSelection()
+                    },
                 )
             } else {
                 TopAppBar(
@@ -373,6 +381,7 @@ fun TaskListScreen(
                                         }
                                     },
                                     onLongClick = { viewModel.toggleSelection(task.id) },
+                                    onOpenPerson = onOpenPerson,
                                     onToggleComplete = {
                                         if (task.status == TaskStatus.COMPLETED) {
                                             viewModel.reopen(task)
@@ -625,6 +634,8 @@ private fun TaskRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onToggleComplete: () -> Unit,
+    /** v1.41: the person under the title opens their page. */
+    onOpenPerson: (String) -> Unit = {},
 ) {
     val done = task.status == TaskStatus.COMPLETED
     // v1.40: rows sit on white, joined into one rounded block per section -
@@ -741,7 +752,15 @@ private fun TaskRow(
                             )
                         }
                         who?.let { tag ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            val isPerson = tag.kind == AutoTagger.Kind.PERSON
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(Radius.chip))
+                                    .clickable(enabled = isPerson && !selectionMode, onClickLabel = "Open ${tag.value}") {
+                                        onOpenPerson(tag.value)
+                                    },
+                            ) {
                                 PersonBadge(tag.value, size = 18.dp)
                                 Spacer(Modifier.width(Space.tight))
                                 Text(
@@ -1159,11 +1178,15 @@ private fun WeekCard(week: WeeklyReview.Summary) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SelectionBar(
+internal fun SelectionBar(
     count: Int,
     onClear: () -> Unit,
     onComplete: () -> Unit,
     onDelete: () -> Unit,
+    /** v1.41: select everything the screen shows; hidden once all are. */
+    onSelectAll: (() -> Unit)? = null,
+    /** Put the selection on today's list. */
+    onToday: (() -> Unit)? = null,
 ) {
     TopAppBar(
         title = { Text("$count selected") },
@@ -1173,6 +1196,16 @@ private fun SelectionBar(
             }
         },
         actions = {
+            if (onSelectAll != null) {
+                IconButton(onClick = onSelectAll) {
+                    Icon(Icons.Outlined.SelectAll, contentDescription = "Select all")
+                }
+            }
+            if (onToday != null) {
+                IconButton(onClick = onToday) {
+                    Icon(Icons.Outlined.Today, contentDescription = "Put on today's list")
+                }
+            }
             IconButton(onClick = onComplete) {
                 Icon(Icons.Outlined.DoneAll, contentDescription = "Complete selected")
             }

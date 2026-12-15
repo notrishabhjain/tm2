@@ -56,6 +56,13 @@ data class TaskCandidate(
      * alerted at once.
      */
     val priorityChat: Boolean = false,
+    /**
+     * Something already decided this is probably not a task - the second
+     * check, or the model taking back the phone's first read - and why
+     * (v1.41). It is not created, but it is not thrown away either: it is
+     * kept where the user can see it and put it back (Inbox, Dropped).
+     */
+    val setAside: String? = null,
 )
 
 /** What the funnel decided to persist. Mapped to the Room entity by the sink. */
@@ -105,6 +112,11 @@ data class ReviewProposal(
     val occurredAt: Long,
     val createdAt: Long,
     val area: String? = null,
+    /**
+     * Kept but not asked about (v1.41): stored already dismissed, so it waits
+     * under Inbox, Dropped, where it can be put back, instead of vanishing.
+     */
+    val dismissed: Boolean = false,
 )
 
 sealed interface IntakeResult {

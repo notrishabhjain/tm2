@@ -106,6 +106,11 @@ data class ExtractedTask(
     val matterRef: String? = null,
     /** The area as the model named it; checked against the user's list before use. */
     val areaRef: String? = null,
+    /**
+     * Why the second check thought this is not a task (v1.41). Such a task is
+     * not created, but kept under Inbox, Dropped rather than thrown away.
+     */
+    val setAside: String? = null,
 )
 
 /** An open task the source says is done, with the words that say so. */

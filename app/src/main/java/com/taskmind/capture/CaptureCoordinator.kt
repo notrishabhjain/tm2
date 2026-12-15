@@ -171,6 +171,17 @@ class CaptureCoordinator(
                 isGroup = resolved.isGroup,
                 groupPolicy = groupPolicy,
                 mention = mention,
+                // v1.41: an ask in a group that names nobody is the model's
+                // to judge, not the filter's to drop.
+                looksLikeAsk = resolved.isGroup && runCatching {
+                    com.taskmind.core.QuickRead.read(
+                        text = resolved.messageText,
+                        sender = resolved.senderKey,
+                        myNames = settings.ownNames,
+                        isGroup = false,
+                        now = if (fields.postTime > 0) fields.postTime else System.currentTimeMillis(),
+                    ) != null
+                }.getOrDefault(false),
             ),
         )
         if (verdict is PreFilter.Verdict.Reject) {
@@ -187,6 +198,12 @@ class CaptureCoordinator(
                 "pkg=${fields.packageName} sender=${resolved.senderKey} via=${resolved.textSource} " +
                     "text=${resolved.messageText.take(160)}",
             )
+            // v1.41: a skip that could hide a real task is kept, already
+            // closed, with its reason - so it can be found on the "Not yet
+            // tasks" screen and read on request. Nothing reads it otherwise.
+            if (com.taskmind.core.CaptureNotes.keepsSkip(verdict.rule)) {
+                runCatching { keepSkipped(fields, resolved, appLabel, verdict.rule) }
+            }
             return Outcome.Rejected(verdict.rule)
         }
 
@@ -240,6 +257,38 @@ class CaptureCoordinator(
             "pkg=${fields.packageName} via=${resolved.textSource} text=${resolved.messageText.take(200)}",
         )
         return Outcome.Captured(id, sourceRef)
+    }
+
+    /** A skipped message, stored closed with the rule that skipped it (v1.41). */
+    private suspend fun keepSkipped(
+        fields: NotificationResolver.Fields,
+        resolved: NotificationResolver.Resolved,
+        appLabel: String?,
+        rule: String,
+    ) {
+        val sourceRef = SourceRef.forNotification(fields.packageName, resolved.senderKey, resolved.messageText)
+        if (rawCaptureDao.bySourceRef(SourceType.NOTIFICATION.name, sourceRef) != null) return
+        val label = buildString {
+            append(resolved.senderKey.ifBlank { "Unknown" })
+            resolved.groupName?.let { append(" in ").append(it) }
+            append(" - ").append(appLabel ?: fields.packageName)
+        }
+        val now = System.currentTimeMillis()
+        rawCaptureDao.insert(
+            RawCaptureEntity(
+                id = UUID.randomUUID().toString(),
+                sourceType = SourceType.NOTIFICATION,
+                sourceRef = sourceRef,
+                sourceApp = fields.packageName,
+                sourceLabel = label,
+                rawText = resolved.messageText,
+                capturedAt = now,
+                occurredAt = if (fields.postTime > 0) fields.postTime else now,
+                state = CaptureState.REJECTED,
+                lastError = com.taskmind.core.CaptureNotes.skipped(rule),
+                contextLabel = contextLabel(resolved),
+            ),
+        )
     }
 
     /**

@@ -177,6 +177,37 @@ class InstantCapture(private val container: AppContainer) : FirstReads {
         dao.setStatus(task.id, TaskStatus.DELETED, null, System.currentTimeMillis())
         container.notifier.withdrawTask(task.id)
         container.logger.write(Stage.FUNNEL, LogLevel.INFO, "first read taken back: $reason", "task=${task.title}")
+        // v1.41: when the model saw no task at all, the phone's read is kept
+        // under Inbox, Dropped - two readers disagreed, and the user decides.
+        if (reason == ExtractionPipeline.NO_TASK_FOUND) runCatching { keepAside(task) }
+    }
+
+    private suspend fun keepAside(task: TaskEntity) {
+        val now = System.currentTimeMillis()
+        val text = task.rawCaptureId?.let { container.database.rawCaptureDao().byId(it)?.rawText }.orEmpty()
+        container.database.reviewItemDao().insert(
+            com.taskmind.data.db.entity.ReviewItemEntity(
+                id = java.util.UUID.randomUUID().toString(),
+                title = task.title,
+                notes = task.notes,
+                dueAt = task.dueAt,
+                priority = task.priority,
+                evidence = task.evidence,
+                confidence = task.confidence,
+                reasoning = "Your phone's quick read saw a task here; the AI read the message and did not.",
+                sourceText = text,
+                sourceType = task.sourceType,
+                sourceRef = task.sourceRef,
+                sourceLabel = task.sourceLabel,
+                sourceApp = task.sourceApp,
+                rawCaptureId = task.rawCaptureId,
+                inferenceOrigin = task.inferenceOrigin,
+                occurredAt = task.createdAt,
+                state = com.taskmind.core.ReviewState.DISMISSED,
+                createdAt = now,
+                area = task.area,
+            ),
+        )
     }
 
     // ------------------------------------------------------------- plumbing

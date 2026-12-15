@@ -90,6 +90,28 @@ interface RawCaptureDao {
     @Query("UPDATE raw_captures SET state = :state WHERE id = :id")
     suspend fun setState(id: String, state: CaptureState)
 
+    /** Closes a capture with why it did not become a task (v1.41, see CaptureNotes). */
+    @Query("UPDATE raw_captures SET state = :state, lastError = :note, nextAttemptAt = NULL WHERE id = :id")
+    suspend fun setStateNote(id: String, state: CaptureState, note: String?)
+
+    /**
+     * Captures in any of [states] taken since [since], newest first: what the
+     * "Not yet tasks" screen lists (v1.41).
+     */
+    @Query(
+        """
+        SELECT * FROM raw_captures
+        WHERE state IN (:states) AND capturedAt >= :since
+        ORDER BY occurredAt DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun recentInStates(states: List<String>, since: Long, limit: Int): List<RawCaptureEntity>
+
+    /** Back to the queue, as if new: read again on request (v1.41). */
+    @Query("UPDATE raw_captures SET state = 'PENDING_EXTRACTION', attemptCount = 0, lastError = NULL, nextAttemptAt = NULL WHERE id = :id")
+    suspend fun requeue(id: String)
+
     /**
      * Messages from the same app still waiting to be read, oldest first: the
      * candidates for one chat's burst. Filtered to the same chat by the caller.

@@ -98,4 +98,25 @@ class PreFilterGroupTest {
         assertEquals(null, PreFilter.GroupPolicy.byName("SOMETHING_OLD"))
         assertEquals(PreFilter.GroupPolicy.NEVER, PreFilter.GroupPolicy.byName("NEVER"))
     }
+
+    // v1.41: an ask that names nobody is passed on for the model to judge.
+
+    @Test
+    fun `an unaddressed ask in a group passes when the phone reads it as one`() {
+        val text = "please share the deck by 5"
+        assertTrue(PreFilter.evaluate(input(text).copy(looksLikeAsk = true)) is PreFilter.Verdict.Pass)
+        assertEquals("group message not addressed to you", rejectRule(PreFilter.evaluate(input(text))))
+    }
+
+    @Test
+    fun `an ask that names someone else is still skipped`() {
+        val verdict = PreFilter.evaluate(input("@Amit please share the TCP dump from your side").copy(looksLikeAsk = true))
+        assertEquals("group message not addressed to you", rejectRule(verdict))
+    }
+
+    @Test
+    fun `a group the user muted stays muted whatever it says`() {
+        val verdict = PreFilter.evaluate(input("please share the deck", policy = PreFilter.GroupPolicy.NEVER).copy(looksLikeAsk = true))
+        assertEquals("group chat ignored by policy", rejectRule(verdict))
+    }
 }

@@ -1,5 +1,6 @@
 package com.taskmind.ui.review
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ModalBottomSheet
@@ -70,7 +71,13 @@ import com.taskmind.ui.components.StatusPill
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenTask: (String) -> Unit = {}) {
+fun ReviewScreen(
+    viewModel: ReviewViewModel,
+    onBack: () -> Unit,
+    onOpenTask: (String) -> Unit = {},
+    /** v1.41: the person a card came from opens their page. */
+    onOpenPerson: (String) -> Unit = {},
+) {
     val pending by viewModel.items.collectAsStateWithLifecycle()
     val dismissed by viewModel.dismissed.collectAsStateWithLifecycle()
     val newTasks by viewModel.newTasks.collectAsStateWithLifecycle()
@@ -152,6 +159,7 @@ fun ReviewScreen(viewModel: ReviewViewModel, onBack: () -> Unit, onOpenTask: (St
                     tasks = newTasks,
                     onTriage = viewModel::triage,
                     onOwner = viewModel::setOwner,
+                    onOpenPerson = onOpenPerson,
                     onKeepAll = viewModel::keepAllForLater,
                     onOpen = onOpenTask,
                     onDump = { dumping = true },
@@ -224,6 +232,7 @@ private fun NewItems(
     onTriage: (TaskEntity, TaskRepository.Triage) -> Unit,
     /** v1.39: "Theirs" turns it into a Waiting on task; "Mine" the other way. */
     onOwner: (TaskEntity, Boolean) -> Unit = { _, _ -> },
+    onOpenPerson: (String) -> Unit = {},
     onKeepAll: () -> Unit,
     onOpen: (String) -> Unit,
     onDump: () -> Unit,
@@ -264,7 +273,11 @@ private fun NewItems(
                 Column(Modifier.padding(16.dp)) {
                     // v1.40: who said it, where and when, with their badge, as on Today.
                     val who = com.taskmind.intake.AlertCopy.from(task.sourceType, task.sourceLabel)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    val person = who?.takeIf { !it.contains(" in ") }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable(enabled = person != null, onClickLabel = "Open $who") { person?.let(onOpenPerson) },
+                    ) {
                         if (who != null) {
                             com.taskmind.ui.design.PersonBadge(who, size = 28.dp)
                             Spacer(Modifier.width(8.dp))

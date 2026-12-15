@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 15, 2026 · @RJ · For TaskMind 1.40.0
+Dec 15, 2026 · @RJ · For TaskMind 1.41.0
 
 ## Welcome
 
@@ -170,6 +170,23 @@ TaskMind reads notifications, so it misses what never notifies the phone: a chat
 
 If something stops messages becoming tasks, a red card at the top of the task list says what and offers the fix: notification access switched off by the phone (**Turn it on**), the AI paused by its daily limit until a time (**Details**), messages waiting longer than 15 minutes (**Read them now**), a rejected key or model (**Check the provider**), or no WhatsApp message seen for 12 hours in the daytime (**Open Health**). When everything works, there is no card.
 
+From 1.41 the whole card can be tapped: it opens **Not yet tasks** (below), which lists the messages affected. When nothing is wrong, the green **Listening to your chats, calls and email** line on Today opens the same screen.
+
+### Not yet tasks (from 1.41)
+
+Nothing TaskMind reads is thrown away without a trace. **Not yet tasks** (from the red card, the green line, or the card at the bottom of Today) lists everything from the last few days that is not on your list, grouped by why, with the one tap that recovers each.
+
+| Section | What it is | What you can do |
+| --- | --- | --- |
+| Waiting to be read | Messages and calls still in the queue, or held while the AI is paused | **Read now** |
+| Stuck | The AI provider refused them (a key, model or billing problem) | **Try again** once it is fixed |
+| Could not be read | Tried several times and given up on | **Try again** |
+| Set aside | The AI found a task but judged it probably not one: not sure enough to ask you, rejected by the second check, or your phone's quick read the AI disagreed with | **Add** (all of them are also under Inbox, **Dropped**) |
+| Read, no task found | The AI read the message and saw no task, with its reason | **Make it a task** (a maybe you edit and add) or **Read again** |
+| Skipped by the filter | Group messages that did not name you, and very short messages, which are not sent to the AI | **Read it** or **Make it a task** |
+
+Your name or a person's badge opens their page here, as everywhere.
+
 ## The Inbox
 
 The Inbox is where everything TaskMind captures waits for one decision from you. From 1.39 the newest one is at the top of **Today** as **To decide**, so most days you never open the Inbox itself; **See all** there (or a maybes link when only maybes wait) opens it. It has three tabs: **New**, **Maybes** and **Dropped**.
@@ -198,6 +215,8 @@ Maybes are possible tasks TaskMind was not sure enough to add, such as a request
 ### Dropped: second chances
 
 Everything you dropped or dismissed, and what TaskMind dismissed for you, is listed here. **Put back** returns an item, so nothing is lost by a wrong tap.
+
+From 1.41 this also holds what TaskMind found but set aside instead of throwing away. These are tasks it was not sure enough to ask about, ones the second AI check rejected, and the phone's quick reads that the AI disagreed with. Each says why.
 
 ### When a task is not yours
 
@@ -243,8 +262,9 @@ In Agenda, **Move to today** beside Overdue brings every late task to today in o
 ### Acting on tasks
 
 - **Tick** a task to complete it. A repeating task creates its next one when you do.
-- **Swipe** a row left or right to complete it, delete it or snooze it a day. Choose what each direction does in **Settings, Reminders and look, Swipe on a task**.
-- **Long-press** to select several, then complete or delete them together.
+- **Swipe** a row left or right to complete it, delete it or snooze it a day, on Today and in Tasks. Choose what each direction does in **Settings, Reminders and look, Swipe on a task**.
+- **Long-press** to select several, on Today and in Tasks. Then complete or delete them together, put them on today's list, or tap **Select all** to take every task shown.
+- **Tap a name or badge** under a task to open that person's page. Tap a section heading (**Your day**, **Waiting on**, **To decide**) to open the full list behind it. On a task, the date chip opens the date, and the source opens the person.
 
 ### Adding a task
 
@@ -782,7 +802,7 @@ This is what lets TaskMind tell a request to you from a request between two coll
 | Choice | What happens |
 | --- | --- |
 | Read every message | Every group message is read. Accurate, but noisy in busy groups. |
-| Only when I'm involved (default) | Only messages with your name, an @mention of you, or addressed to the whole group. Colleagues asking each other are skipped. |
+| Only when I'm involved (default) | Messages with your name, an @mention of you, or addressed to the whole group. From 1.41 also asks and promises that name nobody ("please share the deck by 5"), for the AI to judge. Colleagues asking each other by name are skipped, and listed under **Not yet tasks** so you can still read any that matter. |
 | Ignore group chats | No group is read. One-to-one messages and calls still are. |
 
 Android gives no reliable "you were mentioned" signal, so **Only when I'm involved** will occasionally miss one. For a group that should always or never be read, use **Groups with their own rule**: type the group's name exactly as WhatsApp shows it, then tap **Always read** or **Never read**.
