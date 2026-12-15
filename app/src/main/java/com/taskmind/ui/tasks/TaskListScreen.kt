@@ -27,10 +27,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.taskmind.ui.design.PersonBadge
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DoneAll
@@ -342,7 +349,7 @@ fun TaskListScreen(
                     // One row-builder, used flat or under section headers, so
                     // the two paths cannot drift apart.
                     fun LazyListScope.taskRows(rows: List<TaskEntity>) {
-                        items(rows, key = { it.id }) { task ->
+                        itemsIndexed(rows, key = { _, t -> t.id }) { index, task ->
                             SwipeableTaskRow(
                                 rightAction = ui.swipeRight,
                                 leftAction = ui.swipeLeft,
@@ -351,6 +358,8 @@ fun TaskListScreen(
                             ) {
                                 TaskRow(
                                     task = task,
+                                    first = index == 0,
+                                    last = index == rows.lastIndex,
                                     reason = state.reasons[task.id],
                                     selected = task.id in state.selection,
                                     selectionMode = state.selectionMode,
@@ -605,6 +614,9 @@ fun TaskListScreen(
 @Composable
 private fun TaskRow(
     task: TaskEntity,
+    /** First and last in their section: those corners are fully round (v1.40). */
+    first: Boolean = true,
+    last: Boolean = true,
     /** Why the task is in Focus; null elsewhere. */
     reason: String? = null,
     selected: Boolean,
@@ -615,51 +627,76 @@ private fun TaskRow(
     onToggleComplete: () -> Unit,
 ) {
     val done = task.status == TaskStatus.COMPLETED
-    val container = when {
-        selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-        else -> Color.Transparent
-    }
+    // v1.40: rows sit on white, joined into one rounded block per section -
+    // the outer corners round, the inner ones nearly square.
+    val outer = Radius.card
+    val inner = 6.dp
+    val shape = RoundedCornerShape(
+        topStart = if (first) outer else inner,
+        topEnd = if (first) outer else inner,
+        bottomStart = if (last) outer else inner,
+        bottomEnd = if (last) outer else inner,
+    )
+    val container = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest
 
     Surface(
         color = container,
-        shape = RoundedCornerShape(Radius.row),
+        shape = shape,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Space.snug)
+            .padding(horizontal = Space.edge)
+            .clip(shape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Row(
             Modifier
-                .heightIn(min = Touch.min)
-                .padding(vertical = Space.snug, horizontal = Space.snug),
-            verticalAlignment = Alignment.Top,
+                .heightIn(min = 64.dp)
+                .padding(start = Space.tight, end = Space.edge, top = Space.tight, bottom = Space.tight),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // A bar, not a dot. At a glance down the list the eye follows a
-            // vertical edge far more easily than it picks out small circles.
+            // The tick: a ring in the priority colour (red when late), filled
+            // when done. 48dp to hit, 24dp to see.
+            val ring = priorityColor(task.priority, overdue && !done)
             Box(
                 Modifier
-                    .padding(top = 6.dp)
-                    .width(3.dp)
-                    .height(28.dp)
-                    .background(
-                        color = priorityColor(task.priority, overdue && !done),
-                        shape = RoundedCornerShape(2.dp),
+                    .size(Touch.min)
+                    .clip(CircleShape)
+                    .clickable(
+                        onClickLabel = if (done) "Reopen" else "Mark done",
+                        role = Role.Checkbox,
+                        enabled = !selectionMode,
+                        onClick = onToggleComplete,
                     ),
-            )
-            Spacer(Modifier.width(Space.step))
+                contentAlignment = Alignment.Center,
+            ) {
+                if (done) {
+                    Box(
+                        Modifier
+                            .size(24.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                } else {
+                    Box(
+                        Modifier
+                            .size(24.dp)
+                            .border(2.dp, ring, CircleShape),
+                    )
+                }
+            }
 
-            Checkbox(
-                checked = done,
-                onCheckedChange = { onToggleComplete() },
-                modifier = Modifier.size(Touch.min - 12.dp),
-            )
-            Spacer(Modifier.width(Space.tight))
-
-            Column(Modifier.weight(1f).padding(top = 6.dp)) {
+            Column(Modifier.weight(1f).padding(vertical = Space.snug)) {
                 Text(
                     text = task.title,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (overdue && !done) FontWeight.Medium else FontWeight.Normal,
+                    fontWeight = FontWeight.Medium,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
                     color = if (done) {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -672,26 +709,21 @@ private fun TaskRow(
                 if (reason != null && !done) {
                     Text(
                         reason,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
 
-                // Three chips rather than one truncated "Sharma Ji in Project
-                // Alpha - WhatsApp". The same information, but each part is
-                // separately readable and separately searchable, which is the
-                // point of deriving them at all.
-                // One chip: who it is from. The date already says when, and
-                // the app, the source and the topic are on the task's own
-                // screen - three chips per row was most of the list's noise.
-                val autoTags = remember(task.id, task.title, task.sourceLabel) {
+                // One line under the title: when, and who it is with - their
+                // badge and name. The app, the source and the topic are on
+                // the task's own screen.
+                val who = remember(task.id, task.title, task.sourceLabel) {
                     TaskFilters.autoTags(task)
-                        .filter { it.kind == AutoTagger.Kind.PERSON || it.kind == AutoTagger.Kind.GROUP }
-                        .take(1)
+                        .firstOrNull { it.kind == AutoTagger.Kind.PERSON || it.kind == AutoTagger.Kind.GROUP }
                 }
                 val maybeDone = FollowUp.MAYBE_DONE_TAG in task.tags && !done
-                if (task.dueAt != null || autoTags.isNotEmpty() || maybeDone) {
-                    Spacer(Modifier.height(Space.tight))
+                if (task.dueAt != null || who != null || maybeDone) {
+                    Spacer(Modifier.height(Space.hair))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Space.snug),
@@ -700,6 +732,7 @@ private fun TaskRow(
                             Text(
                                 text = DateFormats.due(due),
                                 style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (overdue && !done) FontWeight.Bold else FontWeight.Medium,
                                 color = if (overdue && !done) {
                                     MaterialTheme.colorScheme.error
                                 } else {
@@ -707,8 +740,17 @@ private fun TaskRow(
                                 },
                             )
                         }
-                        autoTags.forEach { tag ->
-                            MetaChip(text = tag.value.take(22), color = tagColor(tag.kind))
+                        who?.let { tag ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PersonBadge(tag.value, size = 18.dp)
+                                Spacer(Modifier.width(Space.tight))
+                                Text(
+                                    tag.value.take(22),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                         if (maybeDone) {
                             MetaChip(text = "Maybe done?", color = MaterialTheme.colorScheme.secondary)
@@ -958,14 +1000,15 @@ private fun SectionHeading(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = Space.edge, end = Space.edge, top = Space.step, bottom = Space.tight),
+            .padding(start = Space.edge + Space.tight, end = Space.edge, top = Space.edge, bottom = Space.snug),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // v1.40: a bold heading with its count, like the other tabs' sections.
         Text(
-            text = label.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = color,
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.width(Space.snug))
         CountPill(count, color)
@@ -1001,9 +1044,9 @@ private fun BundleHeading(group: TaskBundles.Group, onCompleteAll: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = group.bundle.label.uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    text = group.bundle.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1099,7 +1142,7 @@ private fun NameBanner(title: String, body: String, onClick: () -> Unit) {
 private fun WeekCard(week: WeeklyReview.Summary) {
     Surface(
         shape = RoundedCornerShape(Radius.card),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.edge, vertical = Space.snug),

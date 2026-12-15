@@ -123,7 +123,12 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(page?.title ?: "Settings") },
+                title = {
+                    Text(
+                        page?.title ?: "Settings",
+                        style = if (page == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = { if (page != null) up() else onBack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")

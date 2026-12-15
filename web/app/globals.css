@@ -1,352 +1,478 @@
 /*
-  One stylesheet, no framework.
-  Adding Tailwind would mean a PostCSS config, a content glob and a build step
-  that can fail on Vercel in ways that are hard to see from a phone. This is a
-  handful of screens.
+  One stylesheet, no framework (v1.40: the phone's new look).
+
+  The same tokens as the app's Material 3 Expressive theme: a mint ground,
+  white cards with soft round corners, heavy titles, green for what you do
+  and amber for what others owe you, and one colour per person.
 */
 
 :root {
   color-scheme: light dark;
 
-  --bg: #fbfaf8;
+  --bg: #f3faf6;
   --surface: #ffffff;
-  --surface-2: #f2f1ee;
-  --text: #1b1b19;
-  --text-dim: #6b6a66;
-  --line: #e3e1dc;
+  --surface-2: #e3f0e9;
+  --surface-3: #d5e5dc;
+  --text: #161d1a;
+  --text-dim: #3f4945;
+  --line: #e3f0e9;
+  --outline: #6f7975;
   --accent: #1d5d4b;
-  --danger: #b3261e;
-  --warn: #b25e00;
+  --on-accent: #ffffff;
+  --accent-soft: #a7f2d6;
+  --on-accent-soft: #002114;
+  --tonal: #cde9dc;
+  --on-tonal: #072018;
+  --amber: #fde7c4;
+  --on-amber: #3d2600;
+  --amber-strong: #7a5900;
+  --danger: #ba1a1a;
+  --danger-soft: #ffe1dc;
+  --on-danger-soft: #7d1d12;
 
   --p-urgent: #b3261e;
   --p-high: #b25e00;
   --p-medium: #1d5d4b;
   --p-low: #5f6b67;
 
-  --radius: 12px;
-  --radius-sm: 9px;
-  --radius-pill: 999px;
+  --t0: #ffd9c7; --t0i: #5c1f00;
+  --t1: #d6e3ff; --t1i: #001b3e;
+  --t2: #f4c46c; --t2i: #3d2600;
+  --t3: #e9ddff; --t3i: #22005d;
+  --t4: #a7f2d6; --t4i: #002114;
+  --t5: #ffd8e4; --t5i: #3e001d;
 
-  /* Two shadows, not five. One lifts a surface off the page, the other says
-     "this is the thing you are pointing at". More levels than that and the
-     hierarchy stops being readable. */
-  --shadow: 0 1px 2px rgba(16, 18, 17, 0.04), 0 1px 3px rgba(16, 18, 17, 0.06);
-  --shadow-lift: 0 2px 4px rgba(16, 18, 17, 0.05), 0 8px 20px rgba(16, 18, 17, 0.08);
+  --r-card: 24px;
+  --r-row: 16px;
+  --r-chip: 12px;
+  --r-pill: 999px;
 
+  --shadow: 0 1px 2px rgba(22, 29, 26, 0.06), 0 4px 14px rgba(22, 29, 26, 0.05);
+  --shadow-lift: 0 3px 10px rgba(0, 33, 20, 0.18);
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --fast: 120ms;
-  --slow: 220ms;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Shadows do almost nothing on a dark background; a hairline does the
-       lifting instead, so they are dialled right down rather than left to
-       look like smudges. */
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-lift: 0 4px 16px rgba(0, 0, 0, 0.5);
-    --bg: #131312;
-    --surface: #1d1d1b;
-    --surface-2: #262624;
-    --text: #eceae5;
-    --text-dim: #9d9a93;
-    --line: #333331;
+    --bg: #0f1513;
+    --surface: #1b2420;
+    --surface-2: #25302b;
+    --surface-3: #303b36;
+    --text: #e1e3e0;
+    --text-dim: #bfc9c4;
+    --line: #25302b;
+    --outline: #89938e;
     --accent: #8bd6bb;
-    --danger: #ff8a80;
-    --warn: #ffcc80;
+    --on-accent: #003825;
+    --accent-soft: #005138;
+    --on-accent-soft: #a7f2d6;
+    --tonal: #344c42;
+    --on-tonal: #cde9dc;
+    --amber: #5b4200;
+    --on-amber: #fde7c4;
+    --amber-strong: #f4c46c;
+    --danger: #ffb4ab;
+    --danger-soft: #7d1d12;
+    --on-danger-soft: #ffdad4;
 
     --p-urgent: #ff8a80;
     --p-high: #ffcc80;
     --p-medium: #8bd6bb;
     --p-low: #b0bec5;
+
+    --t0: #6e2c0e; --t0i: #ffdbcc;
+    --t1: #1f3a63; --t1i: #d6e3ff;
+    --t2: #5b4200; --t2i: #fde7c4;
+    --t3: #43297a; --t3i: #e9ddff;
+    --t4: #005138; --t4i: #a7f2d6;
+    --t5: #67233f; --t5i: #ffd8e4;
+
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-lift: 0 4px 16px rgba(0, 0, 0, 0.5);
   }
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; min-width: 0; }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 16px/1.5 "Roboto Flex", Roboto, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
 }
 
-/* One visible focus treatment for everything, rather than the browser's
-   default on some elements and nothing on the ones styled as buttons. */
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 button:focus:not(:focus-visible) { outline: none; }
 
-/* Everything that responds to a pointer says so, and says it quickly. 120ms
-   reads as immediate; anything slower feels like the page is thinking. */
-button, input, textarea, select, .card, .tagchip, .tab, .btn {
-  transition:
-    background-color var(--fast) var(--ease),
-    border-color var(--fast) var(--ease),
-    color var(--fast) var(--ease),
-    box-shadow var(--slow) var(--ease),
-    transform var(--fast) var(--ease);
+button, input, textarea, select {
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
-
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-.shell { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
+.shell { max-width: 880px; margin: 0 auto; padding: 0 max(4vw, 16px) 120px; }
+.spacer { flex: 1; }
 
-/* A phone holds this page too - the link goes in a chat as often as it gets
-   bookmarked on a laptop - so the gutters come in rather than staying at
-   desktop width on a 390px screen. */
-@media (max-width: 560px) {
-  .shell { padding: 16px 14px 64px; }
-  .fact { flex-direction: column; gap: 0; }
-  .fact dt { width: auto; flex: none; }
-  .detail { padding-left: 15px; }
-  .editor { padding-left: 15px; }
-  .actions .btn { flex: 1 1 auto; }
-}
+/* -- header and the four tabs --------------------------------------------- */
 
-/* -- header ------------------------------------------------------------- */
-
-/* Sticky, because the sign-out and the account you are signed in as are the
-   two things you look for after scrolling, and scrolling back up to find them
-   is the kind of small friction that makes a page feel unfinished. */
 header.top {
-  position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; gap: 16px;
-  padding: 14px 0 16px; margin-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
-header.top h1 { font-size: 19px; margin: 0; letter-spacing: -0.01em; }
-header.top .spacer { flex: 1; }
+.brand { font-weight: 800; font-size: 18px; letter-spacing: -0.01em; color: var(--accent); }
 
-.tabs { display: flex; gap: 4px; margin: 20px 0 8px; }
+.tabs { display: flex; gap: 4px; margin-left: 12px; }
 .tab {
+  display: flex; align-items: center; gap: 8px;
   border: 0; background: transparent; color: var(--text-dim);
-  font: inherit; font-weight: 500; cursor: pointer;
-  padding: 7px 13px; border-radius: 999px;
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  padding: 6px 14px 6px 8px; border-radius: var(--r-pill);
 }
-.tab:hover { background: var(--surface-2); color: var(--text); }
-.tab[aria-selected="true"] { background: var(--text); color: var(--bg); }
-
-.count {
-  display: inline-block; margin-left: 7px; padding: 1px 7px;
-  border-radius: 999px; background: rgba(127,127,127,0.2);
-  font-size: 12px; font-weight: 600;
-}
-
-/* -- sections and rows -------------------------------------------------- */
-
-/* Sticky too, one step below the header: scrolling a long agenda without
-   knowing whether you are still in Overdue is the main way this page gets
-   misread. */
-.group-head {
-  position: sticky; top: 52px; z-index: 5;
-  display: flex; align-items: center; gap: 9px;
-  margin: 28px 0 8px; padding: 6px 0; font-size: 12px; font-weight: 600;
-  letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-.group-head.alert { color: var(--danger); }
-.group-sub { margin: -4px 0 8px; font-size: 13px; color: var(--text-dim); }
-
-.card {
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius); overflow: hidden;
-  box-shadow: var(--shadow);
+.tab-pill { position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 28px; border-radius: var(--r-pill); }
+.tab:hover { color: var(--text); background: var(--surface-2); }
+.tab[aria-current="page"] { color: var(--text); }
+.tab[aria-current="page"] .tab-pill { background: var(--accent-soft); color: var(--on-accent-soft); }
+.badge-dot {
+  position: absolute; top: -4px; right: -6px;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill);
+  background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
 }
 
-.row-wrap { border-top: 1px solid var(--line); }
-.row-wrap:first-child { border-top: 0; }
-
-.row { display: flex; gap: 11px; align-items: flex-start; padding: 12px 15px; }
-.row-wrap:hover { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
-.row.static { border-top: 1px solid var(--line); align-items: center; }
-.row.static:first-child { border-top: 0; }
-
-/* The row body is a button so the whole line is one keyboard target, but it
-   must not look like one. */
-.body.as-button {
-  flex: 1; min-width: 0; text-align: left;
-  background: none; border: 0; padding: 0; margin: 0;
-  font: inherit; color: inherit; cursor: pointer;
+.me { position: relative; }
+.avatar {
+  width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700;
 }
-.body.as-button:hover .title { text-decoration: underline; text-underline-offset: 2px; }
-.row .body { flex: 1; min-width: 0; }
+.menu {
+  position: absolute; right: 0; top: 52px; min-width: 220px; z-index: 30;
+  background: var(--surface); border-radius: var(--r-row); box-shadow: var(--shadow-lift); padding: 8px;
+}
+.menu-who { font-size: 13px; color: var(--text-dim); padding: 6px 10px 10px; overflow-wrap: anywhere; }
+.menu button {
+  display: block; width: 100%; text-align: left; border: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--text); padding: 10px; border-radius: var(--r-chip);
+}
+.menu button:hover { background: var(--surface-2); }
 
-.tick {
-  width: 17px; height: 17px; margin: 2px 0 0; flex: 0 0 17px;
-  accent-color: var(--accent); cursor: pointer;
+/* On a phone the tabs move to a bar along the bottom, as in the app. The
+   header's blur is dropped there: a backdrop filter would make the header,
+   not the screen, the box the fixed bar is pinned to. */
+@media (max-width: 720px) {
+  header.top { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--bg); }
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; margin: 0;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface-2);
+  }
+  .tab { flex-direction: column; gap: 4px; padding: 4px 0; font-size: 12px; justify-content: center; }
+  .tab-pill { width: 56px; height: 30px; }
+  .tab:hover { background: transparent; }
 }
 
-/* A bar, not a dot - the same cue the phone uses, so a task looks like
-   itself on both. */
-.bar { width: 3px; border-radius: 2px; flex: 0 0 3px; align-self: stretch; min-height: 20px; }
-.bar.URGENT { background: var(--p-urgent); }
-.bar.HIGH   { background: var(--p-high); }
-.bar.MEDIUM { background: var(--p-medium); }
-.bar.LOW    { background: var(--p-low); }
+/* -- page titles and sections --------------------------------------------- */
 
-.title { display: block; font-weight: 450; letter-spacing: -0.005em; }
-.title.done { color: var(--text-dim); text-decoration: line-through; }
+.page-title { padding: 16px 4px 4px; }
+.page-title h1 { margin: 0; font-size: clamp(34px, 6vw, 44px); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
+.page-line { margin: 0 0 2px; font-size: 14px; font-weight: 500; color: var(--text-dim); }
 
-.meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.chip {
-  font-size: 11.5px; padding: 1.5px 8px; border-radius: 8px;
-  background: var(--surface-2); color: var(--text-dim); white-space: nowrap;
+.section { margin-top: 24px; }
+.section-head { display: flex; align-items: baseline; gap: 10px; padding: 0 4px 10px; }
+.section-head h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+.section-head.alert h2 { color: var(--danger); }
+.section-note { font-size: 14px; color: var(--text-dim); }
+.quiet { margin: 0 4px 10px; color: var(--text-dim); font-size: 14.5px; }
+
+.pulse {
+  display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 0;
+  padding: 6px 14px 6px 12px; border-radius: var(--r-pill);
+  background: var(--tonal); color: var(--on-tonal); font-size: 13.5px; font-weight: 500;
 }
-.chip.due-over { background: rgba(179,38,30,0.12); color: var(--danger); }
-.chip.strong { background: rgba(127,127,127,0.18); color: var(--text); }
-/* Anything the phone has not carried out yet. Saying so is the difference
-   between a page you trust and one you have to double-check. */
-.chip.pending { background: rgba(178,94,0,0.14); color: var(--warn); }
+.pulse .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.pulse.warn { background: var(--danger-soft); color: var(--on-danger-soft); }
+.pulse.warn .dot { background: var(--danger); }
 
-/* -- detail ------------------------------------------------------------- */
+/* -- faces ---------------------------------------------------------------- */
 
-.detail { padding: 4px 15px 16px 30px; border-top: 1px solid var(--line); background: var(--surface-2); }
-.quote {
-  margin: 12px 0; padding: 12px 14px; border-radius: 10px;
-  background: var(--surface); border: 1px solid var(--line);
-  font-style: italic;
+.face {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border-radius: 50%; font-weight: 700; line-height: 1;
 }
-.quote .note { font-style: normal; font-size: 11.5px; color: var(--text-dim); margin-top: 7px; }
+.tone-0 { background: var(--t0); color: var(--t0i); }
+.tone-1 { background: var(--t1); color: var(--t1i); }
+.tone-2 { background: var(--t2); color: var(--t2i); }
+.tone-3 { background: var(--t3); color: var(--t3i); }
+.tone-4 { background: var(--t4); color: var(--t4i); }
+.tone-5 { background: var(--t5); color: var(--t5i); }
 
-.facts { margin-top: 10px; }
-.fact { display: flex; gap: 12px; padding: 3px 0; font-size: 13px; }
-.fact dt { width: 104px; flex: 0 0 104px; color: var(--text-dim); margin: 0; }
-.fact dd { margin: 0; }
+/* -- pills and buttons ---------------------------------------------------- */
 
-.notes, .reasoning { margin: 10px 0; white-space: pre-wrap; }
-.reasoning { font-size: 13.5px; color: var(--text-dim); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pills.end { justify-content: flex-end; flex-direction: column; align-items: flex-end; }
+.pill {
+  display: inline-block; padding: 4px 10px; border-radius: var(--r-chip);
+  background: var(--tonal); color: var(--on-tonal); font-size: 12.5px; font-weight: 600; white-space: nowrap;
+}
+.pill.small { padding: 1px 8px; font-size: 11.5px; }
+.pill.green { background: var(--accent-soft); color: var(--on-accent-soft); }
+.pill.amber { background: var(--amber); color: var(--on-amber); }
+.pill.danger { background: var(--danger-soft); color: var(--on-danger-soft); }
 
-.hint { font-size: 11.5px; color: var(--text-dim); margin: 12px 0 0; }
+.btn {
+  min-height: 44px; padding: 0 18px; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer;
+  background: var(--surface-2); color: var(--text); border: 0; border-radius: var(--r-pill);
+}
+.btn:hover { box-shadow: var(--shadow); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn.strong { background: var(--accent); color: var(--on-accent); }
+.btn.tonal { background: var(--tonal); color: var(--on-tonal); }
+.btn.quiet { background: transparent; color: var(--text-dim); }
+.btn.quiet:hover { background: var(--surface-2); box-shadow: none; }
+.btn.amber { background: var(--amber-strong); color: var(--surface); }
+.btn.danger { background: var(--danger-soft); color: var(--on-danger-soft); }
+
+button.link {
+  background: none; border: 0; color: var(--accent); font: inherit; font-size: 14.5px; font-weight: 600;
+  cursor: pointer; padding: 8px 6px; border-radius: var(--r-chip);
+}
+button.link:hover { background: var(--surface-2); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
-.btn {
-  padding: 6px 13px; font: inherit; font-size: 13.5px; cursor: pointer;
-  background: var(--surface); color: var(--text);
-  border: 1px solid var(--line); border-radius: 8px;
+/* -- To decide ------------------------------------------------------------ */
+
+.decide {
+  position: relative; z-index: 1;
+  background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow);
+  padding: 18px; display: flex; flex-direction: column; gap: 10px;
 }
-.btn:hover { border-color: var(--text-dim); box-shadow: var(--shadow); }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: 0.5; cursor: default; }
-.btn.strong { background: var(--text); color: var(--bg); border-color: var(--text); }
-.btn.danger { color: var(--danger); }
-.btn.danger:hover { border-color: var(--danger); }
+.decide h3 { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 700; }
+.decide-from { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-dim); flex-wrap: wrap; }
+.decide-from strong { color: var(--text); }
+.said { margin: 0; font-style: italic; color: var(--text-dim); }
+.decide-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+.decide-actions .btn { flex: 1 1 auto; }
+.decide-actions .btn.quiet { flex: 0 0 auto; }
 
-/* -- editing ------------------------------------------------------------ */
+/* The cards waiting behind the first one peek out underneath it. */
+.decide-stack { position: relative; padding-bottom: 0; }
+.decide-stack[data-behind="1"], .decide-stack[data-behind="2"] { padding-bottom: 14px; }
+.decide-stack[data-behind="1"]::after,
+.decide-stack[data-behind="2"]::after,
+.decide-stack[data-behind="2"]::before {
+  content: ""; position: absolute; height: 32px; border-radius: var(--r-card);
+}
+.decide-stack[data-behind="1"]::after, .decide-stack[data-behind="2"]::after { left: 12px; right: 12px; bottom: 7px; background: var(--surface-3); }
+.decide-stack[data-behind="2"]::before { left: 24px; right: 24px; bottom: 0; background: var(--surface-2); }
+.decide-list { display: flex; flex-direction: column; gap: 12px; }
 
-.editor { padding: 16px 15px 18px 30px; }
-.editor.standalone { padding: 16px; margin-bottom: 8px; }
-.editor .field { margin-bottom: 12px; }
+/* -- lists of tasks ------------------------------------------------------- */
+
+.list { background: var(--surface); border-radius: var(--r-card); overflow: hidden; }
+.row-wrap { border-top: 1px solid var(--line); }
+.row-wrap:first-child { border-top: 0; }
+.row-wrap.open { background: color-mix(in srgb, var(--surface-2) 35%, var(--surface)); }
+
+.row { display: flex; gap: 6px; align-items: center; padding: 6px 16px 6px 4px; min-height: 64px; }
+.row.static { padding-left: 16px; border-top: 1px solid var(--line); }
+.row.static:first-child { border-top: 0; }
+button.row.person {
+  width: 100%; border: 0; border-top: 1px solid var(--line); background: none; cursor: pointer;
+  text-align: left; font: inherit; color: inherit; padding: 10px 16px; gap: 14px;
+}
+button.row.person:first-child { border-top: 0; }
+button.row.person:hover { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+
+.body { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.body.as-button {
+  text-align: left; background: none; border: 0; padding: 8px 0; margin: 0;
+  font: inherit; color: inherit; cursor: pointer;
+}
+.title { font-weight: 550; font-size: 16px; line-height: 1.35; }
+.title.done { color: var(--text-dim); text-decoration: line-through; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--text-dim); }
+.sub.late > span:first-child { color: var(--danger); font-weight: 700; }
+.who { display: inline-flex; align-items: center; gap: 5px; }
+
+/* The tick: a ring in the priority colour, red when late, filled when done. */
+.tick {
+  flex: none; width: 48px; height: 48px; border: 0; background: none; cursor: pointer; position: relative;
+  display: flex; align-items: center; justify-content: center; color: var(--on-accent); border-radius: 50%;
+}
+.tick::before {
+  content: ""; position: absolute; width: 24px; height: 24px; border-radius: 50%;
+  border: 2px solid var(--outline); box-sizing: border-box;
+}
+.tick.p-URGENT::before { border-color: var(--p-urgent); }
+.tick.p-HIGH::before { border-color: var(--p-high); }
+.tick.late::before { border-color: var(--danger); }
+.tick.done::before { background: var(--accent); border-color: var(--accent); }
+.tick svg { position: relative; }
+.tick:hover { background: var(--surface-2); }
+
+.waiting {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+  padding: 10px 10px 10px 14px; border-radius: var(--r-card);
+  background: var(--amber); color: var(--on-amber);
+}
+.waiting .sub { color: var(--on-amber); opacity: 0.85; }
+
+/* -- a task opened -------------------------------------------------------- */
+
+.detail { padding: 2px 18px 18px 54px; }
+.quote {
+  margin: 10px 0; padding: 14px 16px; border-radius: var(--r-row);
+  background: var(--surface); box-shadow: var(--shadow); font-style: italic;
+}
+.quote-from { display: flex; align-items: center; gap: 8px; font-style: normal; font-weight: 600; font-size: 13.5px; margin-bottom: 8px; }
+.quote .note { font-style: normal; font-size: 12px; color: var(--text-dim); margin-top: 7px; }
+.facts { margin: 10px 0 0; }
+.fact { display: flex; gap: 12px; padding: 3px 0; font-size: 14px; }
+.fact dt { width: 104px; flex: 0 0 104px; color: var(--text-dim); margin: 0; }
+.fact dd { margin: 0; font-weight: 500; }
+.notes, .reasoning { margin: 10px 0; white-space: pre-wrap; }
+.reasoning { font-size: 14px; color: var(--text-dim); }
+.hint { font-size: 12.5px; color: var(--text-dim); margin: 12px 0 0; }
+
+.owner { display: flex; align-items: center; gap: 4px; margin-top: 14px; flex-wrap: wrap; }
+.owner > span { font-size: 13px; font-weight: 600; color: var(--text-dim); margin-right: 8px; }
+.seg {
+  min-height: 40px; padding: 0 18px; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600;
+  background: var(--surface-2); color: var(--text);
+}
+.seg:first-of-type { border-radius: var(--r-pill) 8px 8px var(--r-pill); }
+.seg:last-of-type { border-radius: 8px var(--r-pill) var(--r-pill) 8px; }
+.seg.on { background: var(--accent); color: var(--on-accent); }
+
+/* -- People --------------------------------------------------------------- */
+
+.person-head { border-radius: var(--r-card); padding: 14px 20px 22px; margin-top: 12px; }
+.person-head .link.back { color: inherit; padding-left: 0; }
+.person-id { display: flex; align-items: center; gap: 16px; margin-top: 6px; }
+.person-id h2 { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.01em; }
+.person-head .face { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 15%, transparent); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.tile { border-radius: var(--r-card); padding: 16px 18px; font-weight: 600; font-size: 14px; }
+.tile strong { display: block; font-size: 36px; line-height: 1.1; font-weight: 800; }
+.tile.green { background: var(--accent-soft); color: var(--on-accent-soft); }
+.tile.amber { background: var(--amber); color: var(--on-amber); }
+
+/* -- Tasks: search, views, filters ---------------------------------------- */
+
+.search {
+  width: 100%; margin: 12px 0 10px; padding: 12px 18px; font: inherit;
+  background: var(--surface); color: var(--text); border: 0; border-radius: var(--r-pill);
+  box-shadow: var(--shadow);
+}
+.search:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.chip-btn {
+  min-height: 36px; padding: 0 14px; border-radius: var(--r-chip); cursor: pointer;
+  border: 1px solid var(--surface-3); background: transparent; color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 600;
+}
+.chip-btn:hover { background: var(--surface-2); }
+.chip-btn.on { background: var(--tonal); color: var(--on-tonal); border-color: transparent; }
+.chip-btn .n { margin-left: 8px; font-weight: 500; color: var(--text-dim); }
+.filters { background: var(--surface); border-radius: var(--r-card); padding: 12px 12px 4px; margin-bottom: 8px; }
+
+/* -- adding a task -------------------------------------------------------- */
+
+.fab {
+  position: fixed; right: max(4vw, 16px); bottom: 28px; z-index: 15;
+  display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 22px 0 18px;
+  border: 0; border-radius: 18px; cursor: pointer;
+  background: var(--accent-soft); color: var(--on-accent-soft); font: inherit; font-size: 16px; font-weight: 700;
+  box-shadow: var(--shadow-lift);
+}
+.fab:hover { transform: translateY(-1px); }
+@media (max-width: 720px) { .fab { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } }
+
+.new-task, .editor {
+  background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow);
+  padding: 18px; margin: 16px 0 0;
+}
+.editor { box-shadow: none; margin: 0 18px 18px 54px; }
+.new-task .field, .editor .field { margin-bottom: 12px; }
 .two-up { display: flex; gap: 12px; flex-wrap: wrap; }
 .two-up .field { flex: 1 1 180px; }
 
-textarea, select {
-  width: 100%; padding: 9px 11px; font: inherit;
+label.field { display: block; margin-bottom: 14px; }
+label.field span { display: block; font-size: 13px; font-weight: 600; color: var(--text-dim); margin-bottom: 6px; }
+input, textarea, select {
+  width: 100%; padding: 12px 14px; font: inherit;
   background: var(--surface); color: var(--text);
-  border: 1px solid var(--line); border-radius: 9px;
+  border: 1px solid var(--surface-3); border-radius: var(--r-chip);
 }
 textarea { resize: vertical; }
-textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
-.tab.add { color: var(--accent); font-size: 13.5px; }
-.tab.add:hover { background: var(--surface-2); }
+/* -- empty, login, errors -------------------------------------------------- */
 
-/* -- search and tags ---------------------------------------------------- */
-
-.search {
-  width: 100%; margin: 6px 0 10px;
-  padding: 10px 13px; font: inherit;
-  background: var(--surface); color: var(--text);
-  border: 1px solid var(--line); border-radius: 10px;
+.empty {
+  margin-top: 16px; padding: 40px 24px; text-align: center; color: var(--text-dim);
+  background: var(--surface); border-radius: var(--r-card);
 }
-.search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.empty strong { display: block; color: var(--text); margin-bottom: 6px; font-size: 18px; font-weight: 700; }
 
-.tagrow { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-
-.tagchip {
-  font: inherit; font-size: 12.5px; cursor: pointer;
-  padding: 4px 11px; border-radius: 999px;
-  background: var(--surface); color: var(--text-dim);
-  border: 1px solid var(--line);
-}
-.tagchip:hover { border-color: var(--text-dim); color: var(--text); }
-.tagchip:active { transform: translateY(1px); }
-.tagchip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
-
-/* Derived tags read differently from ones you typed: no hash, tinted. */
-.chip.auto { background: rgba(29,93,75,0.12); color: var(--accent); }
-
-/* -- empty, login, misc ------------------------------------------------- */
-
-.empty { padding: 48px 24px; text-align: center; color: var(--text-dim); }
-.empty strong { display: block; color: var(--text); margin-bottom: 6px; font-weight: 550; }
-
-.login { max-width: 360px; margin: 14vh auto; padding: 0 20px; }
-@media (max-width: 560px) { .login { margin: 8vh auto; } }
-.login h1 { font-size: 21px; margin: 0 0 6px; }
-.login p.sub { color: var(--text-dim); margin: 0 0 24px; font-size: 14px; }
-
-label.field { display: block; margin-bottom: 14px; }
-label.field span { display: block; font-size: 12.5px; color: var(--text-dim); margin-bottom: 5px; }
-
-input {
-  width: 100%; padding: 10px 12px; font: inherit;
-  background: var(--surface); color: var(--text);
-  border: 1px solid var(--line); border-radius: 9px;
-}
-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-
+.login { max-width: 400px; margin: 12vh auto; padding: 32px max(4vw, 20px); background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); }
+@media (max-width: 560px) { .login { margin: 6vh 16px; } }
+.login h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; color: var(--accent); }
+.login p.sub { color: var(--text-dim); margin: 0 0 24px; font-size: 15px; }
 button.primary {
-  width: 100%; padding: 11px; font: inherit; font-weight: 550; cursor: pointer;
-  background: var(--text); color: var(--bg); border: 0; border-radius: 9px;
+  width: 100%; min-height: 52px; font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); border: 0; border-radius: var(--r-pill);
 }
 button.primary:disabled { opacity: 0.5; cursor: default; }
 button.primary:not(:disabled):hover { box-shadow: var(--shadow-lift); }
-button.primary:not(:disabled):active { transform: translateY(1px); }
-
-button.link {
-  background: none; border: 0; color: var(--text-dim);
-  font: inherit; font-size: 13px; cursor: pointer; padding: 0;
-}
-button.link:hover { color: var(--text); text-decoration: underline; }
 
 .error {
-  margin-top: 14px; padding: 10px 12px; border-radius: 9px; font-size: 13.5px;
-  background: rgba(179,38,30,0.12); color: var(--danger);
+  margin-top: 14px; padding: 12px 16px; border-radius: var(--r-row); font-size: 14px;
+  background: var(--danger-soft); color: var(--on-danger-soft);
 }
-.foot { margin-top: 32px; font-size: 12px; color: var(--text-dim); text-align: center; }
+.foot { margin-top: 36px; font-size: 12.5px; color: var(--text-dim); text-align: center; }
 
-/* Inbox decisions sit at the end of the row, as on the phone. */
-.triage { display: flex; gap: 10px; align-items: center; padding-left: 8px; white-space: nowrap; }
-@media (max-width: 520px) {
-  .triage { gap: 6px; }
+@media (max-width: 560px) {
+  .detail { padding-left: 18px; }
+  .editor { margin-left: 18px; }
+  .fact { flex-direction: column; gap: 0; }
+  .fact dt { width: auto; flex: none; }
 }
 
-/* -- the Twin (v1.36) ----------------------------------------------------- */
+/* -- the Twin (Ask) ------------------------------------------------------- */
 
-.twin { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-.twin-ask { padding: 14px; overflow: visible; }
-.twin-ask textarea { width: 100%; resize: vertical; }
-.twin-item { padding: 14px 15px; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.twin { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.twin-ask { padding: 16px; }
+.twin-ask textarea { border-radius: var(--r-row); }
+.twin-item { padding: 16px 18px; }
 .twin-q { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
-.twin-a { margin: 10px 0 4px; white-space: pre-wrap; line-height: 1.5; }
+.twin-q .title { font-weight: 700; }
+.twin-a { margin: 10px 0 4px; white-space: pre-wrap; line-height: 1.55; }
 .twin-wait { margin: 10px 0 0; color: var(--text-dim); font-style: italic; }
 .twin-sources { margin-top: 10px; }
-.twin-sources summary { cursor: pointer; font-size: 13px; color: var(--text-dim); }
+.twin-sources summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--accent); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip {
+  font-size: 12px; padding: 3px 10px; border-radius: var(--r-chip);
+  background: var(--surface-2); color: var(--text-dim); white-space: nowrap;
+}
+.chip.strong { background: var(--tonal); color: var(--on-tonal); font-weight: 600; }
+.tagchip {
+  min-height: 36px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  padding: 0 14px; border-radius: var(--r-chip);
+  background: transparent; color: var(--text); border: 1px solid var(--surface-3);
+}
+.tagchip:hover { background: var(--surface-2); }
+
+/* A list straight under a page title gets the same air as a section. */
+.page-title + .list, .page-title + .empty { margin-top: 16px; }

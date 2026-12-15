@@ -203,7 +203,7 @@ internal fun Bubble(m: MemoryStore.Message, highlighted: Boolean = false) {
                     when {
                         highlighted -> MaterialTheme.colorScheme.tertiaryContainer
                         mine -> MaterialTheme.colorScheme.primaryContainer
-                        else -> MaterialTheme.colorScheme.surfaceVariant
+                        else -> MaterialTheme.colorScheme.surfaceContainerLowest
                     },
                     RoundedCornerShape(12.dp),
                 )

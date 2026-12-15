@@ -160,7 +160,7 @@ fun OnboardingScreen(
 
 @Composable
 private fun WelcomeStep(state: OnboardingUiState, viewModel: OnboardingViewModel) {
-    Text("TaskMind finds your commitments", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+    Text("TaskMind finds your commitments", style = MaterialTheme.typography.headlineMedium)
     Spacer(Modifier.height(16.dp))
     Text(
         "It watches the messaging apps you choose and the call recordings your phone already makes.\n\n" +
@@ -197,7 +197,7 @@ private fun WelcomeStep(state: OnboardingUiState, viewModel: OnboardingViewModel
 
 @Composable
 private fun ProvidersStep(onOpenSettings: () -> Unit) {
-    Text("Choose your AI providers", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    Text("Choose your AI providers", style = MaterialTheme.typography.headlineSmall)
     Spacer(Modifier.height(12.dp))
     Text(
         "TaskMind needs two things: a language model to read messages, and a speech engine to " +
@@ -247,7 +247,7 @@ private fun AppsStep(onOpenSettings: () -> Unit) {
 
 @Composable
 private fun AutostartStep(onFix: () -> Unit) {
-    Text("Xiaomi Autostart", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    Text("Xiaomi Autostart", style = MaterialTheme.typography.headlineSmall)
     Spacer(Modifier.height(12.dp))
     Text(
         "This one matters more than it sounds. Autostart is a Xiaomi setting separate from Android's own " +
@@ -268,7 +268,7 @@ private fun CallsStep(
     onFix: (Intent?) -> Unit,
     onRequestRuntime: () -> Unit,
 ) {
-    Text("Call capture", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    Text("Call capture", style = MaterialTheme.typography.headlineSmall)
     Spacer(Modifier.height(12.dp))
     Text(
         "TaskMind cannot record calls. Android does not allow it. What it can do is read the recordings " +
@@ -323,7 +323,7 @@ private fun CallsStep(
 
 @Composable
 private fun DoneStep() {
-    Text("That's it", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+    Text("That's it", style = MaterialTheme.typography.headlineMedium)
     Spacer(Modifier.height(16.dp))
     Text(
         "TaskMind is now watching. Anything it finds appears in your list with the words that created it.\n\n" +
@@ -344,7 +344,7 @@ private fun DoneStep() {
 @Composable
 private fun NameStep(names: Set<String>, onNames: (Set<String>) -> Unit) {
     var draft by remember { mutableStateOf("") }
-    Text("What do people call you in chats?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    Text("What do people call you in chats?", style = MaterialTheme.typography.headlineSmall)
     Spacer(Modifier.height(12.dp))
     Text(
         "In a group, TaskMind only turns a message into a task when it is aimed at you - your name, " +

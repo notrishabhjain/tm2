@@ -141,6 +141,12 @@ fun TwinScreen(
                 .padding(horizontal = Space.edge)
                 .padding(bottom = Space.section),
         ) {
+            // v1.40: a plain question as the heading, like the other tabs' titles.
+            Text(
+                "What do you need?",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(top = Space.snug, bottom = Space.tight),
+            )
             state.overview?.let { o ->
                 val facts = listOfNotNull(
                     o.meetings.takeIf { it > 0 }?.let { if (it == 1) "1 meeting today" else "$it meetings today" },
@@ -173,11 +179,20 @@ fun TwinScreen(
                     modifier = Modifier.weight(1f),
                     minLines = 1,
                     maxLines = 4,
+                    shape = RoundedCornerShape(Radius.card),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    ),
                 )
                 IconButton(onClick = { runCatching { dictate.launch(dictation) } }) {
                     Icon(Icons.Filled.Mic, contentDescription = "Speak")
                 }
-                IconButton(onClick = { viewModel.ask() }, enabled = state.input.isNotBlank() && !state.busy) {
+                androidx.compose.material3.FilledIconButton(
+                    onClick = { viewModel.ask() },
+                    enabled = state.input.isNotBlank() && !state.busy,
+                ) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Ask")
                 }
             }
@@ -287,7 +302,7 @@ fun TwinScreen(
 private fun AnswerCard(state: TwinUiState, onOpenTask: (String) -> Unit, onClear: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(Radius.card),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(Space.edge)) {
@@ -328,12 +343,12 @@ private fun AnswerCard(state: TwinUiState, onOpenTask: (String) -> Unit, onClear
 private fun Card(title: String, content: @Composable () -> Unit) {
     Surface(
         shape = RoundedCornerShape(Radius.card),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(Space.edge)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(Space.tight))
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(Space.snug))
             content()
         }
     }

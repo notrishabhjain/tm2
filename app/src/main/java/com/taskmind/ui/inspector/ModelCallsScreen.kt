@@ -142,7 +142,7 @@ private fun CallCard(call: InferenceCallEntity, expanded: Boolean, onToggle: () 
             .clickable(onClick = onToggle),
         colors = CardDefaults.cardColors(
             containerColor = if (call.ok) {
-                MaterialTheme.colorScheme.surfaceVariant
+                MaterialTheme.colorScheme.surfaceContainerLowest
             } else {
                 MaterialTheme.colorScheme.errorContainer
             },

@@ -58,11 +58,12 @@ fun GroupHeader(
             .padding(horizontal = Space.edge, vertical = Space.snug),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // v1.40: a plain bold heading, not small capitals.
         Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = accent,
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = if (accent == MaterialTheme.colorScheme.onSurfaceVariant) MaterialTheme.colorScheme.onSurface else accent,
         )
         if (count != null && count > 0) {
             Spacer(Modifier.width(Space.snug))
@@ -77,7 +78,7 @@ fun GroupHeader(
 @Composable
 fun CountPill(count: Int, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Surface(
-        shape = RoundedCornerShape(Radius.chip),
+        shape = RoundedCornerShape(Radius.pill),
         color = color.copy(alpha = 0.12f),
     ) {
         Text(
@@ -114,16 +115,24 @@ fun NavRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
-            )
+            // v1.40: the icon in a soft tonal circle.
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(Radius.pill)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
             Spacer(Modifier.width(Space.edge))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             if (supporting != null) {
                 Text(
                     supporting,
@@ -160,7 +169,7 @@ fun Grouped(
         if (title != null) GroupHeader(title)
         Surface(
             shape = RoundedCornerShape(Radius.card),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Space.edge),
@@ -179,9 +188,9 @@ fun RowDivider(inset: Boolean = true) {
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(start = if (inset) 54.dp else Space.edge, end = Space.edge)
+            .padding(start = if (inset) 72.dp else Space.edge, end = Space.edge)
             .height(1.dp)
-            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)),
+            .background(MaterialTheme.colorScheme.surfaceContainer),
     )
 }
 
@@ -207,16 +216,23 @@ fun Empty(
         verticalArrangement = Arrangement.spacedBy(Space.step),
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(40.dp),
-            )
+            Box(
+                Modifier
+                    .size(72.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(Radius.pill)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
         }
         Text(
             title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
@@ -237,12 +253,12 @@ fun MetaChip(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(Radius.chip),
+        shape = RoundedCornerShape(Radius.pill),
         color = color.copy(alpha = 0.10f),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = color,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = Space.snug, vertical = Space.hair),
