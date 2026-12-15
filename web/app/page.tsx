@@ -10,10 +10,12 @@ import {
   decideReview,
   isoToIstLocal,
   istLocalToIso,
+  ownerPatch,
   patchTask,
   type TaskPatch,
 } from "@/lib/mutations";
 import { bundles, isWaitingOn } from "@/lib/relate";
+import { initials, meta, people, personOf, tone, where, who, type Person } from "@/lib/people";
 import TwinPanel from "./TwinPanel";
 import { due, fullDate, isOverdue, isToday, priorityLabel, relative, todayKey } from "@/lib/format";
 
@@ -114,28 +116,51 @@ function Login() {
 
 /* -- dashboard ----------------------------------------------------------- */
 
-type Tab = "tasks" | "review" | "twin";
+/**
+ * The same four places as the phone (v1.40): Today to decide and do, People
+ * for who owes what, Ask for the Twin, Tasks for everything.
+ */
+type Tab = "today" | "people" | "ask" | "tasks";
+
+const TABS: { id: Tab; label: string; icon: string }[] = [
+  {
+    id: "today",
+    label: "Today",
+    icon: "M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
+  },
+  {
+    id: "people",
+    label: "People",
+    icon: "M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7zM2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2.1.7 3.5 2.6 3.5 5.2",
+  },
+  {
+    id: "ask",
+    label: "Ask",
+    icon: "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z",
+  },
+  { id: "tasks", label: "Tasks", icon: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" },
+];
+
+function Icon({ d, size = 22 }: { d: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+const dayLine = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 
 function Dashboard({ email }: { email: string }) {
-  const [tab, setTab] = useState<Tab>("tasks");
+  const [tab, setTab] = useState<Tab>("today");
   const [tasks, setTasks] = useState<Task[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [queued, setQueued] = useState<NewTask[]>([]);
+  const [matters, setMatters] = useState<Matter[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showDone, setShowDone] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [search, setSearch] = useState("");
-  const [tag, setTag] = useState<string | null>(null);
-  // The tag row and the related grouping are both opt-in, so the page opens
-  // on the list rather than on a wall of chips.
-  const [showFilters, setShowFilters] = useState(false);
-  const [related, setRelated] = useState(false);
-  const [matters, setMatters] = useState<Matter[]>([]);
-  // On by default, as on the phone; with no matters it changes nothing.
-  const [byMatter, setByMatter] = useState(true);
-  // Work, Home, Money... from schema_v5.sql; null shows every area.
-  const [area, setArea] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
 
   const load = useCallback(async () => {
     const [t, r, q] = await Promise.all([
@@ -144,8 +169,7 @@ function Dashboard({ email }: { email: string }) {
       supabase.from("web_new_tasks").select("*").order("created_at", { ascending: true }),
     ]);
     // Matters are read on their own, and a failure is not an error: before
-    // schema_v4.sql has been run the table does not exist, and the page
-    // should work exactly as it did.
+    // schema_v4.sql has been run the table does not exist.
     const m = await supabase.from("matters").select("*").order("name");
     setMatters(m.error ? [] : (m.data as Matter[]));
     const failed = t.error ?? r.error ?? q.error;
@@ -162,19 +186,16 @@ function Dashboard({ email }: { email: string }) {
 
   useEffect(() => {
     void load();
-    // The phone pushes on its own schedule and the browser has no way to know
-    // something arrived, so poll quietly rather than let the page go stale
-    // while it is being looked at.
+    // The phone pushes on its own schedule, so poll quietly rather than let
+    // the page go stale while it is being looked at.
     const timer = setInterval(() => void load(), 60_000);
     return () => clearInterval(timer);
   }, [load]);
 
   /**
-   * Runs a write, then re-reads.
-   *
-   * Deliberately not optimistic beyond the immediate state the caller sets:
-   * a write that fails silently and leaves the screen looking right is the one
-   * failure mode that would make this page untrustworthy.
+   * Runs a write, then re-reads. Deliberately not optimistic: a write that
+   * fails silently and leaves the screen looking right is the one failure
+   * that would make this page untrustworthy.
    */
   const mutate = useCallback(
     async (fn: () => Promise<void>) => {
@@ -189,22 +210,451 @@ function Dashboard({ email }: { email: string }) {
     [load],
   );
 
+  const allActive = useMemo(() => tasks.filter((t) => t.status === "ACTIVE" && !t.parent_task_id), [tasks]);
+  const inbox = useMemo(
+    () => allActive.filter((t) => t.inbox === true).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    [allActive],
+  );
+  const active = useMemo(() => allActive.filter((t) => t.inbox !== true), [allActive]);
+
+  const lastSync = useMemo(() => {
+    const stamps = [...tasks, ...reviews].map((r) => r.synced_at).filter(Boolean);
+    return stamps.length ? stamps.reduce((a, b) => (a > b ? a : b)) : null;
+  }, [tasks, reviews]);
+
+  const initialsOf = initials(email.split("@")[0].replace(/[._-]+/g, " "));
+
+  return (
+    <div className="shell">
+      <header className="top">
+        <span className="brand">TaskMind</span>
+        <nav className="tabs" aria-label="Main">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              className="tab"
+              aria-current={tab === t.id ? "page" : undefined}
+              onClick={() => setTab(t.id)}
+            >
+              <span className="tab-pill">
+                <Icon d={t.icon} />
+                {t.id === "today" && inbox.length > 0 && <span className="badge-dot">{inbox.length}</span>}
+              </span>
+              <span className="tab-label">{t.label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="spacer" />
+        <div className="me">
+          <button className="avatar" aria-label="Account" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+            {initialsOf}
+          </button>
+          {menu && (
+            <div className="menu" role="menu">
+              <div className="menu-who">{email}</div>
+              <button role="menuitem" onClick={() => { setMenu(false); void load(); }}>
+                Refresh
+              </button>
+              <button role="menuitem" onClick={() => void supabase.auth.signOut()}>
+                Sign out
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {error && <div className="error">{error}</div>}
+
+      {adding && (
+        <NewTaskForm
+          onCancel={() => setAdding(false)}
+          onSave={async (input) => {
+            await mutate(() => addTask(input));
+            setAdding(false);
+          }}
+        />
+      )}
+
+      {loading && tab !== "ask" ? (
+        <div className="empty">Loading…</div>
+      ) : tab === "today" ? (
+        <TodayView
+          inbox={inbox}
+          active={active}
+          reviews={reviews}
+          queued={queued}
+          lastSync={lastSync}
+          mutate={mutate}
+          onSeeWaiting={() => setTab("tasks")}
+        />
+      ) : tab === "people" ? (
+        <PeopleView active={active} mutate={mutate} />
+      ) : tab === "ask" ? (
+        <>
+          <PageTitle title="Ask" line="Your Twin answers from your phone, with the messages it used." />
+          <TwinPanel />
+        </>
+      ) : (
+        <TasksView tasks={tasks} active={active} matters={matters} mutate={mutate} />
+      )}
+
+      {!adding && tab !== "ask" && (
+        <button className="fab" onClick={() => setAdding(true)}>
+          <Icon d="M12 5v14M5 12h14" />
+          New
+        </button>
+      )}
+
+      <p className="foot">
+        {lastSync ? `Phone last sent ${relative(lastSync)}. ` : ""}Changes here reach your phone on its next sync.
+      </p>
+    </div>
+  );
+}
+
+/* -- pieces -------------------------------------------------------------- */
+
+type Mutate = (fn: () => Promise<void>) => Promise<void>;
+
+function PageTitle({ title, line }: { title: string; line?: string }) {
+  return (
+    <div className="page-title">
+      {line && <p className="page-line">{line}</p>}
+      <h1>{title}</h1>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  note,
+  action,
+  alert = false,
+  children,
+}: {
+  title: string;
+  note?: string | null;
+  action?: React.ReactNode;
+  alert?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="section">
+      <div className={alert ? "section-head alert" : "section-head"}>
+        <h2>{title}</h2>
+        {note && <span className="section-note">{note}</span>}
+        <span className="spacer" />
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Badge({ name, size = 32 }: { name: string; size?: number }) {
+  return (
+    <span className={`face tone-${tone(name)}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
+}
+
+function Empty({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="empty">
+      <strong>{title}</strong>
+      {body}
+    </div>
+  );
+}
+
+/* -- Today ---------------------------------------------------------------- */
+
+function TodayView({
+  inbox,
+  active,
+  reviews,
+  queued,
+  lastSync,
+  mutate,
+  onSeeWaiting,
+}: {
+  inbox: Task[];
+  active: Task[];
+  reviews: ReviewItem[];
+  queued: NewTask[];
+  lastSync: string | null;
+  mutate: Mutate;
+  onSeeWaiting: () => void;
+}) {
+  const [allDecide, setAllDecide] = useState(false);
+  const today = todayKey();
+  const waiting = useMemo(
+    () => active.filter((t) => isWaitingOn(t)).sort((a, b) => (a.due_at ?? "￿").localeCompare(b.due_at ?? "￿")),
+    [active],
+  );
+  // Your day: what you put on today's list, then anything of yours due
+  // today or already late.
+  const day = useMemo(() => {
+    const mine = active.filter((t) => !isWaitingOn(t));
+    const planned = mine.filter((t) => t.planned_for === today);
+    const plannedIds = new Set(planned.map((t) => t.id));
+    const pressing = mine
+      .filter((t) => !plannedIds.has(t.id) && (isOverdue(t.due_at) || isToday(t.due_at)))
+      .sort((a, b) => (a.due_at ?? "").localeCompare(b.due_at ?? ""));
+    return [...planned, ...pressing];
+  }, [active, today]);
+  const stale = !lastSync || Date.now() - new Date(lastSync).getTime() > 6 * 60 * 60 * 1000;
+  const decide = allDecide ? inbox : inbox.slice(0, 1);
+
+  return (
+    <>
+      <PageTitle title="Today" line={dayLine.format(new Date())} />
+      <div className={stale ? "pulse warn" : "pulse"}>
+        <span className="dot" />
+        {lastSync ? `Phone last sent ${relative(lastSync)}` : "Your phone has not sent anything yet"}
+        {stale && " - open TaskMind on the phone to sync"}
+      </div>
+
+      {inbox.length > 0 && (
+        <Section
+          title="To decide"
+          note={inbox.length === 1 ? "1 new" : `${inbox.length} new`}
+          action={
+            inbox.length > 1 && (
+              <button className="link" onClick={() => setAllDecide((v) => !v)}>
+                {allDecide ? "Show one" : "See all"}
+              </button>
+            )
+          }
+        >
+          <div className={allDecide ? "decide-list" : "decide-stack"} data-behind={Math.min(inbox.length - 1, 2)}>
+            {decide.map((t) => (
+              <DecideCard key={t.id} task={t} mutate={mutate} />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section title="Your day" note={day.length ? `${day.length} left` : null}>
+        {day.length === 0 ? (
+          <p className="quiet">Nothing planned or due today. Put tasks on today&rsquo;s list from Tasks, or from the phone.</p>
+        ) : (
+          <div className="list">
+            {day.map((t) => (
+              <TaskRow key={t.id} task={t} mutate={mutate} />
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {waiting.length > 0 && (
+        <Section
+          title="Waiting on"
+          note={`${waiting.length}`}
+          action={waiting.length > 3 && <button className="link" onClick={onSeeWaiting}>See all</button>}
+        >
+          {waiting.slice(0, 3).map((t) => (
+            <WaitingCard key={t.id} task={t} mutate={mutate} />
+          ))}
+        </Section>
+      )}
+
+      {reviews.length > 0 && (
+        <Section title="Maybes" note={`${reviews.length}`}>
+          <p className="quiet">Things the phone was not sure were tasks. Approving creates the task on your phone.</p>
+          <div className="list">
+            {reviews.map((item) => (
+              <ReviewRow key={item.id} item={item} mutate={mutate} />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {queued.length > 0 && (
+        <Section title="Waiting for your phone" note={`${queued.length}`}>
+          <div className="list">
+            {queued.map((q) => (
+              <div className="row static" key={q.id}>
+                <span className="body">
+                  <span className="title">{q.title}</span>
+                  <span className="sub">{due(q.due_at)} · not on your phone yet</span>
+                </span>
+                <button className="link" onClick={() => void mutate(() => cancelNewTask(q.id))}>
+                  Cancel
+                </button>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+    </>
+  );
+}
+
+/** The newest captured task: who said it, their words, and the decision. */
+function DecideCard({ task, mutate }: { task: Task; mutate: Mutate }) {
+  const name = who(task);
+  const src = where(task);
+  const theirs = isWaitingOn(task);
+  const unclear = (task.notes ?? "").toLowerCase().includes("unclear who does this");
+  return (
+    <article className="decide">
+      <div className="decide-from">
+        {name && <Badge name={name} size={28} />}
+        {name && <strong>{name}</strong>}
+        <span>{[src, relative(task.created_at)].filter(Boolean).join(" · ")}</span>
+      </div>
+      <h3>{task.title}</h3>
+      {task.evidence && <p className="said">&ldquo;{task.evidence}&rdquo;</p>}
+      <div className="pills">
+        {task.due_at && <span className={isOverdue(task.due_at) ? "pill danger" : "pill"}>Due {due(task.due_at).toLowerCase()}</span>}
+        {theirs && <span className="pill amber">They do it</span>}
+        {unclear && <span className="pill amber">Not sure who does it</span>}
+      </div>
+      <div className="decide-actions">
+        <button className="btn strong" onClick={() => void mutate(() => patchTask(task.id, { inbox: false }))}>
+          {theirs ? "Keep" : "Add to list"}
+        </button>
+        <button className="btn tonal" onClick={() => void mutate(() => patchTask(task.id, { inbox: false, planned_for: todayKey() }))}>
+          Today
+        </button>
+        <button className="btn tonal" onClick={() => void mutate(() => patchTask(task.id, ownerPatch(task.tags, theirs)))}>
+          {theirs ? "Mine" : "Theirs"}
+        </button>
+        <button className="btn quiet" onClick={() => void mutate(() => patchTask(task.id, { status: "DELETED" }))}>
+          Not a task
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/** A promise owed to you, in amber. */
+function WaitingCard({ task, mutate }: { task: Task; mutate: Mutate }) {
+  const name = personOf(task) ?? who(task);
+  return (
+    <div className="waiting">
+      {name && <Badge name={name} size={36} />}
+      <div className="body">
+        <span className="title">{task.title}</span>
+        <span className="sub">{meta(task) || "Promised to you"}</span>
+      </div>
+      <button className="btn amber" onClick={() => void mutate(() => patchTask(task.id, { status: "COMPLETED" }))}>
+        Done
+      </button>
+    </div>
+  );
+}
+
+/* -- People --------------------------------------------------------------- */
+
+function PeopleView({ active, mutate }: { active: Task[]; mutate: Mutate }) {
+  const list = useMemo(() => people(active), [active]);
+  const [open, setOpen] = useState<string | null>(null);
+  const picked = list.find((p) => p.name === open) ?? null;
+
+  return (
+    <>
+      <PageTitle title="People" line="Who you owe, and who owes you" />
+      {picked ? (
+        <PersonPage person={picked} mutate={mutate} onBack={() => setOpen(null)} />
+      ) : list.length === 0 ? (
+        <Empty
+          title="Nobody yet"
+          body="When a message, call or email leaves something open between you and someone, they appear here."
+        />
+      ) : (
+        <div className="list">
+          {list.map((p) => (
+            <button className="row person" key={p.name} onClick={() => setOpen(p.name)}>
+              <Badge name={p.name} size={40} />
+              <span className="body">
+                <span className="title">{p.name}</span>
+                <span className="sub">{[...p.youOwe, ...p.theyOwe].map((t) => t.title).slice(0, 1).join("")}</span>
+              </span>
+              <span className="pills end">
+                {p.youOwe.length > 0 && <span className="pill green">You owe {p.youOwe.length}</span>}
+                {p.theyOwe.length > 0 && <span className="pill amber">Owes you {p.theyOwe.length}</span>}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function PersonPage({ person, mutate, onBack }: { person: Person; mutate: Mutate; onBack: () => void }) {
+  return (
+    <div className="person-page">
+      <div className={`person-head tone-${tone(person.name)}`}>
+        <button className="link back" onClick={onBack}>
+          ← People
+        </button>
+        <div className="person-id">
+          <Badge name={person.name} size={64} />
+          <h2>{person.name}</h2>
+        </div>
+      </div>
+      <div className="tiles">
+        <div className="tile green">
+          <strong>{person.youOwe.length}</strong>
+          You owe them
+        </div>
+        <div className="tile amber">
+          <strong>{person.theyOwe.length}</strong>
+          They owe you
+        </div>
+      </div>
+      {person.youOwe.length > 0 && (
+        <Section title="You owe">
+          <div className="list">
+            {person.youOwe.map((t) => (
+              <TaskRow key={t.id} task={t} mutate={mutate} />
+            ))}
+          </div>
+        </Section>
+      )}
+      {person.theyOwe.length > 0 && (
+        <Section title="They owe you">
+          <div className="list">
+            {person.theyOwe.map((t) => (
+              <TaskRow key={t.id} task={t} mutate={mutate} />
+            ))}
+          </div>
+        </Section>
+      )}
+      <p className="hint">Your chats and call recordings stay on your phone; open their page there to see them.</p>
+    </div>
+  );
+}
+
+/* -- Tasks ---------------------------------------------------------------- */
+
+type View = "agenda" | "all" | "waiting" | "done";
+
+function TasksView({ tasks, active, matters, mutate }: { tasks: Task[]; active: Task[]; matters: Matter[]; mutate: Mutate }) {
+  const [view, setView] = useState<View>("agenda");
+  const [search, setSearch] = useState("");
+  const [tag, setTag] = useState<string | null>(null);
+  const [area, setArea] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [related, setRelated] = useState(false);
+  // On by default, as on the phone; with no matters it changes nothing.
+  const [byMatter, setByMatter] = useState(true);
+
   /**
-   * Search covers everything a task can be recognised by, not just the title:
-   * the notes, the evidence quote - which is the sentence somebody actually
-   * said - the source label, and both kinds of tag.
+   * Search covers everything a task can be recognised by: the notes, the
+   * quote, the source label, and both kinds of tag.
    */
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return tasks.filter((t) => {
-      // `?? []` throughout: if the page is deployed before schema_v3.sql has
-      // been run, the column does not exist and every row comes back without
-      // it. Reaching into undefined would white-screen the whole app over a
-      // migration step that has not happened yet.
+  const matches = useCallback(
+    (t: Task) => {
+      const q = search.trim().toLowerCase();
+      // `?? []` throughout: before schema_v3.sql the column is absent.
       const auto = t.auto_tags ?? [];
       if (area && (t.area ?? null) !== area) return false;
-      if (tag && !auto.some((x) => x.toLowerCase() === tag.toLowerCase()) &&
-          !t.tags.some((x) => x.toLowerCase() === tag.toLowerCase())) {
+      if (tag && !auto.some((x) => x.toLowerCase() === tag.toLowerCase()) && !t.tags.some((x) => x.toLowerCase() === tag.toLowerCase())) {
         return false;
       }
       if (!q) return true;
@@ -216,218 +666,119 @@ function Dashboard({ email }: { email: string }) {
         auto.some((x) => x.toLowerCase().includes(q)) ||
         t.tags.some((x) => x.toLowerCase().includes(q))
       );
-    });
-  }, [tasks, search, tag, area]);
+    },
+    [search, tag, area],
+  );
 
-  // Captured and not yet decided on: the Inbox, as on the phone. Everything
-  // below works on the rest - your list.
-  const allActive = useMemo(() => visible.filter((t) => t.status === "ACTIVE"), [visible]);
-  const inbox = useMemo(() => allActive.filter((t) => t.inbox === true), [allActive]);
-  const active = useMemo(() => allActive.filter((t) => t.inbox !== true), [allActive]);
-  // What you put on today's list, shown first.
-  const planned = useMemo(() => {
-    const today = todayKey();
-    return active.filter((t) => t.planned_for === today);
-  }, [active]);
+  const visible = useMemo(() => active.filter(matches), [active, matches]);
+  const done = useMemo(
+    () =>
+      tasks
+        .filter((t) => (t.status === "COMPLETED" || t.status === "ARCHIVED") && matches(t))
+        .sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "")),
+    [tasks, matches],
+  );
   const areas = useMemo(() => {
     const names = new Set<string>();
-    for (const t of tasks) if (t.status === "ACTIVE" && t.area) names.add(t.area);
+    for (const t of active) if (t.area) names.add(t.area);
     return [...names].sort();
-  }, [tasks]);
-  const hasToday = useMemo(() => tasks.some((t) => t.inbox !== undefined), [tasks]);
-  // Archived tasks predate archive being removed; they count as done.
-  const done = useMemo(
-    () => visible.filter((t) => t.status === "COMPLETED" || t.status === "ARCHIVED"),
-    [visible],
-  );
+  }, [active]);
 
-  /**
-   * The tasks the tag row is allowed to describe: whatever this page is
-   * currently showing, before the search and tag filters narrow it.
-   *
-   * Not every task in the table. These tags are derived from a task's source,
-   * never stored, so a tag has no existence apart from the tasks carrying it -
-   * and a chip for a person whose last task was ticked off a month ago is a
-   * filter that can only ever return an empty list.
-   */
-  const scope = useMemo(
-    () =>
-      tasks.filter(
-        (t) => t.status === "ACTIVE" || (showDone && (t.status === "COMPLETED" || t.status === "ARCHIVED")),
-      ),
-    [tasks, showDone],
-  );
-
-  /** The tag filter row, commonest first. */
+  /** The tag row, commonest first, from what this view can show. */
   const tagCloud = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const t of scope) {
-      for (const x of t.auto_tags ?? []) counts.set(x, (counts.get(x) ?? 0) + 1);
-    }
-    const ranked = [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([value]) => value);
+    for (const t of view === "done" ? done : active) for (const x of t.auto_tags ?? []) counts.set(x, (counts.get(x) ?? 0) + 1);
+    const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
     const shown = ranked.slice(0, 14);
-    // A filter you cannot see is a filter you cannot turn off, so a selected
-    // tag that ranks below the cut is pulled up rather than dropped.
     if (tag && !shown.some((x) => x.toLowerCase() === tag.toLowerCase())) {
       const pinned = ranked.find((x) => x.toLowerCase() === tag.toLowerCase());
       if (pinned) return [pinned, ...shown.slice(0, 13)];
     }
     return shown;
-  }, [scope, tag]);
+  }, [active, done, view, tag]);
 
-  /**
-   * Clears a tag filter once nothing carries it any more - which is what
-   * happens the moment you tick off the last task from that person.
-   */
-  useEffect(() => {
-    if (!tag) return;
-    const wanted = tag.toLowerCase();
-    const alive = scope.some(
-      (t) =>
-        (t.auto_tags ?? []).some((x) => x.toLowerCase() === wanted) ||
-        t.tags.some((x) => x.toLowerCase() === wanted),
-    );
-    if (!alive) setTag(null);
-  }, [scope, tag]);
-
+  const mine = useMemo(() => visible.filter((t) => !isWaitingOn(t)), [visible]);
+  const waiting = useMemo(() => visible.filter((t) => isWaitingOn(t)), [visible]);
   const groups = useMemo(() => {
-    // Other people's moves get their own group, as on the phone, rather than
-    // sitting among the things you have to do.
-    const onToday = new Set(planned.map((t) => t.id));
-    const rest = active.filter((t) => !onToday.has(t.id));
-    const waiting = rest.filter((t) => isWaitingOn(t));
-    const mine = rest.filter((t) => !isWaitingOn(t));
     const overdue = mine.filter((t) => isOverdue(t.due_at));
     const today = mine.filter((t) => !isOverdue(t.due_at) && isToday(t.due_at));
     const upcoming = mine.filter((t) => t.due_at && !isOverdue(t.due_at) && !isToday(t.due_at));
     const undated = mine.filter((t) => !t.due_at);
-    return { overdue, today, upcoming, undated, waiting };
-  }, [active, planned]);
+    return { overdue, today, upcoming, undated };
+  }, [mine]);
+  const grouped = useMemo(() => (related ? bundles(mine) : null), [mine, related]);
 
-  const grouped = useMemo(() => (related ? bundles(active) : null), [active, related]);
-
-  // Tasks by matter, matters with the soonest due work first; whatever has
-  // no matter falls through to the usual date groups.
+  // Tasks by matter, matters with the soonest due work first.
   const filed = useMemo(() => {
     if (!byMatter || related || matters.length === 0) return null;
     const known = new Map(matters.map((m) => [m.id, m]));
-    const groupsByMatter = new Map<string, Task[]>();
-    const onToday = new Set(planned.map((t) => t.id));
-    for (const t of active) {
-      if (onToday.has(t.id)) continue;
+    const byId = new Map<string, Task[]>();
+    for (const t of mine) {
       const id = t.matter_id ?? null;
-      if (id && known.has(id)) groupsByMatter.set(id, [...(groupsByMatter.get(id) ?? []), t]);
+      if (id && known.has(id)) byId.set(id, [...(byId.get(id) ?? []), t]);
     }
-    if (groupsByMatter.size === 0) return null;
-    const soonest = (ts: Task[]) =>
-      ts.reduce((min, t) => (t.due_at && t.due_at < min ? t.due_at : min), "\uffff");
-    const list = [...groupsByMatter.entries()]
+    if (byId.size === 0) return null;
+    const soonest = (ts: Task[]) => ts.reduce((min, t) => (t.due_at && t.due_at < min ? t.due_at : min), "￿");
+    const list = [...byId.entries()]
       .map(([id, ts]) => ({ matter: known.get(id)!, tasks: ts }))
       .sort((a, b) => soonest(a.tasks).localeCompare(soonest(b.tasks)) || a.matter.name.localeCompare(b.matter.name));
-    const taken = new Set(list.flatMap((g) => g.tasks.map((t) => t.id)));
-    return { list, taken };
-  }, [active, planned, byMatter, related, matters]);
+    return { list, taken: new Set(list.flatMap((g) => g.tasks.map((t) => t.id))) };
+  }, [mine, byMatter, related, matters]);
+  const keep = (ts: Task[]) => (filed ? ts.filter((t) => !filed.taken.has(t.id)) : ts);
 
-  // The date groups, less anything already shown under a matter.
-  const loose = useMemo(() => {
-    if (!filed) return groups;
-    const keep = (ts: Task[]) => ts.filter((t) => !filed.taken.has(t.id));
-    return {
-      overdue: keep(groups.overdue),
-      today: keep(groups.today),
-      upcoming: keep(groups.upcoming),
-      undated: keep(groups.undated),
-      waiting: keep(groups.waiting),
-    };
-  }, [groups, filed]);
-
-  const lastSync = useMemo(() => {
-    const stamps = [...tasks, ...reviews].map((r) => r.synced_at).filter(Boolean);
-    return stamps.length ? stamps.reduce((a, b) => (a > b ? a : b)) : null;
-  }, [tasks, reviews]);
-
-  const pendingDecisions = reviews.filter((r) => r.web_decision !== null).length;
+  const VIEWS: { id: View; label: string; count: number }[] = [
+    { id: "agenda", label: "Agenda", count: mine.length },
+    { id: "all", label: "All", count: visible.length },
+    { id: "waiting", label: "Waiting on", count: waiting.length },
+    { id: "done", label: "Done", count: done.length },
+  ];
 
   return (
-    <div className="shell">
-      <header className="top">
-        <h1>TaskMind</h1>
-        <div className="spacer" />
-        <button className="link" onClick={() => void load()}>
-          Refresh
-        </button>
-        <button className="link" onClick={() => void supabase.auth.signOut()}>
-          Sign out
-        </button>
-      </header>
-
-      <div className="tabs" role="tablist">
-        <button className="tab" role="tab" aria-selected={tab === "tasks"} onClick={() => setTab("tasks")}>
-          Tasks<span className="count">{active.length + inbox.length + queued.length}</span>
-        </button>
-        <button className="tab" role="tab" aria-selected={tab === "review"} onClick={() => setTab("review")}>
-          Review<span className="count">{reviews.length}</span>
-        </button>
-        <button className="tab" role="tab" aria-selected={tab === "twin"} onClick={() => setTab("twin")}>
-          Twin
-        </button>
-        <div className="spacer" />
-        {tab === "tasks" && !adding && (
-          <button className="tab add" onClick={() => setAdding(true)}>
-            + Add task
+    <>
+      <PageTitle title="Tasks" />
+      <input
+        className="search"
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search titles, notes, quotes, people, tags…"
+        aria-label="Search tasks"
+      />
+      <div className="chips" role="tablist">
+        {VIEWS.map((v) => (
+          <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? "chip-btn on" : "chip-btn"} onClick={() => setView(v.id)}>
+            {v.label}
+            {v.count > 0 && <span className="n">{v.count}</span>}
           </button>
-        )}
+        ))}
+        <span className="spacer" />
+        <button className={showFilters || tag || area ? "chip-btn on" : "chip-btn"} onClick={() => setShowFilters((v) => !v)}>
+          {tag ? `Filter: ${tag}` : area ? `Area: ${area}` : "Filter"}
+        </button>
       </div>
-
-      {tab === "tasks" && (
-        <>
-          <input
-            className="search"
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search titles, notes, quotes, people, tags…"
-            aria-label="Search tasks"
-          />
-          <div className="tagrow">
-            <button className={showFilters || tag ? "tagchip on" : "tagchip"} onClick={() => setShowFilters((v) => !v)}>
-              {tag ? `Filter: ${tag}` : "Filter by person or topic"}
-            </button>
+      {showFilters && (
+        <div className="filters">
+          <div className="chips">
             {matters.length > 0 && (
-              <button
-                className={byMatter && !related ? "tagchip on" : "tagchip"}
-                onClick={() => {
-                  setByMatter((v) => !v);
-                  setRelated(false);
-                }}
-              >
+              <button className={byMatter && !related ? "chip-btn on" : "chip-btn"} onClick={() => { setByMatter((v) => !v); setRelated(false); }}>
                 By matter
               </button>
             )}
-            <button className={related ? "tagchip on" : "tagchip"} onClick={() => setRelated((v) => !v)}>
+            <button className={related ? "chip-btn on" : "chip-btn"} onClick={() => setRelated((v) => !v)}>
               Group related
             </button>
-          </div>
-          {areas.length > 0 && (
-            <div className="tagrow">
-              <button className={area === null ? "tagchip on" : "tagchip"} onClick={() => setArea(null)}>
-                All areas
+            {areas.map((a) => (
+              <button key={a} className={area === a ? "chip-btn on" : "chip-btn"} onClick={() => setArea(area === a ? null : a)}>
+                {a}
               </button>
-              {areas.map((a) => (
-                <button key={a} className={area === a ? "tagchip on" : "tagchip"} onClick={() => setArea(area === a ? null : a)}>
-                  {a}
-                </button>
-              ))}
-            </div>
-          )}
-          {(showFilters || tag) && tagCloud.length > 0 && (
-            <div className="tagrow">
+            ))}
+          </div>
+          {tagCloud.length > 0 && (
+            <div className="chips">
               {tagCloud.map((t) => (
                 <button
                   key={t}
-                  className={tag?.toLowerCase() === t.toLowerCase() ? "tagchip on" : "tagchip"}
+                  className={tag?.toLowerCase() === t.toLowerCase() ? "chip-btn on" : "chip-btn"}
                   onClick={() => setTag(tag?.toLowerCase() === t.toLowerCase() ? null : t)}
                 >
                   {t}
@@ -435,179 +786,57 @@ function Dashboard({ email }: { email: string }) {
               ))}
             </div>
           )}
-        </>
+        </div>
       )}
 
-      {error && <div className="error">{error}</div>}
-
-      {tab === "twin" ? (
-        <TwinPanel />
-      ) : loading ? (
-        <div className="empty">Loading…</div>
-      ) : tab === "tasks" ? (
+      {view === "done" ? (
+        done.length === 0 ? (
+          <Empty title="Nothing done yet" body="Tasks you tick off appear here, newest first." />
+        ) : (
+          <Group title="Done" items={done} mutate={mutate} />
+        )
+      ) : view === "waiting" ? (
+        waiting.length === 0 ? (
+          <Empty title="Nobody owes you anything" body="When someone promises you something, it lands here so you know who to chase." />
+        ) : (
+          <Group title="Waiting on" items={waiting} mutate={mutate} />
+        )
+      ) : view === "all" ? (
+        visible.length === 0 ? (
+          <Empty title="Nothing here" body={search || tag || area ? "Nothing matches. Clear the search or filter." : "Add a task, or let your phone find them."} />
+        ) : (
+          <Group title="All" items={visible} mutate={mutate} />
+        )
+      ) : mine.length === 0 ? (
+        <Empty title="Nothing on" body={search || tag || area ? "Nothing matches. Clear the search or filter." : "Overdue, today and upcoming tasks appear here."} />
+      ) : grouped ? (
         <>
-          {adding && (
-            <NewTaskForm
-              onCancel={() => setAdding(false)}
-              onSave={async (input) => {
-                await mutate(() => addTask(input));
-                setAdding(false);
-              }}
+          {grouped.bundles.map((b) => (
+            <Group
+              key={b.key}
+              title={b.label}
+              subtitle={b.reason}
+              items={b.tasks}
+              mutate={mutate}
+              onCompleteAll={() =>
+                void mutate(() => Promise.all(b.tasks.map((t) => patchTask(t.id, { status: "COMPLETED" }))).then(() => undefined))
+              }
             />
-          )}
-
-          {queued.length > 0 && (
-            <>
-              <div className="group-head">
-                Waiting for your phone
-                <span className="count">{queued.length}</span>
-              </div>
-              <div className="card">
-                {queued.map((q) => (
-                  <div className="row static" key={q.id}>
-                    <span className={`bar ${q.priority}`} />
-                    <span className="body">
-                      <span className="title">{q.title}</span>
-                      <span className="meta">
-                        <span className="chip">{due(q.due_at)}</span>
-                        <span className="chip">{priorityLabel(q.priority)}</span>
-                        <span className="chip pending">not on your phone yet</span>
-                      </span>
-                    </span>
-                    <button className="link" onClick={() => void mutate(() => cancelNewTask(q.id))}>
-                      Cancel
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {inbox.length > 0 && (
-            <>
-              <div className="group-head">
-                Inbox
-                <span className="count">{inbox.length}</span>
-              </div>
-              <div className="group-sub">Captured and waiting for you: send each to Today, keep it for later, or drop it.</div>
-              <div className="card">
-                {inbox.map((t) => (
-                  <TaskRow key={t.id} task={t} mutate={mutate} triage />
-                ))}
-              </div>
-            </>
-          )}
-
-          {planned.length > 0 && !grouped && <Group title="On today's list" items={planned} mutate={mutate} />}
-
-          {active.length === 0 && done.length === 0 && queued.length === 0 && inbox.length === 0 ? (
-            search.trim() || tag ? (
-              <Empty
-                title="Nothing matches"
-                body="No task matches that search or tag. Clearing either one brings the list back."
-              />
-            ) : (
-              <Empty
-                title="Nothing here yet"
-                body="If your phone is paired and has tasks, open the app once and leave it — that is when it pushes."
-              />
-            )
-          ) : (
-            <>
-              {grouped ? (
-                <>
-                  {grouped.bundles.map((b) => (
-                    <Group
-                      key={b.key}
-                      title={`${b.label} \u00b7 ${b.reason}`}
-                      items={b.tasks}
-                      mutate={mutate}
-                      onCompleteAll={() =>
-                        void mutate(() =>
-                          Promise.all(b.tasks.map((t) => patchTask(t.id, { status: "COMPLETED" }))).then(() => undefined),
-                        )
-                      }
-                    />
-                  ))}
-                  <Group title={grouped.bundles.length ? "On their own" : "Tasks"} items={grouped.loose} mutate={mutate} />
-                </>
-              ) : (
-                <>
-                  {filed?.list.map((g) => (
-                    <Group
-                      key={g.matter.id}
-                      title={g.matter.name}
-                      subtitle={g.matter.summary}
-                      items={g.tasks}
-                      mutate={mutate}
-                    />
-                  ))}
-                  <Group title="Overdue" alert items={loose.overdue} mutate={mutate} />
-                  <Group title={hasToday ? "Due today" : "Today"} items={loose.today} mutate={mutate} />
-                  <Group title="Upcoming" items={loose.upcoming} mutate={mutate} />
-                  <Group title="No date" items={loose.undated} mutate={mutate} />
-                  <Group title="Waiting on others" items={loose.waiting} mutate={mutate} />
-                </>
-              )}
-              {done.length > 0 && (
-                <>
-                  <div className="group-head">
-                    Completed
-                    <button className="link" onClick={() => setShowDone((v) => !v)}>
-                      {showDone ? "hide" : `show ${done.length}`}
-                    </button>
-                  </div>
-                  {showDone && (
-                    <div className="card">
-                      {done.map((t) => (
-                        <TaskRow key={t.id} task={t} mutate={mutate} />
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
+          ))}
+          <Group title={grouped.bundles.length ? "On their own" : "Tasks"} items={grouped.loose} mutate={mutate} />
         </>
-      ) : reviews.length === 0 ? (
-        <Empty title="Nothing waiting" body="Candidates the app was unsure about appear here for a yes or no." />
       ) : (
         <>
-          <div className="group-head">Awaiting your decision</div>
-          <div className="card">
-            {reviews.map((item) => (
-              <ReviewRow key={item.id} item={item} mutate={mutate} />
-            ))}
-          </div>
-          {pendingDecisions > 0 && (
-            <p className="hint">
-              {pendingDecisions} decision{pendingDecisions === 1 ? "" : "s"} waiting for your phone to carry out.
-              Approving has to create a task, and only the phone does that.
-            </p>
-          )}
+          {filed?.list.map((g) => (
+            <Group key={g.matter.id} title={g.matter.name} subtitle={g.matter.summary} items={g.tasks} mutate={mutate} />
+          ))}
+          <Group title="Overdue" alert items={keep(groups.overdue)} mutate={mutate} />
+          <Group title="Today" items={keep(groups.today)} mutate={mutate} />
+          <Group title="Upcoming" items={keep(groups.upcoming)} mutate={mutate} />
+          <Group title="No date" items={keep(groups.undated)} mutate={mutate} />
         </>
       )}
-
-      <p className="foot">
-        Signed in as {email}
-        {lastSync ? ` · phone last sent ${relative(lastSync)}` : ""}
-        <br />
-        Changes here reach your phone on its next sync.
-      </p>
-    </div>
-  );
-}
-
-/* -- pieces -------------------------------------------------------------- */
-
-type Mutate = (fn: () => Promise<void>) => Promise<void>;
-
-function Empty({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="empty">
-      <strong>{title}</strong>
-      {body}
-    </div>
+    </>
   );
 }
 
@@ -623,55 +852,51 @@ function Group({
   items: Task[];
   mutate: Mutate;
   alert?: boolean;
-  /** For a matter: where it stands, in one line. */
+  /** For a matter or a bundle: one line on what holds it together. */
   subtitle?: string | null;
   /** For a bundle: tick everything in it off at once. */
   onCompleteAll?: () => void;
 }) {
   if (items.length === 0) return null;
   return (
-    <>
-      <div className={alert ? "group-head alert" : "group-head"}>
-        {title}
-        <span className="count">{items.length}</span>
-        {onCompleteAll && (
-          <button className="link" onClick={onCompleteAll}>
-            Complete all
-          </button>
-        )}
-      </div>
-      {subtitle && <div className="group-sub">{subtitle}</div>}
-      <div className="card">
+    <Section
+      title={title}
+      note={`${items.length}`}
+      alert={alert}
+      action={onCompleteAll && <button className="link" onClick={onCompleteAll}>Complete all</button>}
+    >
+      {subtitle && <p className="quiet">{subtitle}</p>}
+      <div className="list">
         {items.map((t) => (
           <TaskRow key={t.id} task={t} mutate={mutate} />
         ))}
       </div>
-    </>
+    </Section>
   );
 }
 
-function TaskRow({ task, mutate, triage = false }: { task: Task; mutate: Mutate; triage?: boolean }) {
+function TaskRow({ task, mutate }: { task: Task; mutate: Mutate }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
-  const completed = task.status === "COMPLETED";
+  const completed = task.status === "COMPLETED" || task.status === "ARCHIVED";
   const overdue = !completed && isOverdue(task.due_at);
   // Only once the phone sends these columns (schema_v5.sql).
   const knowsToday = task.inbox !== undefined;
   const onToday = task.planned_for === todayKey();
+  const theirs = isWaitingOn(task);
+  const name = who(task);
+  const captured = task.source_type !== "MANUAL";
 
   return (
-    <div className="row-wrap">
+    <div className={open ? "row-wrap open" : "row-wrap"}>
       <div className="row">
-        <input
-          type="checkbox"
-          className="tick"
-          checked={completed}
+        <button
+          className={`tick ${completed ? "done" : ""} ${overdue ? "late" : ""} p-${task.priority}`}
           aria-label={completed ? `Reopen ${task.title}` : `Complete ${task.title}`}
-          onChange={() =>
-            void mutate(() => patchTask(task.id, { status: completed ? "ACTIVE" : "COMPLETED" }))
-          }
-        />
-        <span className={`bar ${task.priority}`} />
+          onClick={() => void mutate(() => patchTask(task.id, { status: completed ? "ACTIVE" : "COMPLETED" }))}
+        >
+          {completed && <Icon d="M5 12l5 5 9-10" size={14} />}
+        </button>
         <button
           className="body as-button"
           onClick={() => {
@@ -681,91 +906,71 @@ function TaskRow({ task, mutate, triage = false }: { task: Task; mutate: Mutate;
           aria-expanded={open}
         >
           <span className={completed ? "title done" : "title"}>{task.title}</span>
-          <span className="meta">
-            <span className={overdue ? "chip due-over" : "chip"}>{due(task.due_at)}</span>
-            <span className="chip">{priorityLabel(task.priority)}</span>
-            {(task.auto_tags ?? []).slice(0, 3).map((t) => (
-              <span className="chip auto" key={t}>
-                {t}
+          <span className={overdue ? "sub late" : "sub"}>
+            {task.due_at && <span>{due(task.due_at)}</span>}
+            {name && (
+              <span className="who">
+                <Badge name={name} size={18} />
+                {name}
               </span>
-            ))}
-            {task.tags.map((tag) => (
-              <span className="chip" key={tag}>
-                #{tag}
-              </span>
-            ))}
-            {task.area && <span className="chip">{task.area}</span>}
-            {onToday && !triage && <span className="chip auto">today</span>}
+            )}
+            {onToday && !completed && <span className="pill green small">Today</span>}
+            {theirs && <span className="pill amber small">Waiting on</span>}
           </span>
         </button>
-        {triage && (
-          <span className="triage">
-            <button
-              className="link"
-              onClick={() => void mutate(() => patchTask(task.id, { inbox: false, planned_for: todayKey() }))}
-            >
-              Today
-            </button>
-            <button className="link" onClick={() => void mutate(() => patchTask(task.id, { inbox: false }))}>
-              Later
-            </button>
-            <button className="link" onClick={() => void mutate(() => patchTask(task.id, { status: "DELETED" }))}>
-              Drop
-            </button>
-          </span>
-        )}
       </div>
 
       {open && !editing && (
         <div className="detail">
           {task.evidence && (
             <div className="quote">
-              “{task.evidence}”
-              <div className="note">
-                The words that created this task, checked against the original before it was made.
-              </div>
+              {(name || where(task)) && (
+                <div className="quote-from">
+                  {name && <Badge name={name} size={24} />}
+                  {[name, where(task)].filter(Boolean).join(" · ")}
+                </div>
+              )}
+              &ldquo;{task.evidence}&rdquo;
             </div>
           )}
           {task.notes && <p className="notes">{task.notes}</p>}
           <dl className="facts">
             <Fact label="Due" value={fullDate(task.due_at)} />
+            <Fact label="Priority" value={priorityLabel(task.priority)} />
             {task.area && <Fact label="Area" value={task.area} />}
-            {task.planned_for && <Fact label="Planned for" value={onToday ? "today" : task.planned_for} />}
             {task.reminder_at && <Fact label="Reminder" value={fullDate(task.reminder_at)} />}
             {task.recurrence_rule && <Fact label="Repeats" value={task.recurrence_rule} />}
             {task.completed_at && <Fact label="Completed" value={fullDate(task.completed_at)} />}
-            <Fact label="Source" value={task.source_type.toLowerCase()} />
-            {task.source_app && <Fact label="App" value={task.source_app} />}
             {task.confidence != null && <Fact label="Confidence" value={`${Math.round(task.confidence * 100)}%`} />}
-            {task.inference_origin && <Fact label="Engine" value={task.inference_origin} />}
             <Fact label="Created" value={fullDate(task.created_at)} />
           </dl>
+
+          {captured && !completed && (
+            <div className="owner" role="group" aria-label="Whose move">
+              <span>Whose move</span>
+              <button className={theirs ? "seg" : "seg on"} onClick={() => theirs && void mutate(() => patchTask(task.id, ownerPatch(task.tags, true)))}>
+                Mine
+              </button>
+              <button className={theirs ? "seg on" : "seg"} onClick={() => !theirs && void mutate(() => patchTask(task.id, ownerPatch(task.tags, false)))}>
+                {personOf(task) ? `${personOf(task)!.split(" ")[0]}'s` : "Theirs"}
+              </button>
+            </div>
+          )}
 
           <div className="actions">
             <button className="btn" onClick={() => setEditing(true)}>
               Edit
             </button>
             {knowsToday && !completed && (
-              <button
-                className="btn"
-                onClick={() =>
-                  void mutate(() => patchTask(task.id, { planned_for: onToday ? null : todayKey(), inbox: false }))
-                }
-              >
+              <button className="btn" onClick={() => void mutate(() => patchTask(task.id, { planned_for: onToday ? null : todayKey(), inbox: false }))}>
                 {onToday ? "Off today's list" : "On today's list"}
               </button>
             )}
-            <button
-              className="btn danger"
-              onClick={() => void mutate(() => patchTask(task.id, { status: "DELETED" }))}
-            >
+            <button className="btn danger" onClick={() => void mutate(() => patchTask(task.id, { status: "DELETED" }))}>
               Delete
             </button>
           </div>
-
-          <p className="hint">
-            The full message or transcript stays on your phone and is not sent here.
-          </p>
+          <p className="hint">The full message or transcript stays on your phone and is not sent here.</p>
         </div>
       )}
 
@@ -882,7 +1087,7 @@ function NewTaskForm({
   }
 
   return (
-    <form className="card editor standalone" onSubmit={submit}>
+    <form className="new-task" onSubmit={submit}>
       <label className="field">
         <span>New task</span>
         <input
@@ -931,19 +1136,18 @@ function ReviewRow({ item, mutate }: { item: ReviewItem; mutate: Mutate }) {
   const decided = item.web_decision;
 
   return (
-    <div className="row-wrap">
+    <div className={open ? "row-wrap open" : "row-wrap"}>
       <div className="row">
-        <span className={`bar ${item.priority}`} />
         <button className="body as-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           <span className="title">{item.title}</span>
-          <span className="meta">
-            <span className="chip">{due(item.due_at)}</span>
+          <span className="sub">
+            {item.due_at && <span>{due(item.due_at)}</span>}
+            {item.source_label && <span>{item.source_label}</span>}
             {item.confidence != null && (
-              <span className="chip strong">{Math.round(item.confidence * 100)}% sure</span>
+              <span className="pill small">{Math.round(item.confidence * 100)}% sure</span>
             )}
-            {item.source_label && <span className="chip">{item.source_label}</span>}
             {decided && (
-              <span className="chip pending">
+              <span className="pill amber small">
                 {decided === "APPROVED" ? "approved" : "rejected"} — waiting for your phone
               </span>
             )}

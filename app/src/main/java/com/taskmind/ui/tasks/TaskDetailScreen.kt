@@ -1,6 +1,7 @@
 package com.taskmind.ui.tasks
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.horizontalScroll
@@ -120,7 +121,7 @@ fun TaskDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Task") },
+                title = { },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -343,7 +344,10 @@ fun TaskDetailScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = "Change date and reminder") { editingWhen = true },
+                    .clip(RoundedCornerShape(Radius.card))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .clickable(onClickLabel = "Change date and reminder") { editingWhen = true }
+                    .padding(horizontal = Space.edge, vertical = Space.step),
             ) {
                 Fact(
                     "Due",
@@ -359,10 +363,14 @@ fun TaskDetailScreen(
                 )
             }
             Recurrence.describe(task.recurrenceRule)?.let { Fact("Repeats", it) }
+            Spacer(Modifier.height(Space.snug))
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = "Change matter") { pickingMatter = true },
+                    .clip(RoundedCornerShape(Radius.card))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .clickable(onClickLabel = "Change matter") { pickingMatter = true }
+                    .padding(horizontal = Space.edge, vertical = Space.step),
             ) {
                 Fact("Matter", state.matterName ?: "None - tap to file it under one")
             }
@@ -544,23 +552,45 @@ fun TaskDetailScreen(
                 Rule()
                 Label("Where this came from")
                 Surface(
-                    shape = RoundedCornerShape(Radius.row),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(Radius.card),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(Modifier.padding(Space.step)) {
+                    Column(Modifier.padding(Space.edge)) {
+                        // v1.40: who said it and where, with their badge, then their words.
+                        val who = com.taskmind.intake.AlertCopy.from(task.sourceType, task.sourceLabel)
+                        val where = com.taskmind.intake.AlertCopy.source(task.sourceType, task.sourceApp)
+                        if (who != null || where != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                who?.let {
+                                    com.taskmind.ui.design.PersonBadge(it, size = 28.dp)
+                                    Spacer(Modifier.width(Space.snug))
+                                    Text(it, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                }
+                                where?.let {
+                                    Text(
+                                        (if (who != null) " \u00b7 " else "") + it,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(Space.snug))
+                        }
                         Text(
                             "\u201c${task.evidence}\u201d",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyLarge,
                             fontStyle = FontStyle.Italic,
                         )
-                        task.sourceLabel?.takeIf { it.isNotBlank() }?.let { from ->
-                            Spacer(Modifier.height(Space.tight))
-                            Text(
-                                from,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        if (who == null) {
+                            task.sourceLabel?.takeIf { it.isNotBlank() }?.let { from ->
+                                Spacer(Modifier.height(Space.tight))
+                                Text(
+                                    from,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
@@ -838,13 +868,14 @@ private fun Fact(label: String, value: String, valueColor: Color? = null) {
     ) {
         Text(
             label,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(96.dp),
+            modifier = Modifier.width(104.dp),
         )
         Text(
             value,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
             color = valueColor ?: MaterialTheme.colorScheme.onSurface,
         )
     }
@@ -897,11 +928,12 @@ private fun Label(text: String, trailing: String? = null) {
             .padding(bottom = Space.snug),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // v1.40: sentence case and bold, like every section heading now.
         Text(
-            text.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         if (trailing != null) {
             Spacer(Modifier.weight(1f))
@@ -914,15 +946,11 @@ private fun Label(text: String, trailing: String? = null) {
     }
 }
 
-/** A hairline plus the breathing room around it, so groups need no cards. */
+/**
+ * The space between one group and the next (v1.40). Groups are told apart by
+ * their white cards and bold headings now, so a hairline is no longer needed.
+ */
 @Composable
 private fun Rule() {
-    Spacer(Modifier.height(Space.step))
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)),
-    )
-    Spacer(Modifier.height(Space.step))
+    Spacer(Modifier.height(Space.section))
 }

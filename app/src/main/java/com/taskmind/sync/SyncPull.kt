@@ -264,6 +264,17 @@ class SyncPull(
         // update() stamps a fresh updatedAt, so guarding on equality keeps a
         // no-op pull from looking like a local edit and bouncing back up.
         if (edited != current) repo.update(edited)
+
+        // Mine / Theirs from the browser (v1.40), carried by the waiting-on
+        // tag. Applied after the plain fields and through the repository, so
+        // the title is reworded for whoever owes it, exactly as on the phone;
+        // the row's own title is the one from before the change.
+        row.strings("tags")?.let { tags ->
+            val wantWaiting = tags.any { it.equals(com.taskmind.core.WaitingOn.TAG, ignoreCase = true) }
+            val now = repo.byId(id) ?: return true
+            val isWaiting = now.tags.any { it.equals(com.taskmind.core.WaitingOn.TAG, ignoreCase = true) }
+            if (wantWaiting != isWaiting) repo.setOwner(id, mine = !wantWaiting)
+        }
         return true
     }
 
@@ -286,6 +297,14 @@ class SyncPull(
     private fun JsonObject.millis(key: String): Long? {
         val text = str(key) ?: return null
         return runCatching { OffsetDateTime.parse(text).toInstant().toEpochMilli() }.getOrNull()
+    }
+
+    /** A text array column; null when absent, so an old row changes nothing. */
+    private fun JsonObject.strings(key: String): List<String>? {
+        val value = this[key] as? kotlinx.serialization.json.JsonArray ?: return null
+        return value.mapNotNull { element ->
+            (element as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+        }
     }
 
     private fun JsonObject.bool(key: String): Boolean? {

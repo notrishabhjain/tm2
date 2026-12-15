@@ -22,6 +22,17 @@ export interface TaskPatch {
   area?: string | null;
   planned_for?: string | null;
   inbox?: boolean;
+  /**
+   * Your own tags. The web only changes one: "waiting-on", for Mine and
+   * Theirs (v1.40); the phone retitles the task to match when it syncs.
+   */
+  tags?: string[];
+}
+
+/** Whose move a task is: theirs adds the waiting-on tag, mine takes it off. */
+export function ownerPatch(tags: string[], mine: boolean): TaskPatch {
+  const others = tags.filter((t) => t.toLowerCase() !== "waiting-on");
+  return { tags: mine ? others : [...others, "waiting-on"], inbox: false };
 }
 
 export async function patchTask(id: string, patch: TaskPatch): Promise<void> {

@@ -257,24 +257,49 @@ private fun NewItems(
                 onClick = { onOpen(task.id) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    .padding(horizontal = 16.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(com.taskmind.ui.design.Radius.card),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text(task.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        listOfNotNull(
-                            task.sourceLabel ?: task.sourceType.name.lowercase(),
-                            task.dueAt?.let { "due ${DateFormats.due(it).replaceFirstChar { c -> c.lowercase() }}" },
-                            task.area,
-                        ).joinToString("  \u00b7  "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // v1.40: who said it, where and when, with their badge, as on Today.
+                    val who = com.taskmind.intake.AlertCopy.from(task.sourceType, task.sourceLabel)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (who != null) {
+                            com.taskmind.ui.design.PersonBadge(who, size = 28.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(who, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text(" \u00b7 ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(
+                            com.taskmind.ui.design.captureLine(task),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(task.title, style = MaterialTheme.typography.titleLarge)
+                    val facts = listOfNotNull(
+                        task.dueAt?.let { "Due ${DateFormats.due(it).replaceFirstChar { c -> c.lowercase() }}" },
+                        task.area,
                     )
+                    if (facts.isNotEmpty()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            facts.joinToString("  \u00b7  "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     task.evidence?.let { evidence ->
                         Spacer(Modifier.height(8.dp))
-                        Text("\u201C$evidence\u201D", style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
+                        Text(
+                            "\u201C$evidence\u201D",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontStyle = FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     val theirs = com.taskmind.core.WaitingOn.matches(task.title, task.tags)
                     if (com.taskmind.core.Ownership.isUnclear(task.notes)) {
@@ -288,7 +313,7 @@ private fun NewItems(
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = { onTriage(task, TaskRepository.Triage.TODAY) }, modifier = Modifier.weight(1f)) { Text("Today") }
-                        OutlinedButton(onClick = { onTriage(task, TaskRepository.Triage.LATER) }, modifier = Modifier.weight(1f)) {
+                        androidx.compose.material3.FilledTonalButton(onClick = { onTriage(task, TaskRepository.Triage.LATER) }, modifier = Modifier.weight(1f)) {
                             Text("Later")
                         }
                         TextButton(onClick = { onOwner(task, theirs) }) { Text(if (theirs) "Mine" else "Theirs") }
@@ -370,15 +395,15 @@ private fun ReviewCard(
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            .padding(horizontal = 16.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(com.taskmind.ui.design.Radius.card),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
                 item.confidence?.let {
@@ -442,7 +467,7 @@ private fun ReviewCard(
                     // Often the model is 90% right: the right task with a
                     // clumsy title or the wrong day. Fixing it here beats
                     // accepting and then editing, or dismissing and retyping.
-                    OutlinedButton(onClick = { editing = true }, modifier = Modifier.weight(1f)) { Text("Edit") }
+                    androidx.compose.material3.FilledTonalButton(onClick = { editing = true }, modifier = Modifier.weight(1f)) { Text("Edit") }
                     TextButton(onClick = onDismiss) { Text("Dismiss") }
                 }
             }
