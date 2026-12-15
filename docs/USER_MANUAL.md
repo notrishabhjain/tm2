@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 15, 2026 · @RJ · For TaskMind 1.41.0
+Dec 15, 2026 · @RJ · For TaskMind 1.42.0
 
 ## Welcome
 
