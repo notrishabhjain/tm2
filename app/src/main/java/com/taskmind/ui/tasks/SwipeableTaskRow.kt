@@ -106,8 +106,8 @@ fun SwipeableTaskRow(
  *
  * Up to 1.41 the task rows wrapped SwipeToDismissBox and did their work inside
  * its `confirmValueChange`, vetoing every change so the row sprang back. A
- * test on the real rows (LegacySwipeProbeTest, run in CI) showed what that
- * cost: Material keeps the first callback for the row's lifetime, so a swipe
+ * probe of the old row on the real rows (run in CI while building 1.42)
+ * showed what that cost: Material keeps the first callback for the row's lifetime, so a swipe
  * acted on the task and on the swipe setting as they were when the row was
  * first drawn - a changed setting was ignored, and a second snooze set the
  * same date as the first, so nothing happened. And only Today's "Your day"

@@ -136,8 +136,6 @@ android {
                 )
                 test.testLogging {
                     events("failed")
-                    // Temporary (v1.42 probe): shows the legacy swipe probe's findings in the CI log.
-                    showStandardStreams = true
                     exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
                 }
             }

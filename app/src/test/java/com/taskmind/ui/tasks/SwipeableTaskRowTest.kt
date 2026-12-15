@@ -45,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Swipe on the real task rows, on the Android framework (Robolectric), with
@@ -53,9 +54,15 @@ import org.robolectric.annotation.Config
  *
  * A plain Application stands in for TaskMindApp: these tests are about the
  * rows, not the app's start-up work.
+ *
+ * NATIVE graphics, because the first and last rows of a section have mixed
+ * corners (round outside, nearly square inside), and Compose hit-tests such
+ * a shape with Path.op - which a phone does in Skia but Robolectric's default
+ * "legacy" graphics does not implement, so every touch on those rows missed.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SwipeableTaskRowTest {
 
     @get:Rule
@@ -352,6 +359,22 @@ class SwipeableTaskRowTest {
         rule.waitForIdle()
         assertEquals(everything(), listOf("c"), ticked)
         assertTrue(opened.isEmpty())
+    }
+
+    /** Tap, tick and long-press reach every row: first, middle and last. */
+    @Test
+    fun everyRowAnswersTouchesNotJustTheMiddleOne() {
+        showTaskList()
+        for (id in listOf("a", "b", "c")) {
+            tick("row-$id").performClick()
+            rule.onNodeWithText("Task $id").performClick()
+            rule.onNodeWithText("Task $id").performTouchInput { longClick() }
+            rule.waitForIdle()
+        }
+        assertEquals(everything(), listOf("a", "b", "c"), ticked)
+        assertEquals(everything(), listOf("a", "b", "c"), opened)
+        assertEquals(everything(), listOf("a", "b", "c"), selected)
+        assertTrue(everything(), swiped.isEmpty())
     }
 
     // ------------------------------------------------------ screen readers
