@@ -147,6 +147,9 @@ class SwipeableTaskRowTest {
 
     private fun actions() = swiped.map { (t, a) -> t.id to a }
 
+    /** Everything the rows did, for a failure message that says where a touch went. */
+    private fun everything() = "opened=$opened selected=$selected ticked=$ticked swiped=${actions()}"
+
     // ---------------------------------------------------------------- swipe
 
     @Test
@@ -329,7 +332,7 @@ class SwipeableTaskRowTest {
         showTaskList()
         rule.onNodeWithText("Task c").performTouchInput { longClick() }
         rule.waitForIdle()
-        assertEquals(listOf("c"), selected)
+        assertEquals(everything(), listOf("c"), selected)
         assertTrue(swiped.isEmpty())
     }
 
@@ -338,7 +341,7 @@ class SwipeableTaskRowTest {
         showTaskList()
         tick("row-a").performClick()
         rule.waitForIdle()
-        assertEquals(listOf("a"), ticked)
+        assertEquals(everything(), listOf("a"), ticked)
         assertTrue(opened.isEmpty())
     }
 
@@ -347,7 +350,7 @@ class SwipeableTaskRowTest {
         showToday()
         tick("row-c").performClick()
         rule.waitForIdle()
-        assertEquals(listOf("c"), ticked)
+        assertEquals(everything(), listOf("c"), ticked)
         assertTrue(opened.isEmpty())
     }
 
