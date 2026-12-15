@@ -18,6 +18,7 @@ import com.taskmind.intake.TaskCreatedNotifier
 import com.taskmind.intake.TaskSink
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -270,12 +271,34 @@ class IntakeFunnelTest {
     }
 
     @Test
-    fun `low confidence is discarded`() = runTest {
+    fun `low confidence is not created but kept under Dropped`() = runTest {
         val h = Harness()
         val r = h.funnel.submit(notificationCandidate(confidence = 0.2))
         assertTrue("$r", r is IntakeResult.Discarded)
         assertEquals(0, h.sink.tasks.size)
-        assertEquals(0, h.review.proposals.size)
+        // v1.41: never thrown away - stored already dismissed, no alert.
+        assertEquals(1, h.review.proposals.size)
+        assertTrue(h.review.proposals.single().dismissed)
+        assertTrue(h.review.proposals.single().reasoning.orEmpty().startsWith("Not sure enough to ask you (20% sure)."))
+        assertEquals(0, h.notifier.notified.size)
+    }
+
+    @Test
+    fun `a candidate set aside upstream is kept under Dropped, not created`() = runTest {
+        val h = Harness()
+        val r = h.funnel.submit(notificationCandidate(confidence = 0.95).copy(setAside = "The second check said it was chit-chat."))
+        assertTrue("$r", r is IntakeResult.Discarded)
+        assertEquals(0, h.sink.tasks.size)
+        assertEquals(1, h.review.proposals.size)
+        assertTrue(h.review.proposals.single().dismissed)
+        assertTrue(h.review.proposals.single().reasoning.orEmpty().startsWith("The second check said it was chit-chat."))
+    }
+
+    @Test
+    fun `an ordinary maybe is not dismissed`() = runTest {
+        val h = Harness()
+        h.funnel.submit(notificationCandidate(confidence = 0.55))
+        assertFalse(h.review.proposals.single().dismissed)
     }
 
     @Test

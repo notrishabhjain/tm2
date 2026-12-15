@@ -143,7 +143,7 @@ class ExtractionPipeline(
             )
             val sevenDaysAgo = now - SEVEN_DAYS
             if (fingerprintDao.seenSince(fingerprint, sevenDaysAgo) > 0) {
-                rawCaptureDao.setState(capture.id, CaptureState.REJECTED)
+                rawCaptureDao.setStateNote(capture.id, CaptureState.REJECTED, com.taskmind.core.CaptureNotes.DUPLICATE + "the same message was read in the last seven days")
                 logger.write(Stage.PREFILTER, LogLevel.DEBUG, "fingerprint seen within 7 days", capture.sourceRef)
                 firstReads?.let { port -> port.pending(listOf(capture.id)).forEach { port.withdraw(it, "the message was already read") } }
                 return Outcome.Rejected("fingerprint seen within 7 days")
@@ -271,8 +271,13 @@ class ExtractionPipeline(
 
         val task = extraction.task
         if (!extraction.isTask || task == null) {
-            withdrawAll(reads, "the AI found no task in the message")
-            rawCaptureDao.setState(capture.id, if (marked > 0) CaptureState.DONE else CaptureState.REJECTED)
+            withdrawAll(reads, NO_TASK_FOUND)
+            if (marked > 0) {
+                rawCaptureDao.setState(capture.id, CaptureState.DONE)
+            } else {
+                // v1.41: with the model's reason, for the "Not yet tasks" screen.
+                rawCaptureDao.setStateNote(capture.id, CaptureState.REJECTED, com.taskmind.core.CaptureNotes.noTask(extraction.reasoning))
+            }
             return Outcome.Done(0, 0, if (marked > 0) 0 else 1, marked)
         }
 
@@ -315,7 +320,7 @@ class ExtractionPipeline(
                 evidence = t.evidence,
                 // Only what the funnel itself would create can stand in for a
                 // first read; a maybe goes to the review inbox as usual.
-                confident = (t.confidence ?: 0.0) >= config.autoCreateThreshold &&
+                confident = t.setAside == null && (t.confidence ?: 0.0) >= config.autoCreateThreshold &&
                     grounded(t.evidence, source, capture.sourceType),
             )
         }
@@ -514,8 +519,12 @@ class ExtractionPipeline(
             val verdict = byIndex[index] ?: return@mapIndexedNotNull task
             when {
                 verdict.isDrop -> {
-                    logger.write(Stage.VERIFY, LogLevel.INFO, "verify dropped a candidate", "${task.title} - ${verdict.reason}")
-                    null
+                    logger.write(Stage.VERIFY, LogLevel.INFO, "verify set aside a candidate", "${task.title} - ${verdict.reason}")
+                    // v1.41: kept where it can be found and put back, not lost.
+                    task.copy(
+                        setAside = "The second check thought this was not a task" +
+                            (verdict.reason?.takeIf { it.isNotBlank() }?.let { ": ${it.trim().trimEnd('.')}." } ?: "."),
+                    )
                 }
                 verdict.isFix -> task.copy(
                     title = verdict.title?.takeIf { it.isNotBlank() } ?: task.title,
@@ -527,7 +536,7 @@ class ExtractionPipeline(
                 else -> task
             }
         }
-        logger.write(Stage.VERIFY, LogLevel.INFO, "verify kept ${kept.size} of ${tasks.size}")
+        logger.write(Stage.VERIFY, LogLevel.INFO, "verify kept ${kept.count { it.setAside == null }} of ${tasks.size}")
         return kept
     }
 
@@ -577,6 +586,7 @@ class ExtractionPipeline(
                 // where waiting is the thing to avoid.
                 inbox = !priority,
                 priorityChat = priority,
+                setAside = task.setAside,
             )
             when (val result = funnel.submit(candidate)) {
                 is IntakeResult.Created -> {
@@ -593,9 +603,16 @@ class ExtractionPipeline(
         }
 
         // The funnel marks the capture DONE once something is persisted. If
-        // everything was dropped, close it here so it is not retried forever.
+        // everything was dropped, close it here so it is not retried forever,
+        // saying why (v1.41): what was set aside waits under Inbox, Dropped.
         if (created == 0 && review == 0) {
-            rawCaptureDao.setState(capture.id, CaptureState.REJECTED)
+            rawCaptureDao.setStateNote(
+                capture.id,
+                CaptureState.REJECTED,
+                com.taskmind.core.CaptureNotes.noTask(
+                    if (dropped > 0) "what it found was set aside (Inbox, Dropped) or is already on your list" else null,
+                ),
+            )
         }
         return Outcome.Done(created, review, dropped)
     }
@@ -895,6 +912,9 @@ class ExtractionPipeline(
     companion object {
         /** Spec 14.4: the other party's commitments are kept so the user can chase them. */
         const val WAITING_ON_TAG = "waiting-on"
+
+        /** Why a first read is taken back when the model sees no task at all. */
+        const val NO_TASK_FOUND = "the AI found no task in the message"
         private const val SEVEN_DAYS = 7L * 24 * 60 * 60 * 1000
     }
 }

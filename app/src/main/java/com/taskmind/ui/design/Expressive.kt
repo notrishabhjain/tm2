@@ -1,6 +1,8 @@
 package com.taskmind.ui.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,17 +87,37 @@ fun SectionHeader(
     note: String? = null,
     action: String? = null,
     onAction: () -> Unit = {},
+    /** v1.41: tapping the heading itself opens the full list behind it. */
+    onTitle: (() -> Unit)? = null,
 ) {
     Row(
         modifier
             .fillMaxWidth()
-            .padding(start = Space.edge + Space.tight, end = Space.snug, top = Space.section, bottom = Space.snug),
+            .padding(start = Space.edge, end = Space.snug, top = Space.section, bottom = Space.snug),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.snug),
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false))
-        note?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            Modifier
+                .weight(1f, fill = false)
+                .clip(RoundedCornerShape(Radius.chip))
+                .clickable(enabled = onTitle != null, onClickLabel = "Open $title") { onTitle?.invoke() }
+                .padding(horizontal = Space.tight, vertical = Space.hair),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.snug),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false))
+            note?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (onTitle != null) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         Box(Modifier.weight(1f))
         if (action != null) {

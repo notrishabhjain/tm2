@@ -21,6 +21,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.taskmind.prefs.UiPreferences.SwipeAction
 import com.taskmind.ui.design.Space
+import com.taskmind.ui.design.Radius
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 
 /**
  * A task row you can swipe.
@@ -109,9 +113,14 @@ private fun SwipeBackground(action: SwipeAction?, alignment: Alignment) {
         SwipeAction.NONE, null -> null
     }
 
+    // v1.40 rows are rounded cards inset from the edges; the colour sits
+    // under the card, not across the whole width of the screen.
     Box(
         Modifier
             .fillMaxSize()
+            .padding(horizontal = Space.edge)
+            .padding(bottom = 2.dp)
+            .clip(RoundedCornerShape(Radius.row))
             .background(colour)
             .padding(horizontal = Space.section),
         contentAlignment = alignment,

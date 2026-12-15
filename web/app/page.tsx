@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { isConfigured, missingConfig, supabase } from "@/lib/supabase";
 import type { Matter, NewTask, Priority, ReviewItem, Task } from "@/lib/types";
@@ -122,6 +122,9 @@ function Login() {
  */
 type Tab = "today" | "people" | "ask" | "tasks";
 
+/** Opens a person's page from anywhere a name is shown (v1.41). */
+const PersonContext = createContext<(name: string) => void>(() => {});
+
 const TABS: { id: Tab; label: string; icon: string }[] = [
   {
     id: "today",
@@ -161,6 +164,12 @@ function Dashboard({ email }: { email: string }) {
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [menu, setMenu] = useState(false);
+  // v1.41: a person's name anywhere on the page opens their page.
+  const [person, setPerson] = useState<string | null>(null);
+  const openPerson = useCallback((name: string) => {
+    setPerson(name);
+    setTab("people");
+  }, []);
 
   const load = useCallback(async () => {
     const [t, r, q] = await Promise.all([
@@ -225,6 +234,7 @@ function Dashboard({ email }: { email: string }) {
   const initialsOf = initials(email.split("@")[0].replace(/[._-]+/g, " "));
 
   return (
+    <PersonContext.Provider value={openPerson}>
     <div className="shell">
       <header className="top">
         <span className="brand">TaskMind</span>
@@ -234,7 +244,10 @@ function Dashboard({ email }: { email: string }) {
               key={t.id}
               className="tab"
               aria-current={tab === t.id ? "page" : undefined}
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id);
+                if (t.id === "people") setPerson(null);
+              }}
             >
               <span className="tab-pill">
                 <Icon d={t.icon} />
@@ -286,16 +299,18 @@ function Dashboard({ email }: { email: string }) {
           lastSync={lastSync}
           mutate={mutate}
           onSeeWaiting={() => setTab("tasks")}
+          onOpenPerson={openPerson}
+          onRefresh={() => void load()}
         />
       ) : tab === "people" ? (
-        <PeopleView active={active} mutate={mutate} />
+        <PeopleView active={active} mutate={mutate} open={person} onOpen={setPerson} />
       ) : tab === "ask" ? (
         <>
           <PageTitle title="Ask" line="Your Twin answers from your phone, with the messages it used." />
           <TwinPanel />
         </>
       ) : (
-        <TasksView tasks={tasks} active={active} matters={matters} mutate={mutate} />
+        <TasksView tasks={tasks} active={active} matters={matters} mutate={mutate} onOpenPerson={openPerson} />
       )}
 
       {!adding && tab !== "ask" && (
@@ -309,6 +324,7 @@ function Dashboard({ email }: { email: string }) {
         {lastSync ? `Phone last sent ${relative(lastSync)}. ` : ""}Changes here reach your phone on its next sync.
       </p>
     </div>
+    </PersonContext.Provider>
   );
 }
 
@@ -378,6 +394,8 @@ function TodayView({
   lastSync,
   mutate,
   onSeeWaiting,
+  onOpenPerson,
+  onRefresh,
 }: {
   inbox: Task[];
   active: Task[];
@@ -386,6 +404,8 @@ function TodayView({
   lastSync: string | null;
   mutate: Mutate;
   onSeeWaiting: () => void;
+  onOpenPerson: (name: string) => void;
+  onRefresh: () => void;
 }) {
   const [allDecide, setAllDecide] = useState(false);
   const today = todayKey();
@@ -410,11 +430,11 @@ function TodayView({
   return (
     <>
       <PageTitle title="Today" line={dayLine.format(new Date())} />
-      <div className={stale ? "pulse warn" : "pulse"}>
+      <button className={stale ? "pulse warn" : "pulse"} onClick={onRefresh} title="Check again now">
         <span className="dot" />
         {lastSync ? `Phone last sent ${relative(lastSync)}` : "Your phone has not sent anything yet"}
         {stale && " - open TaskMind on the phone to sync"}
-      </div>
+      </button>
 
       {inbox.length > 0 && (
         <Section
@@ -430,7 +450,7 @@ function TodayView({
         >
           <div className={allDecide ? "decide-list" : "decide-stack"} data-behind={Math.min(inbox.length - 1, 2)}>
             {decide.map((t) => (
-              <DecideCard key={t.id} task={t} mutate={mutate} />
+              <DecideCard key={t.id} task={t} mutate={mutate} onOpenPerson={onOpenPerson} />
             ))}
           </div>
         </Section>
@@ -442,7 +462,7 @@ function TodayView({
         ) : (
           <div className="list">
             {day.map((t) => (
-              <TaskRow key={t.id} task={t} mutate={mutate} />
+              <TaskRow key={t.id} task={t} mutate={mutate} onOpenPerson={onOpenPerson} />
             ))}
           </div>
         )}
@@ -455,7 +475,7 @@ function TodayView({
           action={waiting.length > 3 && <button className="link" onClick={onSeeWaiting}>See all</button>}
         >
           {waiting.slice(0, 3).map((t) => (
-            <WaitingCard key={t.id} task={t} mutate={mutate} />
+            <WaitingCard key={t.id} task={t} mutate={mutate} onOpenPerson={onOpenPerson} />
           ))}
         </Section>
       )}
@@ -493,16 +513,21 @@ function TodayView({
 }
 
 /** The newest captured task: who said it, their words, and the decision. */
-function DecideCard({ task, mutate }: { task: Task; mutate: Mutate }) {
+function DecideCard({ task, mutate, onOpenPerson }: { task: Task; mutate: Mutate; onOpenPerson: (name: string) => void }) {
   const name = who(task);
+  const person = personOf(task);
   const src = where(task);
   const theirs = isWaitingOn(task);
   const unclear = (task.notes ?? "").toLowerCase().includes("unclear who does this");
   return (
     <article className="decide">
       <div className="decide-from">
-        {name && <Badge name={name} size={28} />}
-        {name && <strong>{name}</strong>}
+        {name && (
+          <button className="person-link" disabled={!person} onClick={() => person && onOpenPerson(person)}>
+            <Badge name={name} size={28} />
+            <strong>{name}</strong>
+          </button>
+        )}
         <span>{[src, relative(task.created_at)].filter(Boolean).join(" · ")}</span>
       </div>
       <h3>{task.title}</h3>
@@ -531,11 +556,16 @@ function DecideCard({ task, mutate }: { task: Task; mutate: Mutate }) {
 }
 
 /** A promise owed to you, in amber. */
-function WaitingCard({ task, mutate }: { task: Task; mutate: Mutate }) {
+function WaitingCard({ task, mutate, onOpenPerson }: { task: Task; mutate: Mutate; onOpenPerson: (name: string) => void }) {
   const name = personOf(task) ?? who(task);
+  const person = personOf(task);
   return (
     <div className="waiting">
-      {name && <Badge name={name} size={36} />}
+      {name && (
+        <button className="person-link" disabled={!person} onClick={() => person && onOpenPerson(person)} aria-label={`Open ${name}`}>
+          <Badge name={name} size={36} />
+        </button>
+      )}
       <div className="body">
         <span className="title">{task.title}</span>
         <span className="sub">{meta(task) || "Promised to you"}</span>
@@ -549,10 +579,20 @@ function WaitingCard({ task, mutate }: { task: Task; mutate: Mutate }) {
 
 /* -- People --------------------------------------------------------------- */
 
-function PeopleView({ active, mutate }: { active: Task[]; mutate: Mutate }) {
+function PeopleView({
+  active,
+  mutate,
+  open,
+  onOpen,
+}: {
+  active: Task[];
+  mutate: Mutate;
+  open: string | null;
+  onOpen: (name: string | null) => void;
+}) {
   const list = useMemo(() => people(active), [active]);
-  const [open, setOpen] = useState<string | null>(null);
-  const picked = list.find((p) => p.name === open) ?? null;
+  const picked = list.find((p) => p.name.toLowerCase() === (open ?? "").toLowerCase()) ?? null;
+  const setOpen = onOpen;
 
   return (
     <>
@@ -634,7 +674,19 @@ function PersonPage({ person, mutate, onBack }: { person: Person; mutate: Mutate
 
 type View = "agenda" | "all" | "waiting" | "done";
 
-function TasksView({ tasks, active, matters, mutate }: { tasks: Task[]; active: Task[]; matters: Matter[]; mutate: Mutate }) {
+function TasksView({
+  tasks,
+  active,
+  matters,
+  mutate,
+  onOpenPerson,
+}: {
+  tasks: Task[];
+  active: Task[];
+  matters: Matter[];
+  mutate: Mutate;
+  onOpenPerson: (name: string) => void;
+}) {
   const [view, setView] = useState<View>("agenda");
   const [search, setSearch] = useState("");
   const [tag, setTag] = useState<string | null>(null);
@@ -875,7 +927,9 @@ function Group({
   );
 }
 
-function TaskRow({ task, mutate }: { task: Task; mutate: Mutate }) {
+function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mutate; onOpenPerson?: (name: string) => void }) {
+  const fromContext = useContext(PersonContext);
+  const openPerson = onOpenPerson ?? fromContext;
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const completed = task.status === "COMPLETED" || task.status === "ARCHIVED";
@@ -909,7 +963,25 @@ function TaskRow({ task, mutate }: { task: Task; mutate: Mutate }) {
           <span className={overdue ? "sub late" : "sub"}>
             {task.due_at && <span>{due(task.due_at)}</span>}
             {name && (
-              <span className="who">
+              <span
+                className={personOf(task) ? "who link" : "who"}
+                role={personOf(task) ? "link" : undefined}
+                tabIndex={personOf(task) ? 0 : undefined}
+                onClick={(e) => {
+                  const p = personOf(task);
+                  if (!p) return;
+                  e.stopPropagation();
+                  openPerson(p);
+                }}
+                onKeyDown={(e) => {
+                  const p = personOf(task);
+                  if (p && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openPerson(p);
+                  }
+                }}
+              >
                 <Badge name={name} size={18} />
                 {name}
               </span>

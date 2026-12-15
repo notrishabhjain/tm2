@@ -5,6 +5,8 @@ package com.taskmind.ui.today
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -115,6 +118,11 @@ fun TodayScreen(
     onOpenWaiting: () -> Unit,
     onPlanDay: () -> Unit,
     onNudge: (String) -> Unit,
+    /** v1.41: what TaskMind read that is not on the list, and why. */
+    onOpenNotYet: () -> Unit = {},
+    /** The Tasks tab, on a view ("AGENDA", "ALL", "WAITING"). */
+    onOpenList: (String) -> Unit = {},
+    onOpenPerson: (String) -> Unit = {},
     startWithEditor: Boolean = false,
     onEditorRequestHandled: () -> Unit = {},
     startWithDump: Boolean = false,
@@ -131,6 +139,9 @@ fun TodayScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    // The same swipe gestures as the task list (v1.41), from the same setting.
+    val uiPrefs = remember(context) { com.taskmind.prefs.UiPreferences(context) }
+    val ui by uiPrefs.state.collectAsStateWithLifecycle(initialValue = com.taskmind.prefs.UiPreferences.State())
 
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var showEditor by rememberSaveable { mutableStateOf(false) }
@@ -163,10 +174,24 @@ fun TodayScreen(
         review.clearMessage()
     }
 
+    val mine = state.todayTasks + state.carriedTasks
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
+        // Long-press a task to select (v1.41): complete, delete, select all.
+        topBar = {
+            if (state.selectionMode) {
+                com.taskmind.ui.tasks.SelectionBar(
+                    count = state.selection.size,
+                    onClear = viewModel::clearSelection,
+                    onComplete = viewModel::bulkComplete,
+                    onDelete = viewModel::bulkDelete,
+                    onSelectAll = { viewModel.selectAll(mine.map { it.id }) }
+                        .takeIf { mine.any { it.id !in state.selection } },
+                )
+            }
+        },
         floatingActionButton = {
-            NewMenu(
+            if (!state.selectionMode) NewMenu(
                 open = menuOpen,
                 onToggle = { menuOpen = !menuOpen },
                 onType = {
@@ -193,9 +218,9 @@ fun TodayScreen(
             item(key = "pulse") {
                 val problem = pulse
                 if (problem == null) {
-                    Listening()
+                    Listening(onClick = onOpenNotYet)
                 } else {
-                    PulseCard(problem) {
+                    PulseCard(problem, onOpen = onOpenNotYet) {
                         when (problem.action) {
                             CapturePulse.Action.FIX_NOTIFICATION_ACCESS -> runCatching {
                                 context.startActivity(
@@ -236,6 +261,7 @@ fun TodayScreen(
                         note = if (inbox.size == 1) "1 new" else "${inbox.size} new",
                         action = if (inbox.size > 1) "See all" else null,
                         onAction = onOpenInbox,
+                        onTitle = onOpenInbox,
                     )
                 }
                 item(key = "decide-card") {
@@ -245,8 +271,9 @@ fun TodayScreen(
                         behind = (inbox.size - 1).coerceAtMost(2),
                         onOpen = { onOpenTask(task.id) },
                         onAdd = { review.triage(task, TaskRepository.Triage.LATER) },
-                        onOwner = { mine -> review.setOwner(task, mine) },
+                        onOwner = { isMine -> review.setOwner(task, isMine) },
                         onDrop = { review.triage(task, TaskRepository.Triage.DROP) },
+                        onOpenPerson = onOpenPerson,
                     )
                 }
             } else if (state.pendingReviewCount > 0) {
@@ -260,13 +287,13 @@ fun TodayScreen(
             }
 
             // ---- 2. Your day
-            val mine = state.todayTasks + state.carriedTasks
             item(key = "day-head") {
                 SectionHeader(
                     title = "Your day",
                     note = if (mine.isEmpty()) null else "${mine.size} left",
                     action = "Plan",
                     onAction = onPlanDay,
+                    onTitle = { onOpenList("AGENDA") },
                 )
             }
             if (mine.isEmpty()) {
@@ -279,17 +306,36 @@ fun TodayScreen(
                     )
                 }
             } else {
-                item(key = "day-list") {
-                    Grouped {
-                        mine.forEachIndexed { i, task ->
-                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer)
-                            DayRow(
-                                task = task,
-                                onOpen = { onOpenTask(task.id) },
-                                onDone = { viewModel.complete(task) },
-                            )
-                        }
+                // One row per item (v1.41), so each can be swiped and
+                // long-pressed like on the task list.
+                itemsIndexed(mine, key = { _, t -> "d-" + t.id }) { i, task ->
+                    com.taskmind.ui.tasks.SwipeableTaskRow(
+                        rightAction = ui.swipeRight,
+                        leftAction = ui.swipeLeft,
+                        enabled = !state.selectionMode,
+                        onAction = { action -> viewModel.runSwipe(task, action) },
+                    ) {
+                        DayRow(
+                            task = task,
+                            first = i == 0,
+                            last = i == mine.lastIndex,
+                            selected = task.id in state.selection,
+                            selectionMode = state.selectionMode,
+                            onOpen = { if (state.selectionMode) viewModel.toggleSelection(task.id) else onOpenTask(task.id) },
+                            onLongClick = { viewModel.toggleSelection(task.id) },
+                            onDone = { viewModel.complete(task) },
+                            onOpenPerson = onOpenPerson,
+                        )
                     }
+                }
+            }
+            // Everything else on the list is one tap away, not out of sight.
+            if (state.laterCount > 0) {
+                item(key = "later") {
+                    LinkLine(
+                        text = if (state.laterCount == 1) "1 more task for later" else "${state.laterCount} more tasks for later",
+                        onClick = { onOpenList("AGENDA") },
+                    )
                 }
             }
             if (state.suggestedTasks.isNotEmpty()) {
@@ -299,6 +345,7 @@ fun TodayScreen(
                         note = "${state.suggestedTasks.size}",
                         action = "Add all",
                         onAction = { viewModel.planToday(state.suggestedTasks.map { it.id }) },
+                        onTitle = { onOpenList("AGENDA") },
                     )
                 }
                 item(key = "suggest-list") {
@@ -324,11 +371,21 @@ fun TodayScreen(
                         note = "${waiting.size}",
                         action = if (waiting.size > 3) "See all" else null,
                         onAction = onOpenWaiting,
+                        onTitle = onOpenWaiting,
                     )
                 }
                 items(waiting.take(3), key = { "w-" + it.id }) { task ->
-                    WaitingCard(task = task, onOpen = { onOpenTask(task.id) }, onNudge = { onNudge(task.id) })
+                    WaitingCard(task = task, onOpen = { onOpenTask(task.id) }, onNudge = { onNudge(task.id) }, onOpenPerson = onOpenPerson)
                 }
+            }
+
+            // ---- 4. Nothing missed (v1.41)
+            item(key = "not-yet") {
+                LinkCard(
+                    title = "Not yet tasks",
+                    body = "Messages TaskMind read that are not on your list - skipped, set aside or still waiting - with one tap to recover each.",
+                    onClick = onOpenNotYet,
+                )
             }
         }
     }
@@ -395,12 +452,15 @@ private fun Header(initials: String, onOpenSettings: () -> Unit) {
 
 /** Capture is working: said quietly, in one green line. */
 @Composable
-private fun Listening() {
+private fun Listening(onClick: () -> Unit) {
+    // v1.41: tappable - it opens what was read and is not on the list.
     Row(
         Modifier
             .padding(start = Space.edge, top = Space.snug)
             .clip(RoundedCornerShape(Radius.pill))
             .background(MaterialTheme.colorScheme.secondaryContainer)
+            .clickable(onClickLabel = "See what is not yet a task", onClick = onClick)
+            .heightIn(min = 36.dp)
             .padding(horizontal = Space.step, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -416,13 +476,23 @@ private fun Listening() {
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
         )
+        Icon(
+            androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 
-/** Capture has stopped: what, and the one button that fixes it. */
+/**
+ * Capture has stopped: what, and the one button that fixes it. The whole
+ * card opens "Not yet tasks" (v1.41), which lists the messages affected.
+ */
 @Composable
-private fun PulseCard(problem: CapturePulse.Problem, onAction: () -> Unit) {
+private fun PulseCard(problem: CapturePulse.Problem, onOpen: () -> Unit, onAction: () -> Unit) {
     Surface(
+        onClick = onOpen,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         shape = RoundedCornerShape(Radius.card),
@@ -431,15 +501,65 @@ private fun PulseCard(problem: CapturePulse.Problem, onAction: () -> Unit) {
             .padding(horizontal = Space.edge, vertical = Space.snug),
     ) {
         Column(Modifier.padding(Space.edge), verticalArrangement = Arrangement.spacedBy(Space.tight)) {
-            Text(problem.title, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(problem.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Icon(
+                    androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "See the messages",
+                )
+            }
             Text(problem.body, style = MaterialTheme.typography.bodyMedium)
-            Button(
-                onClick = onAction,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
-            ) { Text(problem.actionLabel) }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.snug), verticalAlignment = Alignment.CenterVertically) {
+                Button(
+                    onClick = onAction,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) { Text(problem.actionLabel) }
+                TextButton(
+                    onClick = onOpen,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
+                ) { Text("See the messages") }
+            }
+        }
+    }
+}
+
+/** One quiet line that opens a list. */
+@Composable
+private fun LinkLine(text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.padding(horizontal = Space.snug, vertical = Space.tight)) {
+        Text(text)
+        Icon(
+            androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+/** A card that opens a screen: a title, a line, a chevron. */
+@Composable
+private fun LinkCard(title: String, body: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(Radius.card),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.edge, vertical = Space.section),
+    ) {
+        Row(Modifier.padding(horizontal = Space.edge, vertical = Space.step), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.hair)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(
+                androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline,
+            )
         }
     }
 }
@@ -475,9 +595,12 @@ private fun DecideCard(
     onAdd: () -> Unit,
     onOwner: (mine: Boolean) -> Unit,
     onDrop: () -> Unit,
+    onOpenPerson: (String) -> Unit = {},
 ) {
     val theirs = WaitingOn.matches(task.title, task.tags)
     val who = AlertCopy.from(task.sourceType, task.sourceLabel)
+    // Only a one-to-one source has a person page to open.
+    val person = who?.takeIf { !it.contains(" in ") }
     Box(
         Modifier
             .fillMaxWidth()
@@ -517,7 +640,12 @@ private fun DecideCard(
                 .padding(bottom = if (behind > 0) 14.dp else 0.dp),
         ) {
             Column(Modifier.padding(Space.edge), verticalArrangement = Arrangement.spacedBy(Space.snug + 2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Radius.chip))
+                        .clickable(enabled = person != null, onClickLabel = "Open $who") { person?.let(onOpenPerson) },
+                ) {
                     if (who != null) {
                         PersonBadge(who, size = 28.dp)
                         Spacer(Modifier.width(Space.snug))
@@ -550,13 +678,24 @@ private fun DecideCard(
                             "Due " + DateFormats.due(it).replaceFirstChar { c -> c.lowercase() },
                             container = if (late) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
                             content = if (late) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.clickable(onClickLabel = "Change the date", onClick = onOpen),
                         )
                     }
                     if (theirs) {
-                        Pill("They do it", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                        Pill(
+                            "They do it",
+                            MaterialTheme.colorScheme.tertiaryContainer,
+                            MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.clickable(onClickLabel = "It is mine") { onOwner(true) },
+                        )
                     }
                     if (Ownership.isUnclear(task.notes)) {
-                        Pill("Not sure who does it", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                        Pill(
+                            "Not sure who does it",
+                            MaterialTheme.colorScheme.tertiaryContainer,
+                            MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.clickable(onClickLabel = "Open it", onClick = onOpen),
+                        )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.snug), verticalAlignment = Alignment.CenterVertically) {
@@ -587,41 +726,86 @@ private fun Grouped(content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * One of today's tasks (v1.41): its own white row, joined to its neighbours,
+ * so it can be swiped, long-pressed to select, and ticked off.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun DayRow(task: TaskEntity, onOpen: () -> Unit, onDone: () -> Unit) {
+private fun DayRow(
+    task: TaskEntity,
+    first: Boolean,
+    last: Boolean,
+    selected: Boolean,
+    selectionMode: Boolean,
+    onOpen: () -> Unit,
+    onLongClick: () -> Unit,
+    onDone: () -> Unit,
+    onOpenPerson: (String) -> Unit,
+) {
     val late = task.dueAt?.let { DateFormats.isOverdue(it) } == true
-    Row(
-        Modifier
+    val outer = Radius.card
+    val inner = 6.dp
+    val shape = RoundedCornerShape(
+        topStart = if (first) outer else inner,
+        topEnd = if (first) outer else inner,
+        bottomStart = if (last) outer else inner,
+        bottomEnd = if (last) outer else inner,
+    )
+    val person = AlertCopy.from(task.sourceType, task.sourceLabel)?.takeIf { !it.contains(" in ") }
+    Surface(
+        shape = shape,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpen)
-            .heightIn(min = 60.dp)
-            .padding(start = Space.tight, end = Space.edge),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = Space.edge)
+            .padding(bottom = 2.dp)
+            .clip(shape)
+            .combinedClickable(onClick = onOpen, onLongClick = onLongClick, onLongClickLabel = "Select"),
     ) {
-        Box(
+        Row(
             Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .clickable(onClickLabel = "Mark done", role = Role.Checkbox, onClick = onDone),
-            contentAlignment = Alignment.Center,
+                .heightIn(min = 64.dp)
+                .padding(start = Space.tight, end = Space.edge),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 Modifier
-                    .size(22.dp)
-                    .border(2.dp, if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline, CircleShape),
-            )
-        }
-        Column(Modifier.weight(1f).padding(vertical = Space.snug)) {
-            Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val meta = taskMeta(task)
-            if (meta.isNotBlank()) {
-                Text(
-                    meta,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = !selectionMode, onClickLabel = "Mark done", role = Role.Checkbox, onClick = onDone),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(24.dp)
+                        .border(2.dp, if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline, CircleShape),
                 )
+            }
+            Column(Modifier.weight(1f).padding(vertical = Space.snug)) {
+                Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val meta = taskMeta(task)
+                if (meta.isNotBlank()) {
+                    Text(
+                        meta,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (person != null && !selectionMode) {
+                // Their badge opens their page: what else is open with them.
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .clickable(onClickLabel = "Open $person") { onOpenPerson(person) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PersonBadge(person, size = 28.dp)
+                }
             }
         }
     }
@@ -650,8 +834,9 @@ private fun SuggestRow(task: TaskEntity, reason: String?, onOpen: () -> Unit, on
 
 /** A promise owed to the user, in amber, with the nudge one tap away. */
 @Composable
-private fun WaitingCard(task: TaskEntity, onOpen: () -> Unit, onNudge: () -> Unit) {
+private fun WaitingCard(task: TaskEntity, onOpen: () -> Unit, onNudge: () -> Unit, onOpenPerson: (String) -> Unit = {}) {
     val who = AlertCopy.from(task.sourceType, task.sourceLabel)
+    val person = who?.takeIf { !it.contains(" in ") }
     Surface(
         onClick = onOpen,
         shape = RoundedCornerShape(Radius.card),
@@ -666,8 +851,16 @@ private fun WaitingCard(task: TaskEntity, onOpen: () -> Unit, onNudge: () -> Uni
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (who != null) {
-                PersonBadge(who, size = 36.dp)
-                Spacer(Modifier.width(Space.step))
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable(enabled = person != null, onClickLabel = "Open $who") { person?.let(onOpenPerson) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PersonBadge(who, size = 36.dp)
+                }
+                Spacer(Modifier.width(Space.snug))
             }
             Column(Modifier.weight(1f)) {
                 Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)

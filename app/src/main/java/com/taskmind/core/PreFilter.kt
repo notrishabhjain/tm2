@@ -37,6 +37,13 @@ object PreFilter {
         val groupPolicy: GroupPolicy = GroupPolicy.EVERYTHING,
         /** From [Mention]: is there positive reason to think this concerns the user. */
         val mention: Mention.Result = Mention.Result(false, false, false),
+        /**
+         * The phone's own rules read an ask or a promise in it (QuickRead,
+         * group mention rule set aside) (v1.41). In a group, an ask that names
+         * nobody - "please share the deck by 5" - may well be for the user,
+         * and is passed on for the model to judge rather than skipped.
+         */
+        val looksLikeAsk: Boolean = false,
     )
 
     /**
@@ -239,7 +246,7 @@ object PreFilter {
             GroupPolicy.EVERYTHING -> Verdict.Pass
             GroupPolicy.NEVER -> Verdict.Reject("group chat ignored by policy")
             GroupPolicy.ADDRESSED_TO_ME ->
-                if (input.mention.forMe) {
+                if (input.mention.forMe || (input.looksLikeAsk && !input.mention.namesSomeoneElse)) {
                     Verdict.Pass
                 } else {
                     Verdict.Reject(

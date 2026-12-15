@@ -106,6 +106,8 @@ fun TaskDetailScreen(
     onOpenTask: (String) -> Unit = {},
     /** Someone owes the user this: draft them a nudge, on the twin's screen. */
     onNudge: (String) -> Unit = {},
+    /** v1.41: the person it came from - their page, with everything open between you. */
+    onOpenPerson: (String) -> Unit = {},
 ) {
     LaunchedEffect(taskId) { viewModel.load(taskId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -206,13 +208,25 @@ fun TaskDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(Space.tight),
                 verticalArrangement = Arrangement.spacedBy(Space.tight),
             ) {
+                // v1.41: each chip does what it names - the date opens the
+                // date, the source opens the person.
                 MetaChip(
                     text = if (task.dueAt == null) "No date" else DateFormats.due(task.dueAt),
                     color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable(onClickLabel = "Change date and reminder") { editingWhen = true },
                 )
                 MetaChip(PriorityStyle.label(task.priority), color = priorityColor)
                 if (done) MetaChip("Completed", color = MaterialTheme.colorScheme.primary)
-                task.sourceLabel?.takeIf { it.isNotBlank() }?.let { MetaChip(it) }
+                val chipPerson = com.taskmind.tagging.AutoTagger.parseLabel(task.sourceType, task.sourceLabel)
+                    .let { p -> p.person?.takeIf { p.group == null } }
+                task.sourceLabel?.takeIf { it.isNotBlank() }?.let {
+                    MetaChip(
+                        it,
+                        modifier = Modifier.clickable(enabled = chipPerson != null, onClickLabel = "Open $chipPerson") {
+                            chipPerson?.let(onOpenPerson)
+                        },
+                    )
+                }
                 task.tags.filter { it != FollowUp.MAYBE_DONE_TAG }.forEach { MetaChip("#$it") }
             }
 
@@ -551,10 +565,15 @@ fun TaskDetailScreen(
             if (task.evidence != null) {
                 Rule()
                 Label("Where this came from")
+                val quotePerson = com.taskmind.tagging.AutoTagger.parseLabel(task.sourceType, task.sourceLabel)
+                    .let { p -> p.person?.takeIf { p.group == null } }
                 Surface(
                     shape = RoundedCornerShape(Radius.card),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(Radius.card))
+                        .clickable(enabled = quotePerson != null, onClickLabel = "Open $quotePerson") { quotePerson?.let(onOpenPerson) },
                 ) {
                     Column(Modifier.padding(Space.edge)) {
                         // v1.40: who said it and where, with their badge, then their words.

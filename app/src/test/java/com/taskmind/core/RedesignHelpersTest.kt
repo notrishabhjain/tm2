@@ -39,3 +39,30 @@ class RelativeTimeTest {
         assertEquals("now", RelativeTime.ago(now + 5 * min, now))
     }
 }
+
+class CaptureNotesTest {
+
+    @Test
+    fun `each note says why, and is read back by kind`() {
+        val skipped = CaptureNotes.skipped("group message not addressed to you")
+        assertEquals(CaptureNotes.Kind.SKIPPED, CaptureNotes.kindOf(skipped))
+        assertEquals("A group message that did not name you", CaptureNotes.reason(skipped))
+
+        val none = CaptureNotes.noTask("just a greeting")
+        assertEquals(CaptureNotes.Kind.NO_TASK, CaptureNotes.kindOf(none))
+        assertEquals("Just a greeting", CaptureNotes.reason(none))
+        assertEquals("The AI found no task", CaptureNotes.reason(CaptureNotes.noTask(null)))
+
+        assertEquals(CaptureNotes.Kind.OTHER, CaptureNotes.kindOf("HTTP 503"))
+        assertEquals(CaptureNotes.Kind.OTHER, CaptureNotes.kindOf(null))
+    }
+
+    @Test
+    fun `only skips that can hide a real task are kept`() {
+        assertTrue(CaptureNotes.keepsSkip("group message not addressed to you"))
+        assertTrue(CaptureNotes.keepsSkip("text shorter than 6 chars"))
+        assertEquals(false, CaptureNotes.keepsSkip("otp/verification pattern"))
+        assertEquals(false, CaptureNotes.keepsSkip("transactional pattern"))
+        assertEquals(false, CaptureNotes.keepsSkip("group chat ignored by policy"))
+    }
+}

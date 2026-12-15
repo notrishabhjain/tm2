@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.contacts.ContactLookup
 import com.taskmind.data.db.entity.TaskEntity
@@ -66,7 +67,11 @@ fun PersonScreen(
     onOpenTask: (String) -> Unit,
     onSearchChat: (String) -> Unit,
     onAskTwin: (String) -> Unit,
+    /** v1.41: a call on the page opens the Calls screen. */
+    onOpenCalls: () -> Unit = {},
 ) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val ui by viewModel.person.collectAsStateWithLifecycle()
     val priorities by viewModel.priorityChats.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -79,6 +84,7 @@ fun PersonScreen(
     Scaffold { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
+            state = listState,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = Space.breath),
         ) {
             item(key = "head") {
@@ -157,12 +163,14 @@ fun PersonScreen(
                         .padding(top = Space.edge),
                     horizontalArrangement = Arrangement.spacedBy(Space.step),
                 ) {
+                    // Each tile jumps to its list (v1.41).
                     Tile(
                         count = ui.youOwe.size,
                         label = "You owe them",
                         container = MaterialTheme.colorScheme.primaryContainer,
                         content = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.weight(1f),
+                        onClick = { if (ui.youOwe.isNotEmpty()) scope.launch { listState.animateScrollToItem(2) } },
                     )
                     Tile(
                         count = ui.theyOwe.size,
@@ -170,6 +178,9 @@ fun PersonScreen(
                         container = MaterialTheme.colorScheme.tertiaryContainer,
                         content = MaterialTheme.colorScheme.onTertiaryContainer,
                         modifier = Modifier.weight(1f),
+                        onClick = {
+                            if (ui.theyOwe.isNotEmpty()) scope.launch { listState.animateScrollToItem(if (ui.youOwe.isNotEmpty()) 4 else 2) }
+                        },
                     )
                 }
             }
@@ -197,7 +208,10 @@ fun PersonScreen(
                         Column(Modifier.padding(Space.edge), verticalArrangement = Arrangement.spacedBy(Space.step)) {
                             ui.calls.forEachIndexed { i, call ->
                                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                Column(verticalArrangement = Arrangement.spacedBy(Space.hair)) {
+                                Column(
+                                    Modifier.fillMaxWidth().clickable(onClickLabel = "Open calls", onClick = onOpenCalls),
+                                    verticalArrangement = Arrangement.spacedBy(Space.hair),
+                                ) {
                                     Text(
                                         listOfNotNull(
                                             "Call",
@@ -265,8 +279,8 @@ fun PersonScreen(
 }
 
 @Composable
-private fun Tile(count: Int, label: String, container: Color, content: Color, modifier: Modifier = Modifier) {
-    Surface(color = container, contentColor = content, shape = RoundedCornerShape(Radius.card), modifier = modifier) {
+private fun Tile(count: Int, label: String, container: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+    Surface(onClick = onClick, color = container, contentColor = content, shape = RoundedCornerShape(Radius.card), modifier = modifier) {
         Column(Modifier.padding(Space.edge)) {
             Text("$count", style = MaterialTheme.typography.displaySmall)
             Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)

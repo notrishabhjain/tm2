@@ -195,25 +195,8 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private suspend fun readPulse(): com.taskmind.core.CapturePulse.Problem? = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        val s = container.settingsRepository.current()
-        val raw = container.database.rawCaptureDao()
-        val now = System.currentTimeMillis()
-        com.taskmind.core.CapturePulse.assess(
-            com.taskmind.core.CapturePulse.Input(
-                now = now,
-                notificationAccess = com.taskmind.capture.NotificationCaptureService.isEnabled(container.context),
-                cloudConsent = s.cloudConsent,
-                captureNotifications = s.captureNotifications,
-                hasKey = container.secretStore.hasLlmKey(),
-                whatsAppLastSeen = container.database.seenPackageDao().lastSeen(listOf("com.whatsapp", "com.whatsapp.w4b")),
-                pending = raw.countByState(com.taskmind.core.CaptureState.PENDING_EXTRACTION),
-                oldestPendingAt = raw.oldestCapturedAt(com.taskmind.core.CaptureState.PENDING_EXTRACTION),
-                blocked = raw.countByState(com.taskmind.core.CaptureState.BLOCKED_CONFIG),
-                cooldownUntil = container.runtimeStateStore.current().llmCooldown.until,
-            ),
-        )
-    }
+    private suspend fun readPulse(): com.taskmind.core.CapturePulse.Problem? =
+        com.taskmind.capture.PulseReader.read(container)
 
     /** The banner's button for "read them now" and "stuck" problems. */
     fun retryCaptureNow() {
@@ -483,6 +466,9 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun clearSelection() = filters.update { it.copy(selection = emptySet()) }
+
+    /** Selects every one of [ids] (v1.41: the selection bar's Select all). */
+    fun selectAll(ids: Collection<String>) = filters.update { it.copy(selection = it.selection + ids) }
 
     fun consumeUndo() {
         _undo.value = null

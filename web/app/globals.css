@@ -476,3 +476,15 @@ button.primary:not(:disabled):hover { box-shadow: var(--shadow-lift); }
 
 /* A list straight under a page title gets the same air as a section. */
 .page-title + .list, .page-title + .empty { margin-top: 16px; }
+
+/* v1.41: names and faces open the person's page. */
+.person-link {
+  display: inline-flex; align-items: center; gap: 8px; padding: 2px 6px 2px 2px; margin: -2px 0 -2px -2px;
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: var(--r-pill);
+}
+.person-link:hover:not(:disabled) { background: var(--surface-2); }
+.person-link:disabled { cursor: default; }
+.who.link { cursor: pointer; border-radius: var(--r-pill); padding: 0 6px 0 0; }
+.who.link:hover { background: var(--surface-2); text-decoration: underline; }
+button.pulse { border: 0; cursor: pointer; font: inherit; }
+button.pulse:hover { filter: brightness(0.97); }
