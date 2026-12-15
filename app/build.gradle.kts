@@ -128,6 +128,12 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
             all { test ->
+                // Robolectric downloads Android itself at test time; from the
+                // same mirror as the build (see settings.gradle.kts).
+                test.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2",
+                )
                 test.testLogging {
                     events("failed")
                     // Temporary (v1.42 probe): shows the legacy swipe probe's findings in the CI log.
