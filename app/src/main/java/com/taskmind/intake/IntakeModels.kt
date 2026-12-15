@@ -199,6 +199,14 @@ data class TaskAlert(
     val priority: Boolean = false,
     /** Somebody else owes this; the user only chases it (v1.38). */
     val waiting: Boolean = false,
+    /** Waiting in the Inbox for the user's yes (v1.39): the alert offers "Add to list". */
+    val inbox: Boolean = false,
+    /** The model could not tell who does it (v1.39): the alert asks "Yours or theirs?". */
+    val unclearOwner: Boolean = false,
+    /** Where it was heard: "WhatsApp", "Call", "Email" (v1.39). */
+    val source: String? = null,
+    /** When it was said, for the notification's time (v1.39). */
+    val at: Long? = null,
 )
 
 interface TaskCreatedNotifier {

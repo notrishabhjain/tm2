@@ -47,6 +47,34 @@ object PersonMatch {
 /** Who a task belongs to, said in its title (v1.38). */
 object Ownership {
 
+    /** What the call prompt writes in notes when it cannot tell who does it. */
+    const val UNCLEAR = "unclear who does this"
+
+    fun isUnclear(notes: String?): Boolean = notes?.contains(UNCLEAR, ignoreCase = true) == true
+
+    /** Notes with the "unclear" marker taken out, once the user has said whose it is (v1.39). */
+    fun settledNotes(notes: String?): String? =
+        notes?.replace(Regex("(?i)[\\s.;,-]*" + Regex.escape(UNCLEAR) + "[.;,]?"), "")?.trim()?.ifBlank { null }
+
+    /**
+     * The user said a task is theirs after all (v1.39): "Priya to send the
+     * quote" goes back to "Send the quote", and "Waiting: send the dump" to
+     * "Send the dump". Anything else is left alone.
+     */
+    fun mineTitle(title: String, person: String?): String {
+        val t = title.trim()
+        if (t.startsWith("Waiting:", ignoreCase = true)) {
+            return t.substringAfter(':').trim().replaceFirstChar { it.uppercase() }.ifBlank { t }
+        }
+        val name = person?.takeIf { it.isNotBlank() && PersonMatch.digits(it) == null }?.let(PersonMatch::firstName) ?: return t
+        val prefix = "$name to "
+        return if (t.startsWith(prefix, ignoreCase = true)) {
+            t.substring(prefix.length).trim().replaceFirstChar { it.uppercase() }.ifBlank { t }
+        } else {
+            t
+        }
+    }
+
     /**
      * A task the OTHER person will do reads as theirs: "Priya to send revised
      * quote", not "Send revised quote", which reads as the user's own job.

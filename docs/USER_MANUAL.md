@@ -195,7 +195,12 @@ Everything you dropped or dismissed, and what TaskMind dismissed for you, is lis
 
 ### When a task is not yours
 
-Open the task and tap **Not mine**, or use **Not mine** on the new-task notification. The task is deleted and TaskMind learns that this kind of message is not for you. If it came from a group, TaskMind offers **Stop watching this group** for the next two minutes.
+There are two different "not mine"s, and from 1.38 they have their own buttons:
+
+- **It is the other person's job.** Tap **Theirs** on the notification, on the Inbox card, or **It's theirs** on the task screen. The task becomes a Waiting on task titled for them (*Priya to send the revised quote*), so you can still chase it. **Mine** (or **It's mine**) turns it back.
+- **It is not a task at all.** Tap **Not a task** on the notification or the task screen, or **Drop** in the Inbox. The task is deleted and TaskMind learns that this kind of message is not for you. If it came from a group, TaskMind offers **Stop watching this group** for the next two minutes.
+
+When the AI could not tell who does a task from a call, the notification asks **Yours or theirs?** and the Inbox card says so.
 
 ### Tips
 
@@ -384,7 +389,7 @@ Tap **Undo** on any of them. Undo puts back exactly what that change changed. If
 
 **In your style.** When your WhatsApp history is imported, a nudge or reply is written the way you write to that person: TaskMind adds up to ten of your own recent messages to them (yours only, with numbers, emails and links masked) as examples of tone and language, so Hinglish stays Hinglish and short stays short. The sheet says how many it used.
 
-You press send, never TaskMind. A note (*Nudged Rahul 3 Nov, WhatsApp*) is added to the task, and that person is not suggested again for three days. You can also start a nudge from **Draft a nudge** on the task screen, and at 11:30 a notification lists who to chase. That notification shares Android's notification category with the daily brief, so there is no separate switch for it yet.
+You press send, never TaskMind. A note (*Nudged Rahul 3 Nov, WhatsApp*) is added to the task, and that person is not suggested again for three days. You can also start a nudge from **Draft a nudge** on the task screen, and at 11:30 a notification lists who to chase. It has its own **Follow-ups** category in Android's notification settings.
 
 ### Search my messages
 
@@ -649,8 +654,10 @@ Set your own reminder on the task screen under **When**, with **Remind me**. A s
 
 | Notification | Buttons |
 | --- | --- |
-| New task (each its own, straight away; the sound at most once a minute) | Done, Not mine |
-| Reminder | Done, In 1 hour, Tomorrow |
+| New task (each its own, straight away; the sound at most once a minute) | Add to list, Theirs, Not a task. Done instead of Add when it is already on your list (priority chats) |
+| To chase - someone promised you something | Keep, Mine, Not a task |
+| Yours or theirs? - the AI could not tell who does it | Mine, Theirs, Not a task |
+| Reminder: says when it is due and who it is with, and replaces that task's earlier notification | Done, In 1 hour, Tomorrow. For a promise someone made you: Done, Nudge *name*, Tomorrow |
 | Morning brief, 9:00 | Plan my day |
 | Evening wrap-up and digest, 18:30 | Move all to tomorrow, Look at N maybes |
 | Weekly review, Sunday 18:00 | Opens the list |
@@ -660,7 +667,9 @@ Set your own reminder on the task screen under **When**, with **Remind me**. A s
 | A group message became a task by mistake | Stop watching this group (offered for two minutes after Not mine) |
 | A required update | Tap to open Health and install it |
 
-The brief, the wrap-up and the weekly review are switched on or off in **Settings, Reminders and look**. Android's own notification settings for TaskMind control sound and vibration per kind.
+Each new-task notification shows where it was heard (WhatsApp, Call, Email) and when. Two or more bundle under one line, *3 new tasks*, that lists them; each still has its own buttons when you expand the bundle. A task you settle in the app, from Done to Drop, takes its notification with it, so the shade only holds what is still waiting for you.
+
+The brief, the wrap-up and the weekly review are switched on or off in **Settings, Reminders and look**. Android's own notification settings for TaskMind control sound and vibration per kind. From 1.38 each kind has its own category there: **Tasks captured**, **Priority tasks**, **Reminders** (with meeting prep), **Follow-ups** (who to chase, and "anything you agreed?" after a call or meeting), **Caller briefing**, **Daily brief** and **App updates**.
 
 ### The home-screen widget
 

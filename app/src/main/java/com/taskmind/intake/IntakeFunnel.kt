@@ -190,11 +190,15 @@ class IntakeFunnel(
             task.id,
             task.title,
             TaskAlert(
-                from = candidate.sourceLabel?.substringBefore(" - ")?.takeIf { it.isNotBlank() && candidate.sourceType != SourceType.MANUAL },
+                from = AlertCopy.from(candidate.sourceType, candidate.sourceLabel),
                 dueAt = resolved.dueAt,
                 evidence = candidate.evidence,
                 priority = candidate.priorityChat,
                 waiting = com.taskmind.core.WaitingOn.matches(candidate.title, candidate.tags),
+                inbox = task.inbox,
+                unclearOwner = com.taskmind.core.Ownership.isUnclear(candidate.notes),
+                source = AlertCopy.source(candidate.sourceType, candidate.sourceApp),
+                at = candidate.occurredAt,
             ),
         )
 

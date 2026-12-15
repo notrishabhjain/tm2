@@ -125,6 +125,7 @@ class AppContainer(context: Context) {
             funnel = intakeFunnel,
             logger = logger,
             learning = learningStore,
+            onSettled = { id -> notifier.withdrawTask(id) },
         )
     }
 
