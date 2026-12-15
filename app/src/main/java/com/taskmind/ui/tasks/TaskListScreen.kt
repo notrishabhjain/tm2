@@ -621,7 +621,7 @@ fun TaskListScreen(
  */
 @OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun TaskRow(
+internal fun TaskRow(
     task: TaskEntity,
     /** First and last in their section: those corners are fully round (v1.40). */
     first: Boolean = true,

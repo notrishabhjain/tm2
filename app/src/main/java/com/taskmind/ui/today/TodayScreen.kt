@@ -732,7 +732,7 @@ private fun Grouped(content: @Composable () -> Unit) {
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun DayRow(
+internal fun DayRow(
     task: TaskEntity,
     first: Boolean,
     last: Boolean,

@@ -123,8 +123,18 @@ android {
 
     testOptions {
         unitTests {
-            isIncludeAndroidResources = false
+            // v1.42: true so Robolectric can start the test activity that
+            // the Compose gesture tests draw rows in.
+            isIncludeAndroidResources = true
             isReturnDefaultValues = true
+            all { test ->
+                test.testLogging {
+                    events("failed")
+                    // Temporary (v1.42 probe): shows the legacy swipe probe's findings in the CI log.
+                    showStandardStreams = true
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                }
+            }
         }
     }
 
@@ -184,4 +194,9 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // v1.42: swipe and tap tests on real rows (Robolectric + Compose UI test).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
