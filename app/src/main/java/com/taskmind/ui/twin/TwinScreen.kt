@@ -124,7 +124,8 @@ fun TwinScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Twin") },
+                // v1.39: the tab is called Ask, because that is what you do here.
+                title = { Text("Ask", style = androidx.compose.material3.MaterialTheme.typography.headlineMedium) },
                 actions = {
                     androidx.compose.material3.TextButton(onClick = onSearchChats) { Text("Search my chats") }
                 },

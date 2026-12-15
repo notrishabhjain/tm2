@@ -50,10 +50,15 @@ object Space {
  * object. Varying it by size restores the difference.
  */
 object Radius {
-    val chip: Dp = 8.dp
-    val row: Dp = 12.dp
-    val card: Dp = 16.dp
-    val sheet: Dp = 28.dp
+    // v1.39: rounder throughout (Material 3 Expressive). Soft, generous
+    // corners make cards read as objects you can pick up and act on.
+    val chip: Dp = 12.dp
+    val row: Dp = 16.dp
+    val card: Dp = 24.dp
+    val sheet: Dp = 32.dp
+
+    /** Fully round: pills, avatars, the big buttons. */
+    val pill: Dp = 100.dp
 }
 
 /**
