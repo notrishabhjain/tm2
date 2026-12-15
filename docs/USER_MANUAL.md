@@ -262,7 +262,7 @@ In Agenda, **Move to today** beside Overdue brings every late task to today in o
 ### Acting on tasks
 
 - **Tick** a task to complete it. A repeating task creates its next one when you do.
-- **Swipe** a row left or right to complete it, delete it or snooze it a day, on Today and in Tasks. Choose what each direction does in **Settings, Reminders and look, Swipe on a task**.
+- **Swipe** a row left or right to complete it, delete it or snooze it a day, on Today and in Tasks. The row follows your finger and the action's colour shows underneath. Once it has gone far enough, about a third of the way across, the colour deepens and the phone gives a short buzz: let go and it happens. Let go before that and nothing happens. A quick flick works too. Choose what each direction does in **Settings, Reminders and look, Swipe on a task**. With TalkBack, the same actions are in the row's actions menu.
 - **Long-press** to select several, on Today and in Tasks. Then complete or delete them together, put them on today's list, or tap **Select all** to take every task shown.
 - **Tap a name or badge** under a task to open that person's page. Tap a section heading (**Your day**, **Waiting on**, **To decide**) to open the full list behind it. On a task, the date chip opens the date, and the source opens the person.
 
