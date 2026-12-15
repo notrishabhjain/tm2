@@ -88,6 +88,7 @@ fun ReviewScreen(
     val newTasks by viewModel.newTasks.collectAsStateWithLifecycle()
     val stale by viewModel.stale.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val askBar by viewModel.askBar.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     // Null until the user picks: then New when there is anything new, else Maybes.
     var picked by remember { mutableStateOf<InboxTab?>(null) }
@@ -227,6 +228,7 @@ fun ReviewScreen(
                     ) {
                         ReviewCard(
                             item = item,
+                            askBar = askBar,
                             showingDismissed = showingDismissed,
                             onAccept = { viewModel.accept(item) },
                             onAcceptEdited = { edit -> viewModel.acceptEdited(item, edit) },
@@ -425,6 +427,8 @@ private fun StaleBanner(count: Int, days: Int, onClear: () -> Unit) {
 @Composable
 private fun ReviewCard(
     item: ReviewItemEntity,
+    /** The review threshold from Settings (v1.43): green at or above it. */
+    askBar: Double = 0.5,
     showingDismissed: Boolean,
     onAccept: () -> Unit,
     onAcceptEdited: (ReviewEdit) -> Unit,
@@ -449,7 +453,7 @@ private fun ReviewCard(
                     modifier = Modifier.weight(1f),
                 )
                 item.confidence?.let {
-                    StatusPill(text = "%.0f%% sure".format(it * 100), ok = it >= 0.6)
+                    StatusPill(text = "%.0f%% sure".format(it * 100), ok = it >= askBar)
                 }
             }
             Spacer(Modifier.height(6.dp))

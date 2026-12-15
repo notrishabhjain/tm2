@@ -164,6 +164,10 @@ class RetentionWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
             container.database.fingerprintDao().purgeOlderThan(System.currentTimeMillis() - SEVEN_DAYS)
 
+            // v1.43: maybes at or above the auto-create bar become tasks under
+            // "To decide" first, so a sure one is never expired as a maybe.
+            runCatching { container.taskRepository.promoteSureMaybes(settings.autoCreateThreshold) }
+
             // Candidates nobody answered. Dismissed rather than deleted, so the
             // Dismissed tab can hand one back - the inbox gets cleared without
             // a real commitment being able to disappear for good.

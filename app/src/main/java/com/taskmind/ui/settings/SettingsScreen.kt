@@ -822,24 +822,27 @@ private fun QualitySection(settings: Settings, viewModel: SettingsViewModel) {
         subtitle = "Higher thresholds mean fewer, surer tasks. A wrong task costs more than a missed one.",
     ) {
         SliderRow(
-            label = "Create automatically above",
+            label = "Create a task at or above",
             value = settings.autoCreateThreshold.toFloat(),
             onValueChange = { viewModel.setThresholds(it.toDouble(), settings.reviewThreshold) },
             valueRange = 0.3f..1f,
-            description = "Below this, a candidate waits in Inbox \u2192 Maybes instead of becoming a task.",
+            description = "At or above this, it becomes a task: under To decide for your yes, or straight onto " +
+                "your list from a priority chat. A maybe this sure becomes a task too.",
         )
         SliderRow(
-            label = "Discard below",
+            label = "Ask me (Maybes) at or above",
             value = settings.reviewThreshold.toFloat(),
             onValueChange = { viewModel.setThresholds(settings.autoCreateThreshold, it.toDouble()) },
             valueRange = 0f..0.9f,
-            description = "Anything less certain than this is logged and dropped.",
+            description = "Between the two, it waits in Inbox \u2192 Maybes. Below this, it is set aside under " +
+                "Inbox \u2192 Dropped, where you can put it back.",
         )
         Spacer(Modifier.height(8.dp))
         Text("Grounding tolerance", style = MaterialTheme.typography.labelLarge)
         Text(
-            "A task is only created if the quote the model gave can be found in the original text. " +
-                "These control how exact that match has to be.",
+            "TaskMind looks for the quote the model gave in the original text. If it is not found, even a " +
+                "sure task never goes straight onto your list: it waits under To decide with a note. These " +
+                "control how exact the match has to be.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -378,13 +378,34 @@ class TaskRepository(
      * [edited] carries their title, due date and reminder when they changed
      * them before accepting; null accepts the item exactly as proposed.
      */
-    suspend fun acceptReviewItem(id: String, edited: ReviewEdit? = null): IntakeResult? {
+    suspend fun acceptReviewItem(id: String, edited: ReviewEdit? = null): IntakeResult? =
+        settleReviewItem(id, edited, waitForYes = false)
+
+    /**
+     * Turns a maybe into a task (v1.43 rewrite of the accept path).
+     *
+     * [waitForYes] puts it under "To decide" instead of straight on the list:
+     * used when the app, not the person, promotes a maybe that is above the
+     * auto-create bar (see [promoteSureMaybes]).
+     *
+     * WHY THIS CHANGED. Up to 1.42 "Add" ran the maybe through the funnel's quote
+     * check and confidence gate again. A maybe that was one because its quote
+     * could not be found failed the check again and came back as a NEW maybe:
+     * the same items, over and over, and never a task. The item was marked
+     * accepted whatever happened. Now a REVIEW candidate is the person's own
+     * yes (the funnel skips both checks for it), the item is only marked
+     * accepted once a task exists, and a task the unique index already holds
+     * is brought back rather than silently refused.
+     */
+    private suspend fun settleReviewItem(id: String, edited: ReviewEdit?, waitForYes: Boolean): IntakeResult? {
         val item = reviewItemDao.byId(id) ?: return null
         val dueAt = if (edited != null) edited.dueAt else item.dueAt
         // The due date is applied after creation (below), so the funnel never
         // sees it and cannot give the task its automatic reminder. It is
         // worked out here instead.
         val reminderAt = if (edited != null) edited.reminderAt else SmartReminder.forDue(dueAt, System.currentTimeMillis())
+        // Dedup needs a source; an item kept without one gets its own.
+        val sourceRef = item.sourceRef?.takeIf { it.isNotBlank() } ?: "review:${item.id}"
         val result = funnel.submit(
             TaskCandidate(
                 title = edited?.title?.takeIf { it.isNotBlank() } ?: item.title,
@@ -393,10 +414,11 @@ class TaskRepository(
                 dueAtRaw = null,
                 notes = item.notes,
                 // The user has looked at the source text and said yes. That is
-                // a stronger signal than any model confidence.
-                confidence = 1.0,
+                // a stronger signal than any model confidence. A promotion
+                // keeps the model's own figure.
+                confidence = if (waitForYes) item.confidence else 1.0,
                 sourceType = SourceType.REVIEW,
-                sourceRef = item.sourceRef,
+                sourceRef = sourceRef,
                 sourceLabel = item.sourceLabel,
                 sourceApp = item.sourceApp,
                 rawCaptureId = item.rawCaptureId,
@@ -405,14 +427,51 @@ class TaskRepository(
                 occurredAt = item.occurredAt,
                 reminderAt = reminderAt,
                 area = item.area,
+                inbox = waitForYes,
+                silent = true,
             ),
         )
-        if (result is IntakeResult.Created) {
-            dueAt?.let { taskDao.setDueAt(result.taskId, it, System.currentTimeMillis()) }
+        val taskId = when (result) {
+            is IntakeResult.Created -> result.taskId
+            // Already there - accepted before, perhaps deleted since. The
+            // person said yes, so it is put back on the list.
+            // A promotion never brings back a task the person deleted.
+            is IntakeResult.Duplicate -> taskDao.byKey(SourceType.REVIEW, sourceRef, result.titleKey)?.let { existing ->
+                if (!waitForYes && (existing.status != TaskStatus.ACTIVE || existing.inbox)) {
+                    update(existing.copy(status = TaskStatus.ACTIVE, completedAt = null, inbox = false))
+                }
+                existing.id
+            }
+            else -> null
         }
+        if (taskId == null) {
+            // Nothing was made (an empty or overlong title): the maybe stays
+            // where it is, rather than vanishing as "accepted".
+            logger.write(Stage.FUNNEL, LogLevel.WARN, "maybe not added: ${result.summary}", item.title)
+            return result
+        }
+        dueAt?.let { taskDao.setDueAt(taskId, it, System.currentTimeMillis()) }
         reviewItemDao.setState(id, ReviewState.ACCEPTED)
-        learn(Feedback.Kind.KEPT, item.sourceType, item.sourceLabel)
+        reviewItemDao.settleCopies(id, sourceRef, item.title)
+        if (!waitForYes) learn(Feedback.Kind.KEPT, item.sourceType, item.sourceLabel)
         return result
+    }
+
+    /**
+     * Maybes at or above the auto-create bar become tasks under "To decide"
+     * (v1.43). Settings says a task this sure is created; until 1.43 a maybe
+     * could carry "100% sure" and still wait, because its quote could not be
+     * placed. Run when Today or the Inbox opens and by the daily maintenance.
+     * Returns how many were promoted.
+     */
+    suspend fun promoteSureMaybes(autoCreateThreshold: Double): Int {
+        var promoted = 0
+        for (item in reviewItemDao.pendingAtLeast(autoCreateThreshold)) {
+            val r = runCatching { settleReviewItem(item.id, null, waitForYes = true) }.getOrNull()
+            if (r is IntakeResult.Created || r is IntakeResult.Duplicate) promoted++
+        }
+        if (promoted > 0) logger.write(Stage.FUNNEL, LogLevel.INFO, "promoted $promoted sure maybes to To decide", null)
+        return promoted
     }
 
     suspend fun dismissReviewItem(id: String) {
