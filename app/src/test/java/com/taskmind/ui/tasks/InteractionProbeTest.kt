@@ -27,6 +27,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -95,6 +97,38 @@ class InteractionProbeTest {
                 SwipeableTaskRow(SwipeAction.COMPLETE, SwipeAction.SNOOZE, true, { log += "swipe:$it" }, Modifier.testTag("row")) { Real() }
             }
         }
+    }
+
+    /** Exactly the failing test's layout: three rows, spaced, keyed. */
+    @Test fun threeRowsLikeTheTest() {
+        val tasks = listOf("a", "b", "c").map { TaskEntity(id = it, title = "Task $it", titleKey = "task $it", createdAt = now, updatedAt = now) }
+        rule.setContent {
+            MaterialTheme {
+                LazyColumn(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                    androidx.compose.foundation.lazy.itemsIndexed(tasks, key = { _, t -> t.id }) { index, t ->
+                        SwipeableTaskRow(SwipeAction.COMPLETE, SwipeAction.SNOOZE, true, { log += "swipe-${t.id}" }, Modifier.testTag("row-${t.id}")) {
+                            TaskRow(
+                                task = t, first = index == 0, last = index == tasks.lastIndex,
+                                selected = false, selectionMode = false, overdue = false,
+                                onClick = { log += "open-${t.id}" }, onLongClick = { log += "long-${t.id}" },
+                                onToggleComplete = { log += "tick-${t.id}" },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val r = mutableListOf<String>()
+        for (id in listOf("a", "b", "c")) {
+            val tick = rule.onNode(checkbox and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("row-$id")))
+            val bounds = runCatching { tick.fetchSemanticsNode().boundsInRoot.toString() }.getOrElse { "ERR " + it.message?.take(60) }
+            val rowBounds = runCatching { rule.onNodeWithTag("row-$id").fetchSemanticsNode().boundsInRoot.toString() }.getOrElse { "ERR" }
+            log.clear(); runCatching { tick.performClick() }.onFailure { log += "ERR:" + it.message?.take(60) }; rule.waitForIdle(); r += "tick-$id(at $bounds, row $rowBounds)=$log"
+            log.clear(); runCatching { rule.onNodeWithText("Task $id").performTouchInput { longClick() } }.onFailure { log += "ERR:" + it.message?.take(60) }; rule.waitForIdle(); r += "long-$id=$log"
+            log.clear(); runCatching { rule.onNodeWithText("Task $id").performClick() }.onFailure { log += "ERR:" + it.message?.take(60) }; rule.waitForIdle(); r += "tap-$id=$log"
+        }
+        println("INTERACTION-PROBE threeRows -> $r")
+        println("INTERACTION-PROBE tree -> " + rule.onRoot(useUnmergedTree = false).printToString(maxDepth = 6).replace("\n", " | ").take(3000))
     }
 
     @OptIn(ExperimentalFoundationApi::class)
