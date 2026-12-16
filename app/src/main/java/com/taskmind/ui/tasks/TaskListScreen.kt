@@ -745,14 +745,7 @@ internal fun TaskRow(
                         .firstOrNull { it.kind == AutoTagger.Kind.PERSON || it.kind == AutoTagger.Kind.GROUP }
                 }
                 val maybeDone = FollowUp.MAYBE_DONE_TAG in task.tags && !done
-                // Commitment, deliverable or follow-up, worked out from the words
-                // (the same rules as the PM workspace). A plain task shows nothing.
-                val typeLabel = remember(task.id, task.title, task.notes, task.tags) {
-                    TaskFilters.autoTags(task)
-                        .firstOrNull { it.kind == AutoTagger.Kind.TYPE }
-                        ?.value?.replaceFirstChar { it.uppercase() }
-                }
-                if (task.dueAt != null || who != null || maybeDone || (typeLabel != null && !done)) {
+                if (task.dueAt != null || who != null || maybeDone) {
                     Spacer(Modifier.height(Space.hair))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -789,9 +782,6 @@ internal fun TaskRow(
                                     maxLines = 1,
                                 )
                             }
-                        }
-                        if (typeLabel != null && !done) {
-                            MetaChip(text = typeLabel)
                         }
                         if (maybeDone) {
                             MetaChip(text = "Maybe done?", color = MaterialTheme.colorScheme.secondary)

@@ -102,11 +102,26 @@ class CrossChannelTest {
         }
     }
 
-    @Test fun `every extraction prompt asks for a real description`() {
+    @Test fun `every extraction prompt asks for a short title and a one-line note`() {
         listOf(Prompts.DEFAULT_NOTIFICATION_SYSTEM, Prompts.DEFAULT_CALL_SYSTEM, Prompts.DEFAULT_EMAIL_SYSTEM).forEach {
             assertTrue(it.contains("WRITING THE TASK"))
-            assertTrue(it.contains("\"notes\": \"<1-2 sentences"))
+            assertTrue(it.contains("short command: verb, thing, person"))
+            assertTrue(it.contains("\"notes\": \"<one short line"))
+            assertFalse(it.contains("1-2 sentences: who asked"))
         }
+    }
+
+    @Test fun `every example title is short enough to read at a glance`() {
+        val titles = Regex("\"title\":\"([^\"]+)\"").findAll(Prompts.DEFAULT_NOTIFICATION_SYSTEM)
+            .map { it.groupValues[1] }.toList()
+        assertTrue(titles.size >= 8)
+        titles.forEach { assertTrue("too long: $it", it.length <= 50) }
+    }
+
+    @Test fun `every example note is one short line`() {
+        Regex("\"notes\":\"([^\"]+)\"").findAll(Prompts.DEFAULT_NOTIFICATION_SYSTEM)
+            .map { it.groupValues[1] }
+            .forEach { assertTrue("too long: $it", it.length <= 60 && !it.contains(". ")) }
     }
 
     @Test fun `the user message carries the labelled sections ahead of the message`() {

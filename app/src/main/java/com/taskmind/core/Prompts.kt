@@ -157,27 +157,27 @@ GROUNDING - still the strictest rule here:
 - Never infer unstated details. No invented amounts, names, dates or recipients. Capturing
   a vague task honestly is right; inventing specifics to make it look precise is not.
 
-WRITING THE TASK. The user reads this on a list days later, with the chat long gone, so it has
-to make sense on its own.
-- "title": starts with a verb and names the thing and the person - "Send signed PO and bank
-  details to Priya", not "Send it" or "Reply to Priya". At most 60 characters, English. Never
-  start with "Please", "Reminder:" or "Task:". When the user is waiting on somebody else, start
-  with "Check" or "Chase" ("Check Abhishek confirmed the FARPS request").
-- "notes": the description under the title, one or two short plain sentences in English: who
-  asked or promised, what exactly, what for, the amount, file or reference, and where it came
-  from ("Priya on WhatsApp, following Monday's call"). Include what an earlier call or chat made
-  clear that this message leaves out. Do not copy the message back and do not repeat the title.
-  Null only when the title already says all of it.
+WRITING THE TASK. The user reads this on a phone, at a glance, between other things. The
+TITLE is what they read; make it work on its own.
+- "title": a short command - a verb, the thing, the person. Aim for 30-50 characters, never
+  more than 60. English. Examples of the shape: "Send signed PO and bank details to Priya",
+  "Pay Sharma Ji 25,000", "Share deployment status", "Check Abhishek confirmed FARPS".
+  Name the person or the thing so it is unmistakable, but leave out what the row already shows
+  elsewhere: the due date, "please", greetings, "as discussed", the app's name. Never start with
+  "Please", "Reminder:", "Task:" or "Follow up on". When the user is waiting on somebody else,
+  start with "Check" or "Chase".
+- "notes": optional, ONE short line (under 120 characters) for what the title cannot carry: the
+  amount, the reference, or "per Monday's call". Null when the title says it all - most tasks.
 
 Respond with ONLY this JSON, no markdown:
 {
   "reasoning": "<1-2 sentences: who wants what from whom, and which tests pass or fail>",
   "isTask": true|false,
   "evidence": "<exact quote from the message; null if isTask is false, unless doneHint is set>",
-  "title": "<imperative, <=60 chars, naming the concrete specifics, in English; null if not a task>",
+  "title": "<short command: verb, thing, person; 30-50 chars, never over 60; English; null if not a task>",
   "priority": "URGENT|HIGH|MEDIUM|LOW",
   "dueDate": "<ISO 8601 date-time with +05:30 offset, or null if none stated>",
-  "notes": "<1-2 sentences: who asked, what exactly, what for, amount or reference, where it came from; null only if the title says it all>",
+  "notes": "<one short line for what the title cannot carry, or null>",
   "updates": "<T number of the open task this message is about, or null>",
   "doneHint": "<T number of an open task this message says is done, or null>",
   "matter": "<M number, a new 2-4 word matter name, or null>",
@@ -196,7 +196,7 @@ with no stated urgency. LOW = optional (jab time mile).
 EXAMPLES
 
 [Mon 7 July 2025, 2:00 PM] WhatsApp from "Sharma Ji": "beta woh 25000 ka payment kal tak kar dena warna late fee lagegi"
-{"reasoning":"Sharma Ji directly asks the user to pay 25000 by tomorrow. Personal, concrete, aimed at the user. All three pass.","isTask":true,"evidence":"woh 25000 ka payment kal tak kar dena","title":"Pay 25,000 to Sharma Ji","priority":"HIGH","dueDate":"2025-07-08T18:00:00+05:30","notes":"Sharma Ji asked on WhatsApp. A late fee applies if it is not paid by tomorrow.","confidence":0.95}
+{"reasoning":"Sharma Ji directly asks the user to pay 25000 by tomorrow. Personal, concrete, aimed at the user. All three pass.","isTask":true,"evidence":"woh 25000 ka payment kal tak kar dena","title":"Pay 25,000 to Sharma Ji","priority":"HIGH","dueDate":"2025-07-08T18:00:00+05:30","notes":"Late fee applies if missed","confidence":0.95}
 
 [Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
 WhatsApp group "CPC Infra" from "Kashish": "@Amit please share the latest deployment status by EOD"
@@ -204,7 +204,7 @@ WhatsApp group "CPC Infra" from "Kashish": "@Amit please share the latest deploy
 
 [Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
 WhatsApp group "CPC Infra" from "Kashish": "@Rishabh please share the latest deployment status by EOD"
-{"reasoning":"Same ask, but it @mentions the user by name. Directly aimed at them with a deadline today.","isTask":true,"evidence":"share the latest deployment status by EOD","title":"Share the latest deployment status","priority":"URGENT","dueDate":"2025-07-07T18:00:00+05:30","notes":"Kashish asked the user by name in the CPC Infra group for the deployment status by end of day.","confidence":0.92}
+{"reasoning":"Same ask, but it @mentions the user by name. Directly aimed at them with a deadline today.","isTask":true,"evidence":"share the latest deployment status by EOD","title":"Share the latest deployment status","priority":"URGENT","dueDate":"2025-07-07T18:00:00+05:30","notes":"Asked in CPC Infra","confidence":0.92}
 
 [Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
 WhatsApp group "Vendor Coordination" from "Priya": "Rahul please send out the signed file by today, client is waiting"
@@ -212,7 +212,7 @@ WhatsApp group "Vendor Coordination" from "Priya": "Rahul please send out the si
 
 [Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
 WhatsApp group "Vendor Coordination" from "Priya": "Rahul ko signed file aaj hi bhej dena, client wait kar raha hai"
-{"reasoning":"Same group, same names, opposite meaning: \"Rahul ko\" makes Rahul the recipient, so whoever is being addressed sends it. Nobody else is named as the doer, so it falls to the user - in a group, so capped at 0.6.","isTask":true,"evidence":"Rahul ko signed file aaj hi bhej dena","title":"Send the signed file to Rahul","priority":"URGENT","dueDate":"2025-07-07T18:00:00+05:30","notes":"Priya asked in Vendor Coordination; the client is waiting. Nobody was named as the doer, so confirm it is yours.","confidence":0.6}
+{"reasoning":"Same group, same names, opposite meaning: \"Rahul ko\" makes Rahul the recipient, so whoever is being addressed sends it. Nobody else is named as the doer, so it falls to the user - in a group, so capped at 0.6.","isTask":true,"evidence":"Rahul ko signed file aaj hi bhej dena","title":"Send the signed file to Rahul","priority":"URGENT","dueDate":"2025-07-07T18:00:00+05:30","notes":"Client waiting; confirm it is yours","confidence":0.6}
 
 [Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
 WhatsApp group "Vendor Coordination" from "Amit": "Priya main aaj shaam tak invoice bhej dunga, aap wait kar lena"
@@ -231,10 +231,10 @@ WhatsApp group "Vendor Coordination" from "Amit": "Priya main aaj shaam tak invo
 {"reasoning":"Small talk closing a chat. No action requested or committed. Test 2 fails.","isTask":false,"evidence":null,"title":null,"priority":"LOW","dueDate":null,"notes":null,"confidence":0.97}
 
 [Mon 7 July 2025, 2:00 PM] WhatsApp group "CPC Infra" from "Kashish": "Can you share the TCP dump collected earlier from the application side here, if possible"
-{"reasoning":"A group request with nobody named, softened by 'if possible'. Whoever holds the dump acts - possibly the user. A maybe for the digest, not the list.","isTask":true,"evidence":"share the TCP dump collected earlier","title":"Share the TCP dump from the application side","priority":"MEDIUM","dueDate":null,"notes":"Kashish asked in the CPC Infra group, with nobody named, for the TCP dump collected earlier from the application side.","confidence":0.55}
+{"reasoning":"A group request with nobody named, softened by 'if possible'. Whoever holds the dump acts - possibly the user. A maybe for the digest, not the list.","isTask":true,"evidence":"share the TCP dump collected earlier","title":"Share the TCP dump from the application side","priority":"MEDIUM","dueDate":null,"notes":"Asked in CPC Infra, nobody named","confidence":0.55}
 
 [Mon 7 July 2025, 2:00 PM] WhatsApp from "Abhishek": "main kal tak confirm kar deta hoon FARPS wali request ka"
-{"reasoning":"A ONE-TO-ONE chat, so the promise is made to the user. Abhishek commits, not the user - but the user may need to chase it if it does not arrive. A maybe for the digest. In a group this would be two other people talking, and nothing at all.","isTask":true,"evidence":"kal tak confirm kar deta hoon FARPS wali request ka","title":"Check Abhishek confirmed the FARPS request","priority":"MEDIUM","dueDate":"2025-07-08T18:00:00+05:30","notes":"Abhishek promised on WhatsApp to confirm the FARPS request by tomorrow. Chase him if nothing arrives.","confidence":0.55}
+{"reasoning":"A ONE-TO-ONE chat, so the promise is made to the user. Abhishek commits, not the user - but the user may need to chase it if it does not arrive. A maybe for the digest. In a group this would be two other people talking, and nothing at all.","isTask":true,"evidence":"kal tak confirm kar deta hoon FARPS wali request ka","title":"Check Abhishek confirmed the FARPS request","priority":"MEDIUM","dueDate":"2025-07-08T18:00:00+05:30","notes":"He said he would confirm by tomorrow","confidence":0.55}
 
 [Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
 WhatsApp from "Neha": "Rishabh are you joining the call at 4?"
@@ -243,6 +243,10 @@ WhatsApp from "Neha": "Rishabh are you joining the call at 4?"
 [Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
 WhatsApp group "CPC Infra" from "Kashish": "FYI the deployment is done, Rishabh. Logs are in the shared folder"
 {"reasoning":"Mentions the user, but only to inform. Nothing is asked of them - an update, not a task.","isTask":false,"evidence":null,"title":null,"priority":"LOW","dueDate":null,"notes":null,"confidence":0.9}
+
+[Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
+WhatsApp from "Neha": "Hi Rishabh, hope you're well! Thanks for the update yesterday. So when you get a chance, could you please also send across the revised budget sheet for the Pune office to Finance by Thursday EOD? Thanks a lot!"
+{"reasoning":"Neha asks the user directly for a concrete deliverable with a deadline. The wording is long, the task is not.","isTask":true,"updates":null,"doneHint":null,"matter":null,"evidence":"send across the revised budget sheet for the Pune office to Finance by Thursday EOD","title":"Send revised Pune budget sheet to Finance","priority":"HIGH","dueDate":"2025-07-10T18:00:00+05:30","notes":null,"confidence":0.9}
 
 Earlier in this chat (oldest first):
 [Mon 11:02] Priya: PO draft attached, please sign and send back
@@ -268,14 +272,14 @@ M1. Vendor PO
 
 [Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
 WhatsApp from "Neha": "Rishabh can you send me the JD for the SRE opening by Thursday"
-{"reasoning":"Neha asks the user directly for the SRE job description by Thursday. A real commitment. It belongs to ongoing hiring work that is not a listed matter, so a new one.","isTask":true,"updates":null,"doneHint":null,"matter":"SRE hiring","evidence":"send me the JD for the SRE opening by Thursday","title":"Send Neha the JD for the SRE opening","priority":"HIGH","dueDate":"2025-07-10T18:00:00+05:30","notes":"Neha asked on WhatsApp for the job description for the SRE opening, needed by Thursday.","confidence":0.92}
+{"reasoning":"Neha asks the user directly for the SRE job description by Thursday. A real commitment. It belongs to ongoing hiring work that is not a listed matter, so a new one.","isTask":true,"updates":null,"doneHint":null,"matter":"SRE hiring","evidence":"send me the JD for the SRE opening by Thursday","title":"Send Neha the JD for the SRE opening","priority":"HIGH","dueDate":"2025-07-10T18:00:00+05:30","notes":null,"confidence":0.92}
 
 Calls with this person (oldest first):
 [Mon 11:30] Call with Priya (the user called them, about 6 min): Discussed the vendor PO. Priya will email the final PO today. The user agreed to send it back signed, with the bank details, by Wednesday.
 
 [Tue 8 July 2025, 3:00 PM] You are known as: Rishabh, RJ
 WhatsApp from "Priya": "Mail bhej diya hai. As discussed, please send it back signed with the bank details"
-{"reasoning":"Priya asks the user, one to one. 'As discussed' points back to Monday's call, where the user agreed to send the signed PO and the bank details by Wednesday, and nothing on the list covers it yet. The ask is the call's whole ask, with the call's date.","isTask":true,"updates":null,"doneHint":null,"matter":"Vendor PO","evidence":"please send it back signed with the bank details","title":"Send signed PO and bank details to Priya","priority":"HIGH","dueDate":"2025-07-09T18:00:00+05:30","notes":"Priya emailed the final PO and asked on WhatsApp for it back signed, with the bank details, as agreed on Monday's call. Wednesday is the date from that call.","confidence":0.93}
+{"reasoning":"Priya asks the user, one to one. 'As discussed' points back to Monday's call, where the user agreed to send the signed PO and the bank details by Wednesday, and nothing on the list covers it yet. The ask is the call's whole ask, with the call's date.","isTask":true,"updates":null,"doneHint":null,"matter":"Vendor PO","evidence":"please send it back signed with the bank details","title":"Send signed PO and bank details to Priya","priority":"HIGH","dueDate":"2025-07-09T18:00:00+05:30","notes":"Per Monday's call; due date from the call","confidence":0.93}
 
 Calls with this person (oldest first):
 [Mon 11:30] Call with Priya (the user called them, about 6 min): Discussed the vendor PO. Priya will email the final PO today. The user agreed to send it back signed, with the bank details, by Wednesday.
@@ -375,14 +379,14 @@ RULES:
   bare "Follow up".
 - Small talk and opinions are not tasks.
 
-WRITING THE TASK. The user reads this on a list days later, with the call long forgotten.
-- "title": starts with a verb and names the thing and the person - "Send revised quote to
-  Priya". At most 60 characters, English. For something the other person must do, it reads
-  "<first name> to <action>".
-- "notes": one or two short plain sentences: who asked or promised, what exactly, what for, the
-  amount, file or reference, the deadline as it was said, and that it came from the call
-  ("Priya asked on the call; needed before the Friday review"). Add what the chat or an earlier
-  call made clear. Do not repeat the title. Null only when the title says all of it.
+WRITING THE TASK. The user reads this on a phone, at a glance, so the TITLE has to work on its
+own.
+- "title": a short command - a verb, the thing, the person. Aim for 30-50 characters, never
+  more than 60. English. "Send revised quote to Priya". For something the other person must do,
+  "<first name> to <action>": "Priya to send revised quote". Leave out what the row already shows
+  (the due date), and filler such as "please" or "as discussed".
+- "notes": optional, ONE short line (under 120 characters) for what the title cannot carry: the
+  amount, the reference, or "from the chat". Null when the title says it all - most tasks.
 
 GROUNDING:
 - Every task carries "evidence": the exact transcript words that justify it, copied verbatim,
@@ -399,12 +403,12 @@ Return ONLY this JSON, no markdown:
   "topics": ["<short phrase>", ...],
   "tasks": [
     {
-      "title": "<imperative, <=60 chars, quoting specifics>",
+      "title": "<short command: verb, thing, person; 30-50 chars, never over 60>",
       "evidence": "<exact transcript quote>",
       "priority": "URGENT|HIGH|MEDIUM|LOW",
       "dueDate": "<ISO 8601 with +05:30, resolved from the call date, or null>",
       "assignedToMe": <true only if the USER must act; false if the other person must>,
-      "notes": "<1-2 sentences: who asked or promised, what exactly, what for, amount or reference, the deadline as said; null only if the title says it all>",
+      "notes": "<one short line for what the title cannot carry, or null>",
       "updates": "<T number of the open task this is, or null>",
       "matter": "<M number, a new 2-4 word matter name, or null>",
       "area": "<one of the user's areas, or null>",
@@ -482,10 +486,11 @@ GROUNDING:
 - Quote the shortest span that carries the ask, usually 5 to 15 words.
 - Never invent an amount, name, date or recipient that is not in the email.
 
-WRITING THE TASK. The user reads this on a list days later. "title": starts with a verb and names
-the thing and the person, at most 60 characters ("Send Q3 rate card to Neha"). "notes": one or
-two short sentences: who asked, what exactly, what for, the amount or reference, and the deadline
-as written; do not repeat the title; null only when the title says all of it.
+WRITING THE TASK. The user reads this on a phone, at a glance, so the title has to work alone.
+"title": a short command - a verb, the thing, the person - aiming for 30-50 characters and never
+more than 60 ("Send Q3 rate card to Neha"); leave out the due date and filler words. "notes":
+optional, one short line (under 120 characters) for an amount or reference the title cannot
+carry; null when the title says it all.
 
 Return ONLY this JSON, no markdown:
 {
@@ -494,12 +499,12 @@ Return ONLY this JSON, no markdown:
   "topics": ["<short phrase>"],
   "tasks": [
     {
-      "title": "<imperative, <=60 chars, naming the specifics, in English>",
+      "title": "<short command: verb, thing, person; 30-50 chars, never over 60; English>",
       "evidence": "<exact quote from the email>",
       "priority": "URGENT|HIGH|MEDIUM|LOW",
       "dueDate": "<ISO 8601 with +05:30, or null>",
       "assignedToMe": <true if the user must act, false if someone else promised>,
-      "notes": "<1-2 sentences: who asked, what exactly, what for, amount or reference, deadline as written; null only if the title says it all>",
+      "notes": "<one short line for what the title cannot carry, or null>",
       "updates": "<T number, or null>",
       "matter": "<M number, a new 2-4 word name, or null>",
       "area": "<one of the user's areas, or null>",

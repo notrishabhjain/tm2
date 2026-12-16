@@ -280,11 +280,13 @@ Tap **Keep as text** if the words were not meant as a date. You can also set not
 
 ### What a task says (from 1.46)
 
-Every task is written to make sense a week later, with the chat long gone:
+The phone is for reading at a glance, so what you see on a task is its **heading**, and it is written to be taken in without reading:
 
-- **The heading** starts with a verb and names the thing and the person: *Send signed PO and bank details to Priya*, not *Send it*. Chases read *Check Abhishek confirmed the FARPS request*.
-- **The notes** are one or two short sentences saying who asked, what exactly, what for, the amount or reference, and where it came from (*Priya on WhatsApp, following Monday's call*). They fill in what the call or earlier chat made clear and the message itself left out.
-- **The type**, shown as a small chip on the row: **Commitment** (a promise made or received), **Deliverable** (a document or thing you hand over: a deck, a report, release notes) or **Follow-up** (something you are chasing). A plain task shows no chip. It is worked out from the words, by the same rules as the PM Workspace app, so a task has the same type in both. Tap a chip in the tag filter to see only those.
+- **A short command**: a verb, the thing and the person, usually 30 to 50 characters and never more than 60. *Send signed PO and bank details to Priya*, *Pay Sharma Ji 25,000*, *Check Abhishek confirmed FARPS*. The due date, "please", greetings and "as discussed" are left out, because the row already shows the date.
+- **A note only when it is needed**: one short line for an amount, a reference or "per Monday's call". Most tasks have none.
+- **A safety net**: if the AI writes a sentence anyway, TaskMind strips "Task:", "Reminder:" and "please" and cuts it at a word with "…". A heading you typed or approved yourself is never touched.
+- **Same task, same heading in both apps.** PM keeps the task linked; a heading edited in either place shows in the other. PM has its own lists (To confirm, Waiting, Later and so on) because it is used differently; the phone keeps its own Today, Agenda and Inbox, and the two only share the task and the decisions you make on it.
+- **Type**: a task that is a commitment, a deliverable or a follow-up is also tagged that way (the same rules as PM), so you can filter by it. It adds nothing to the row.
 
 A prompt you have edited yourself (Health, Diagnostics, **Prompts**) stays as you wrote it. To get the new wording, open that prompt and choose **Reset**. Prompts you never edited update by themselves.
 

@@ -254,7 +254,7 @@ object QuickRead {
 
     private const val MIN_CHARS = 8
     private const val MAX_CHARS = 400
-    private const val MAX_TITLE = 90
+    private const val MAX_TITLE = 60
 
     private val SPACES = Regex("\\s+")
     private val CLAUSE_BREAK = Regex("[,;:]\\s*|\\s+-\\s+|\\s(?:but|and|so|also|par|aur)\\s")
