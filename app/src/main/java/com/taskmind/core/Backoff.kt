@@ -20,6 +20,14 @@ object Backoff {
     const val MAX_ATTEMPTS = 5
 
     /**
+     * How long a capture waits after a request that never reached the
+     * provider (no signal, a dropped connection, a timeout). Such a failure
+     * says nothing about the capture, so it is not counted against the five
+     * attempts above - see ExtractionPipeline.failure.
+     */
+    const val NETWORK_RETRY_MILLIS = 2 * 60_000L
+
+    /**
      * @param attemptCount how many attempts have already been made, including
      *   the one that just failed.
      * @return when to try again, or null when the cap has been reached.

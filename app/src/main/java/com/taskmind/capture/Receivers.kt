@@ -125,6 +125,7 @@ class WatchdogReceiver : BroadcastReceiver() {
                 runCatching { Scheduler.enqueueExtraction(context) }
                 runCatching { Scheduler.enqueueTranscription(context) }
                 runCatching { Scheduler.enqueueReminderCheck(context) }
+                runCatching { container.syncLane.kick("watchdog") }
             }
             ResidencyService.start(context)
         } catch (t: Throwable) {

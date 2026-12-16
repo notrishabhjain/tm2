@@ -789,6 +789,29 @@ class ExtractionPipeline(
             return Outcome.Parked("waiting for the main provider")
         }
 
+        // A request that never reached the provider - no signal, a dropped
+        // connection, a timeout - says nothing about this capture. Charging it
+        // an attempt walked a message up the 30 s, 2 m, 10 m, 1 h, 6 h ladder
+        // on one bad stretch of mobile data, and left it unread for hours after
+        // the signal came back. It is tried again every couple of minutes, free.
+        if (result is AiResult.NetworkError) {
+            val at = now + Backoff.NETWORK_RETRY_MILLIS
+            rawCaptureDao.setRetry(
+                id = capture.id,
+                state = CaptureState.PENDING_EXTRACTION,
+                attemptCount = capture.attemptCount,
+                error = error,
+                nextAttemptAt = at,
+            )
+            logger.write(
+                Stage.EXTRACT,
+                LogLevel.WARN,
+                "no connection to the provider - trying again in ${formatDuration(Backoff.NETWORK_RETRY_MILLIS)}",
+                error,
+            )
+            return Outcome.Retry(error, at)
+        }
+
         val configurationError = result is AiResult.HttpError && result.configuration
         if (configurationError) {
             // BLOCKED_CONFIG, not PENDING_EXTRACTION.

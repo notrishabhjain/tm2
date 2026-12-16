@@ -87,6 +87,9 @@ class SyncStore(private val context: Context) {
         val lastResult = stringPreferencesKey("last_result")
         val lastPushedCount = longPreferencesKey("last_pushed_count")
 
+        /** How often the phone checks for changes made in the browser or PM, in minutes. */
+        val intervalMinutes = intPreferencesKey("interval_minutes")
+
         /** Set by "Erase everything": the next run empties the web copy before anything else. */
         val wipePending = booleanPreferencesKey("wipe_pending")
     }
@@ -104,6 +107,8 @@ class SyncStore(private val context: Context) {
         val lastSuccessAt: Long = 0L,
         val lastResult: String = "",
         val lastPushedCount: Int = 0,
+        /** Minutes between automatic syncs; one of [SyncStore.INTERVALS]. */
+        val intervalMinutes: Int = SyncStore.DEFAULT_INTERVAL,
     ) {
         val configured: Boolean get() = projectUrl.isNotBlank()
     }
@@ -122,10 +127,15 @@ class SyncStore(private val context: Context) {
                 lastSuccessAt = p[K.lastSuccessAt] ?: 0L,
                 lastResult = p[K.lastResult].orEmpty(),
                 lastPushedCount = (p[K.lastPushedCount] ?: 0L).toInt(),
+                intervalMinutes = (p[K.intervalMinutes] ?: DEFAULT_INTERVAL).coerceIn(MIN_INTERVAL, MAX_INTERVAL),
             )
         }
 
     suspend fun current(): State = state.first()
+
+    suspend fun setIntervalMinutes(minutes: Int) {
+        context.syncDataStore.edit { it[K.intervalMinutes] = minutes.coerceIn(MIN_INTERVAL, MAX_INTERVAL) }
+    }
 
     suspend fun setEnabled(value: Boolean) {
         context.syncDataStore.edit { it[K.enabled] = value }
@@ -290,5 +300,11 @@ class SyncStore(private val context: Context) {
     companion object {
         /** Bump when a push starts sending a new column. 2 added `auto_tags`. */
         const val PUSH_SCHEMA = 2
+
+        /** The choices offered in Settings, in minutes. */
+        val INTERVALS: List<Int> = listOf(5, 10, 15, 30, 60)
+        const val DEFAULT_INTERVAL = 10
+        const val MIN_INTERVAL = 5
+        const val MAX_INTERVAL = 60
     }
 }

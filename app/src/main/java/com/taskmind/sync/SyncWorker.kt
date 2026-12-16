@@ -24,14 +24,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         val container = AppContainer.get(applicationContext)
         return try {
-            val engine = SyncEngine(
-                container = container,
-                store = SyncStore(applicationContext),
-                secrets = SyncSecrets(applicationContext),
-            )
-            val outcome = engine.run()
-            // Questions asked on the web page, answered on the way (v1.36).
-            runCatching { container.twinWebBridge.poll() }
+            // Through the lane's lock, so this never runs alongside a sync the
+            // app started itself.
+            val outcome = container.syncLane.runNow()
             when (outcome) {
                 is SyncEngine.Result.Pushed -> Result.success()
                 SyncEngine.Result.Skipped -> Result.success()

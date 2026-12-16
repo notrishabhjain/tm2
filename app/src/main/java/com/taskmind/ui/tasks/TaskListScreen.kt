@@ -47,6 +47,7 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -217,6 +218,17 @@ fun TaskListScreen(
                         containerColor = MaterialTheme.colorScheme.background,
                     ),
                     actions = {
+                        // One tap: read anything waiting in the capture queue and
+                        // sync both ways with the web mirror and the PM app.
+                        IconButton(onClick = {
+                            scope.launch {
+                                val outcome = com.taskmind.di.AppContainer.get(context).syncLane.syncAndExplain()
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(outcome.message)
+                            }
+                        }) {
+                            Icon(Icons.Outlined.Sync, contentDescription = "Sync now")
+                        }
                         IconButton(onClick = { dumpStart = ""; showDump = true }) {
                             Icon(Icons.Outlined.EditNote, contentDescription = "Brain dump")
                         }
