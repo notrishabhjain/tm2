@@ -45,9 +45,15 @@ column for them in the database, so this cannot start happening by accident.
    shows what is on today's list, lets you send Inbox items to Today, Later or
    Drop, and filters by area. Optional in the same way: the phone sends these
    only once the columns exist, and re-sends every task once when they appear.
+8. And `supabase/schema_v6.sql` — the Twin on the web page.
+9. And `supabase/schema_v7.sql` — where a browser-typed task came from. Needed
+   only if you also use the PM Workspace app (the `pm` repository): it lets
+   that app link the tasks it sends here to the tasks the phone makes from
+   them. Optional like the others; the phone (1.44 or later) sends it only
+   once the column exists.
 
 You should see "Success. No rows returned" each time. If you get an error, fix
-it and run the whole file again — every statement in all five files is safe to
+it and run the whole file again — every statement in all of these files is safe to
 run twice.
 
 > **Already set this up?** Run only the files you have not run yet, in order.

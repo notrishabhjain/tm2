@@ -40,6 +40,12 @@ class SyncPull(
     private val accessToken: String,
     /** Apply area, planned_for and inbox from the browser (schema_v5.sql, already filled). */
     private val withToday: Boolean = false,
+    /**
+     * Apply matter_id from the browser (schema_v4.sql, already filled), so a
+     * task moved between projects in another app is filed under that matter
+     * here. Only ever to a matter that exists on this phone; never unfiles.
+     */
+    private val withMatters: Boolean = false,
 ) {
 
     data class Applied(val created: Int, val decided: Int, val edited: Int, val skipped: Int) {
@@ -98,13 +104,19 @@ class SyncPull(
             val id = row.str("id") ?: continue
             val title = row.str("title")?.takeIf { it.isNotBlank() } ?: continue
 
-            container.taskRepository.createManualTask(
+            val result = container.taskRepository.createManualTask(
                 title = title,
                 notes = row.str("notes"),
                 dueAt = row.millis("due_at"),
                 priority = row.priority("priority"),
             )
             made++
+            // Tell the server which queue row this task came from on the next
+            // push (schema_v7.sql), so whatever queued it - the PM Workspace
+            // app does - can link the two without guessing by title.
+            if (result is com.taskmind.intake.IntakeResult.Created) {
+                store.addOrigin(result.taskId, id)
+            }
 
             val removed = api.deleteIds(projectUrl, anonKey, accessToken, "web_new_tasks", listOf(id))
             if (removed is SupabaseApi.Outcome.Failed) {
@@ -260,6 +272,7 @@ class SyncPull(
             area = if (withToday && row.has("area")) row.str("area") else current.area,
             plannedFor = if (withToday && row.has("planned_for")) row.str("planned_for")?.take(10) else current.plannedFor,
             inbox = if (withToday && row.has("inbox")) row.bool("inbox") ?: current.inbox else current.inbox,
+            projectId = matterFor(row, current.projectId),
         )
         // update() stamps a fresh updatedAt, so guarding on equality keeps a
         // no-op pull from looking like a local edit and bouncing back up.
@@ -276,6 +289,20 @@ class SyncPull(
             if (wantWaiting != isWaiting) repo.setOwner(id, mine = !wantWaiting)
         }
         return true
+    }
+
+    /**
+     * The matter a browser edit files this task under, or [current] when it
+     * names none, names the one it is already under, or names one this phone
+     * does not have (deleted here since) - a move is never applied to a
+     * matter that does not exist, and a missing value never unfiles a task.
+     */
+    private suspend fun matterFor(row: JsonObject, current: String?): String? {
+        if (!withMatters || !row.has("matter_id")) return current
+        val wanted = row.str("matter_id") ?: return current
+        if (wanted == current) return current
+        val known = container.database.projectDao().all().any { it.id == wanted }
+        return if (known) wanted else current
     }
 
     // -- row reading --------------------------------------------------------

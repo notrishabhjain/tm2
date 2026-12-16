@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -72,6 +73,14 @@ class SyncStore(private val context: Context) {
         /** Whether the server's `matters` table has been seen (schema_v4.sql). */
         val mattersSeen = booleanPreferencesKey("matters_seen")
         val todaySeen = booleanPreferencesKey("today_seen")
+
+        /**
+         * Tasks created from a `web_new_tasks` row, waiting to tell the server
+         * which row they came from (schema_v7.sql). Each entry is
+         * "taskId<TAB>queueRowId". Kept here rather than on the task, because
+         * it is needed for exactly one push.
+         */
+        val originsPending = stringSetPreferencesKey("origins_pending")
 
         val lastAttemptAt = longPreferencesKey("last_attempt_at")
         val lastSuccessAt = longPreferencesKey("last_success_at")
@@ -182,6 +191,39 @@ class SyncStore(private val context: Context) {
 
     /** Whether a previous run already found, and filled, the Today columns. */
     suspend fun todayKnown(): Boolean = context.syncDataStore.data.first()[K.todaySeen] ?: false
+
+    /** Whether a previous run found the `matters` table (schema_v4.sql). */
+    suspend fun mattersKnown(): Boolean = context.syncDataStore.data.first()[K.mattersSeen] ?: false
+
+    /**
+     * Remembers that [taskId] was made from the browser queue row [queueId],
+     * so the next push can say so. Written before the queue row is deleted,
+     * so a crash between the two loses nothing.
+     */
+    suspend fun addOrigin(taskId: String, queueId: String) {
+        context.syncDataStore.edit {
+            it[K.originsPending] = (it[K.originsPending] ?: emptySet()) + "$taskId\t$queueId"
+        }
+    }
+
+    /** Task id to the queue row it was made from, for tasks not yet reported. */
+    suspend fun pendingOrigins(): Map<String, String> =
+        (context.syncDataStore.data.first()[K.originsPending] ?: emptySet())
+            .mapNotNull { entry ->
+                val parts = entry.split('\t')
+                if (parts.size == 2 && parts[0].isNotBlank() && parts[1].isNotBlank()) parts[0] to parts[1] else null
+            }
+            .toMap()
+
+    /** Drops entries once the server has them, or once there is nowhere to put them. */
+    suspend fun clearOrigins(taskIds: Collection<String>) {
+        if (taskIds.isEmpty()) return
+        val gone = taskIds.toSet()
+        context.syncDataStore.edit { prefs ->
+            val left = (prefs[K.originsPending] ?: emptySet()).filterNot { it.substringBefore('\t') in gone }.toSet()
+            if (left.isEmpty()) prefs.remove(K.originsPending) else prefs[K.originsPending] = left
+        }
+    }
 
     /** Advanced only after every pulled row has been applied. */
     suspend fun recordPulled(through: String) {

@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 15, 2026 · @RJ · For TaskMind 1.43.0
+Dec 16, 2026 · @RJ · For TaskMind 1.44.0
 
 ## Welcome
 
@@ -876,7 +876,7 @@ There is no place in the web database for full message text or transcripts, so t
 `SETUP.md` in the TaskMind repository has every click. In short:
 
 1. **Supabase.** Create a free project. For India, pick the Mumbai region (ap-south-1).
-2. **The database.** In Supabase's SQL Editor, paste and run each file from the repository's `supabase` folder in order: `schema.sql`, then `schema_v2.sql` to `schema_v6.sql`. Each run should say *Success. No rows returned*. Running a file twice does no harm.
+2. **The database.** In Supabase's SQL Editor, paste and run each file from the repository's `supabase` folder in order: `schema.sql`, then `schema_v2.sql` to `schema_v7.sql`. Each run should say *Success. No rows returned*. Running a file twice does no harm.
 3. **Your login.** Authentication, Users, Add user, Create new user. Tick **Auto Confirm User**. The phone and the browser both sign in with this one account.
 4. **Two values.** From Project Settings, API, copy the **Project URL** and the **anon** (publishable) key. Never use the `service_role` key anywhere.
 5. **The page.** On Vercel, import the repository from GitHub, set **Root Directory** to `web`, and add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` with the two values. Tick Production, Preview and Development for both, then **Deploy**.
@@ -911,6 +911,14 @@ Dates on the web page are read as Indian time, the same as on the phone.
 - What you do in the browser reaches the phone at its next sync. To hurry it, open TaskMind and leave it.
 - New tasks and approvals from the browser are created by the phone, so they appear on the phone after that sync. This keeps the same duplicate checks for everything.
 - If you change the same task in both places, the later change wins. There is no merge.
+
+### With the PM Workspace app (from 1.44)
+
+The PM Workspace app (a separate project-management page you may also run) uses the same Supabase project and account, and keeps its tasks in step with TaskMind through it. Nothing changes on the phone; it just sees more browser edits.
+
+- A task created there arrives the way one typed on the web page does: the phone creates it at its next sync. From 1.44 the phone also tells the server which queued row the task came from, so the two apps link the right tasks even when two have the same title. Needs `schema_v7.sql`.
+- Moving a task to another project there files it under the matching matter here, once you have paired that project with a matter in the PM app's sync settings. A move to a matter you have since deleted on the phone is ignored, and nothing is ever unfiled from the web.
+- Status, title, notes, dates and priority travel both ways, as they do with the web page. The later change wins.
 
 **Settings, Privacy and security, Web access** on the phone shows when it last sent, plus four controls: **Keep the web page up to date** (the main switch), **Sync now**, **Start over** (sends and reads everything again; nothing is lost), and **Disconnect**.
 

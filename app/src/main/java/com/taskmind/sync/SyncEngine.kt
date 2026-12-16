@@ -133,7 +133,8 @@ class SyncEngine(
         // earlier run has filled those columns - before that the server holds
         // their defaults, and applying them would wipe the phone's values.
         val todayKnown = store.todayKnown()
-        val pulled = when (val out = SyncPull(container, store, api, state.projectUrl, secrets.anonKey, token, todayKnown).run()) {
+        val mattersKnown = store.mattersKnown()
+        val pulled = when (val out = SyncPull(container, store, api, state.projectUrl, secrets.anonKey, token, todayKnown, mattersKnown).run()) {
             is SupabaseApi.Outcome.Ok -> out.value
             is SupabaseApi.Outcome.Failed -> return@withContext fail(out.message, out.retryable)
         }
@@ -194,6 +195,34 @@ class SyncEngine(
 
         val pushedThrough = if (resend || resendToday) 0L else state.pushedThrough
         val changed = allTasks.filter { it.updatedAt > pushedThrough }
+
+        // Tasks made from the browser queue say which queue row they came
+        // from (schema_v7.sql). Sent as their own batch, before the main one,
+        // so every row in a batch has the same columns - PostgREST fills a
+        // column missing from one row of a batch with null - and so later
+        // pushes, which leave the column out, never touch it.
+        val origins = store.pendingOrigins()
+        if (origins.isNotEmpty()) {
+            val hasOrigin = when (val probe = api.select(state.projectUrl, secrets.anonKey, token, "tasks", "web_origin_id=is.null", 1)) {
+                is SupabaseApi.Outcome.Ok -> true
+                is SupabaseApi.Outcome.Failed ->
+                    if (probe.message.startsWith("HTTP 400") && probe.message.contains("does not exist")) false
+                    else return@withContext fail(probe.message, probe.retryable)
+            }
+            if (hasOrigin) {
+                val byId = allTasks.associateBy { it.id }
+                val rows = origins.mapNotNull { (taskId, queueId) ->
+                    byId[taskId]?.let { task ->
+                        JsonObject(taskJson(task, hasMatters, hasToday) + ("web_origin_id" to JsonPrimitive(queueId)))
+                    }
+                }
+                val originPush = api.upsert(state.projectUrl, secrets.anonKey, token, "tasks", JsonArray(rows))
+                if (originPush is SupabaseApi.Outcome.Failed) return@withContext fail(originPush.message, originPush.retryable)
+            }
+            // Sent, or nowhere to send it: without the column the other side
+            // falls back to matching by title, and waiting would not help.
+            store.clearOrigins(origins.keys)
+        }
 
         val taskPush = api.upsert(
             state.projectUrl, secrets.anonKey, token, "tasks",
