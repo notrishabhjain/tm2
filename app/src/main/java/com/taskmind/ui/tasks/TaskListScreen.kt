@@ -745,7 +745,14 @@ internal fun TaskRow(
                         .firstOrNull { it.kind == AutoTagger.Kind.PERSON || it.kind == AutoTagger.Kind.GROUP }
                 }
                 val maybeDone = FollowUp.MAYBE_DONE_TAG in task.tags && !done
-                if (task.dueAt != null || who != null || maybeDone) {
+                // Commitment, deliverable or follow-up, worked out from the words
+                // (the same rules as the PM workspace). A plain task shows nothing.
+                val typeLabel = remember(task.id, task.title, task.notes, task.tags) {
+                    TaskFilters.autoTags(task)
+                        .firstOrNull { it.kind == AutoTagger.Kind.TYPE }
+                        ?.value?.replaceFirstChar { it.uppercase() }
+                }
+                if (task.dueAt != null || who != null || maybeDone || (typeLabel != null && !done)) {
                     Spacer(Modifier.height(Space.hair))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -782,6 +789,9 @@ internal fun TaskRow(
                                     maxLines = 1,
                                 )
                             }
+                        }
+                        if (typeLabel != null && !done) {
+                            MetaChip(text = typeLabel)
                         }
                         if (maybeDone) {
                             MetaChip(text = "Maybe done?", color = MaterialTheme.colorScheme.secondary)
@@ -948,7 +958,7 @@ private fun ActiveFilters(
 private fun tagColor(kind: AutoTagger.Kind): Color = when (kind) {
     AutoTagger.Kind.PERSON -> MaterialTheme.colorScheme.primary
     AutoTagger.Kind.GROUP -> MaterialTheme.colorScheme.tertiary
-    AutoTagger.Kind.TOPIC -> MaterialTheme.colorScheme.secondary
+    AutoTagger.Kind.TOPIC, AutoTagger.Kind.TYPE -> MaterialTheme.colorScheme.secondary
     AutoTagger.Kind.APP, AutoTagger.Kind.SOURCE -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 

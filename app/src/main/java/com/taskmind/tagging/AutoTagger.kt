@@ -1,6 +1,7 @@
 package com.taskmind.tagging
 
 import com.taskmind.core.SourceType
+import com.taskmind.core.TaskKind
 
 /**
  * The tags a task gets without anyone typing them.
@@ -44,6 +45,9 @@ object AutoTagger {
 
         /** What sort of thing it is: a payment, a meeting, a document. */
         TOPIC,
+
+        /** A commitment, a deliverable or a follow-up; a plain task has none. */
+        TYPE,
     }
 
     /**
@@ -67,6 +71,10 @@ object AutoTagger {
         sourceLabel: String?,
         title: String,
         evidence: String? = null,
+        /** What the task says underneath its heading; the type (commitment, deliverable...) reads it too. */
+        notes: String? = null,
+        /** The next move is somebody else's: the task is a chase. */
+        waiting: Boolean = false,
     ): List<Tag> {
         val parsed = parseLabel(sourceType, sourceLabel)
         val out = mutableListOf<Tag>()
@@ -75,6 +83,7 @@ object AutoTagger {
         // must not become a person tag. It gets its own source tag instead,
         // which is also what makes "voice" a useful thing to search for.
         if (sourceLabel == VOICE_LABEL) {
+            TaskKind.tagFor(title, notes, waiting)?.let { out += Tag(Kind.TYPE, it) }
             out += Tag(Kind.SOURCE, "voice")
             out += topics(title, evidence).map { Tag(Kind.TOPIC, it) }
             return out.distinctBy { it.key }
@@ -83,6 +92,9 @@ object AutoTagger {
         parsed.person?.let { out += Tag(Kind.PERSON, it) }
         parsed.group?.let { out += Tag(Kind.GROUP, it) }
 
+        // What sort of task it is, by the same rules the PM workspace uses.
+        // Not a topic, so grouping related tasks is unaffected by it.
+        TaskKind.tagFor(title, notes, waiting)?.let { out += Tag(Kind.TYPE, it) }
         appName(sourceApp, parsed.app)?.let { out += Tag(Kind.APP, it) }
         sourceTag(sourceType)?.let { out += Tag(Kind.SOURCE, it) }
         out += topics(title, evidence).map { Tag(Kind.TOPIC, it) }
@@ -102,7 +114,9 @@ object AutoTagger {
         sourceLabel: String?,
         title: String,
         evidence: String? = null,
-    ): List<String> = tags(sourceType, sourceApp, sourceLabel, title, evidence).map { it.key }
+        notes: String? = null,
+        waiting: Boolean = false,
+    ): List<String> = tags(sourceType, sourceApp, sourceLabel, title, evidence, notes, waiting).map { it.key }
 
     // -- where it came from --------------------------------------------------
 

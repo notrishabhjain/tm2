@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 16, 2026 · @RJ · For TaskMind 1.44.0
+Dec 16, 2026 · @RJ · For TaskMind 1.46.0
 
 ## Welcome
 
@@ -277,6 +277,16 @@ Tap **New task** and type it the way you would say it. Dates and times are read 
 - "Pay rent in 3 days" and "next monday" work, and so do aaj, kal and parso.
 
 Tap **Keep as text** if the words were not meant as a date. You can also set notes, priority, tags and repeats (never, daily, weekly, every two weeks or monthly; yearly ones are set up as routines) before saving. For many tasks at once, use a brain dump instead.
+
+### What a task says (from 1.46)
+
+Every task is written to make sense a week later, with the chat long gone:
+
+- **The heading** starts with a verb and names the thing and the person: *Send signed PO and bank details to Priya*, not *Send it*. Chases read *Check Abhishek confirmed the FARPS request*.
+- **The notes** are one or two short sentences saying who asked, what exactly, what for, the amount or reference, and where it came from (*Priya on WhatsApp, following Monday's call*). They fill in what the call or earlier chat made clear and the message itself left out.
+- **The type**, shown as a small chip on the row: **Commitment** (a promise made or received), **Deliverable** (a document or thing you hand over: a deck, a report, release notes) or **Follow-up** (something you are chasing). A plain task shows no chip. It is worked out from the words, by the same rules as the PM Workspace app, so a task has the same type in both. Tap a chip in the tag filter to see only those.
+
+A prompt you have edited yourself (Health, Diagnostics, **Prompts**) stays as you wrote it. To get the new wording, open that prompt and choose **Reset**. Prompts you never edited update by themselves.
 
 ### The task screen
 
@@ -561,10 +571,12 @@ A task the other person owes reads as theirs: **Priya to send the revised quote*
 
 ### Calls and chats with the same person (from 1.38)
 
-A call and a WhatsApp chat with the same person are read together:
+A call and a WhatsApp chat with the same person are read together. From 1.46 the AI is told which is which: the chat is labelled *Earlier in this chat*, your WhatsApp chat with that person *Their WhatsApp chat with the user, both sides*, and the calls *Calls with this person*, each with who rang whom, for how long, and what was agreed.
 
-- When a call is read, your WhatsApp messages with that person from the last three days sit next to it, so "the file I sent you" has a meaning and the call updates the task the chat already made instead of making a second one.
-- When a message arrives, a summary of your calls with that person in the last three days sits next to it, so "as discussed on the call" is understood.
+- When a call is read, your WhatsApp messages with that person from the last three days, and your calls with them from the last week, sit next to it, so "the file I sent you" has a meaning and the call updates the task the chat already made instead of making a second one. A promise made in the chat and repeated on the call is one task.
+- When a message arrives, up to three of your calls with that person from the last three days sit next to it, so "as discussed on the call", "that file" or "Friday then" is read against what the call settled. A short message that only repeats or chases what the call agreed becomes that task (with the call's date) or updates the one already on your list, instead of being dropped as too vague.
+- The call is background only. A task still has to be backed by words quoted from the new message (or from the call's own transcript), so a promise that appears only in an old chat never becomes a task by itself.
+- A message from them saying they did their part ("mail bhej diya, as discussed") asks nothing of you, so it is not a task.
 - Names are matched loosely: *Priya* in WhatsApp is *Priya Sharma* in your phone book, *Sharma ji* is *Sharma*, and *+91 98765 43210* is *09876543210*. Two different people with the same first name only match when one of them is saved with the first name alone.
 - A person's page and the call briefing now include tasks from their calls as well as their chats.
 - A call with a priority person is treated like their chat: straight to your list, with a heads-up.

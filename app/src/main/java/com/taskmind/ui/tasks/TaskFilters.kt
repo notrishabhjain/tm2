@@ -180,6 +180,8 @@ object TaskFilters {
         sourceLabel = task.sourceLabel,
         title = task.title,
         evidence = task.evidence,
+        notes = task.notes,
+        waiting = WaitingOn.matches(task.title, task.tags),
     )
 
     /** The derived tags for a task, with their kinds, for display. */
@@ -189,6 +191,8 @@ object TaskFilters {
         sourceLabel = task.sourceLabel,
         title = task.title,
         evidence = task.evidence,
+        notes = task.notes,
+        waiting = WaitingOn.matches(task.title, task.tags),
     )
 
     /**
