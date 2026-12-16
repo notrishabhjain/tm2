@@ -1,5 +1,6 @@
 package com.taskmind.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -98,13 +101,40 @@ fun WebSyncSection() {
                         if (on) Scheduler.enqueueSync(context)
                     }
                 },
-                description = "Pushes changes hourly, and whenever you leave the app.",
+                description = "Two-way with the PM app. A change here is sent within seconds, a change " +
+                    "made in the browser or PM is picked up within seconds, and it checks on a " +
+                    "timer as well.",
+            )
+
+            Spacer(Modifier.height(12.dp))
+            Text("Also check every", style = MaterialTheme.typography.titleSmall)
+            SyncStore.INTERVALS.forEach { minutes ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { scope.launch { store.setIntervalMinutes(minutes) } },
+                ) {
+                    RadioButton(
+                        selected = state.intervalMinutes == minutes,
+                        onClick = { scope.launch { store.setIntervalMinutes(minutes) } },
+                    )
+                    Text(
+                        if (minutes == 60) "1 hour" else "$minutes minutes",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            Text(
+                "Works on mobile data as well as Wi-Fi.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             Spacer(Modifier.height(8.dp))
             if (state.lastSuccessAt > 0) {
                 Text(
-                    "Last sent ${DateFormats.full(state.lastSuccessAt)} IST",
+                    "Last synced ${DateFormats.full(state.lastSuccessAt)} IST",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -123,21 +153,15 @@ fun WebSyncSection() {
                     onClick = {
                         scope.launch {
                             busy = true
-                            val result = SyncEngine(AppContainer.get(context), store, secrets).run(force = true)
-                            message = when (result) {
-                                // The store's summary already names both
-                                // directions; re-wording it here would only
-                                // give the two places a chance to disagree.
-                                is SyncEngine.Result.Pushed -> store.current().lastResult
-                                is SyncEngine.Result.Failed -> result.message
-                                SyncEngine.Result.Skipped -> "Nothing to do."
-                            }
+                            // Through the app's own lane, so it never runs
+                            // alongside an automatic sync.
+                            message = AppContainer.get(context).syncLane.syncAndExplain().message
                             busy = false
                         }
                     },
                     enabled = !busy,
                 ) {
-                    Text(if (busy) "Sending..." else "Sync now")
+                    Text(if (busy) "Syncing..." else "Sync now")
                 }
                 OutlinedButton(
                     onClick = {
@@ -168,8 +192,8 @@ fun WebSyncSection() {
             Text(
                 "Your task titles, dates and the evidence quote are sent. Full message text and " +
                     "call transcripts are not, and there is nowhere on the server to put them. " +
-                    "Edits made in the browser arrive here on the next sync; if you change the " +
-                    "same task in both places, the later change wins.",
+                    "Edits made in the browser or PM arrive here within seconds; if you change the " +
+                    "same task in both places at once, the later change wins.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

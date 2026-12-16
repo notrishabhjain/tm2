@@ -51,6 +51,10 @@ column for them in the database, so this cannot start happening by accident.
    that app link the tasks it sends here to the tasks the phone makes from
    them. Optional like the others; the phone (1.44 or later) sends it only
    once the column exists.
+10. And `supabase/schema_v8.sql` — instant sync. It switches on Supabase Realtime
+   for the task tables, so a task made or ticked off in the PM app or the web page
+   reaches the phone in seconds. Optional: without it the phone still syncs on
+   its timer (every 10 minutes by default) and on **Sync now**.
 
 You should see "Success. No rows returned" each time. If you get an error, fix
 it and run the whole file again — every statement in all of these files is safe to
@@ -163,9 +167,10 @@ Tap a tag under the view chips to filter by it; tap it again to clear.
   **Today**, keep it for **Later**, or **Drop** it - and put any task on or off
   today's list. Filter by area.
 
-Changes are not instant on the phone — they arrive on its next sync, which
-happens when you open and leave the app, or hourly. The page marks anything
-still waiting, so you are never guessing.
+With `schema_v8.sql`, changes reach the phone within seconds. Without it they
+arrive on the phone's next check, which you choose in **Settings → Web access →
+Also check every** (5, 10, 15, 30 or 60 minutes), or when you press **Sync now**.
+The page marks anything still waiting, so you are never guessing.
 
 ### If you edit the same task in both places
 
@@ -184,15 +189,19 @@ carries it out. Same for tasks you add here.
 
 ## After that
 
-The phone pushes when you leave the app, and hourly as a safety net. The web
-page re-reads itself every minute while it is open.
+The phone pushes the moment a task changes, checks for browser and PM changes
+on the timer you chose (default 10 minutes), and listens for instant changes
+when `schema_v8.sql` is in place. It works on mobile data and Wi-Fi alike. The
+web page re-reads itself every minute while it is open.
 
 **Settings → Web access** on the phone shows when it last sent something and
 what happened. Three controls there:
 
 - **Keep the web page up to date** — the master switch. Off means nothing more
   is sent; what is already on the server stays there.
-- **Sync now** — pushes immediately and reports the result on screen.
+- **Also check every** — how often the phone looks for changes on its own.
+- **Sync now** — pushes and pulls immediately and reports the result on screen
+  (the same button sits at the top of the Tasks screen).
 - **Start over** — forgets what it has already sent and what it has already
   read, then does both again from scratch. Use this if the two sides disagree
   and you cannot see why. It cannot lose anything: re-sending overwrites with

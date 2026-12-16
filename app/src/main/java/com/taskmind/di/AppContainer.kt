@@ -263,6 +263,9 @@ class AppContainer(context: Context) {
     /** Answers questions asked on the web page (v1.36). */
     val twinWebBridge: com.taskmind.sync.TwinWebBridge by lazy { com.taskmind.sync.TwinWebBridge(this) }
 
+    /** Syncs with the web mirror and PM from inside the app: on a change, on a timer, on demand. */
+    val syncLane: com.taskmind.sync.SyncLane by lazy { com.taskmind.sync.SyncLane(this) }
+
     val extractionPipeline: ExtractionPipeline by lazy {
         ExtractionPipeline(
             rawCaptureDao = database.rawCaptureDao(),
@@ -359,6 +362,9 @@ class AppContainer(context: Context) {
         // Watches the network from here on, and reads whatever is waiting as
         // soon as one is up.
         instantLane.start()
+        // The same for the web mirror: a timer, and a live connection that
+        // hears about a change made in the browser or in PM.
+        syncLane.start()
     }
 
     /** Human-readable app name for a package, for prompts and the log. */

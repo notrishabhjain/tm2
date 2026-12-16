@@ -876,7 +876,7 @@ There is no place in the web database for full message text or transcripts, so t
 `SETUP.md` in the TaskMind repository has every click. In short:
 
 1. **Supabase.** Create a free project. For India, pick the Mumbai region (ap-south-1).
-2. **The database.** In Supabase's SQL Editor, paste and run each file from the repository's `supabase` folder in order: `schema.sql`, then `schema_v2.sql` to `schema_v7.sql`. Each run should say *Success. No rows returned*. Running a file twice does no harm.
+2. **The database.** In Supabase's SQL Editor, paste and run each file from the repository's `supabase` folder in order: `schema.sql`, then `schema_v2.sql` to `schema_v8.sql`. Each run should say *Success. No rows returned*. Running a file twice does no harm.
 3. **Your login.** Authentication, Users, Add user, Create new user. Tick **Auto Confirm User**. The phone and the browser both sign in with this one account.
 4. **Two values.** From Project Settings, API, copy the **Project URL** and the **anon** (publishable) key. Never use the `service_role` key anywhere.
 5. **The page.** On Vercel, import the repository from GitHub, set **Root Directory** to `web`, and add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` with the two values. Tick Production, Preview and Development for both, then **Deploy**.
@@ -907,20 +907,21 @@ Dates on the web page are read as Indian time, the same as on the phone.
 
 ### How it stays in step
 
-- The phone sends changes when you leave the app, and hourly. The page re-reads every minute while it is open.
-- What you do in the browser reaches the phone at its next sync. To hurry it, open TaskMind and leave it.
-- New tasks and approvals from the browser are created by the phone, so they appear on the phone after that sync. This keeps the same duplicate checks for everything.
+- The phone sends a change within a couple of seconds of you making it, and looks for browser and PM changes on a timer you choose (10 minutes by default; **Also check every** in Web access). The page re-reads every minute while it is open.
+- With `schema_v8.sql` in place, what you do in the browser or the PM app reaches the phone within seconds. Without it, it arrives at the next check. To hurry it, tap **Sync now** (top of the Tasks screen, or in Web access).
+- Sync works the same on mobile data and Wi-Fi.
+- New tasks and approvals from the browser are created by the phone, so they appear on the phone a moment after it picks them up. This keeps the same duplicate checks for everything.
 - If you change the same task in both places, the later change wins. There is no merge.
 
 ### With the PM Workspace app (from 1.44)
 
 The PM Workspace app (a separate project-management page you may also run) uses the same Supabase project and account, and keeps its tasks in step with TaskMind through it. Nothing changes on the phone; it just sees more browser edits.
 
-- A task created there arrives the way one typed on the web page does: the phone creates it at its next sync. From 1.44 the phone also tells the server which queued row the task came from, so the two apps link the right tasks even when two have the same title. Needs `schema_v7.sql`.
+- A task created there arrives the way one typed on the web page does: the phone creates it as soon as it hears about it (seconds, or at the next check). A task ticked off there is completed on the phone the same way, and one you complete on the phone is completed there. From 1.44 the phone also tells the server which queued row the task came from, so the two apps link the right tasks even when two have the same title. Needs `schema_v7.sql`.
 - Moving a task to another project there files it under the matching matter here, once you have paired that project with a matter in the PM app's sync settings. A move to a matter you have since deleted on the phone is ignored, and nothing is ever unfiled from the web.
 - Status, title, notes, dates and priority travel both ways, as they do with the web page. The later change wins.
 
-**Settings, Privacy and security, Web access** on the phone shows when it last sent, plus four controls: **Keep the web page up to date** (the main switch), **Sync now**, **Start over** (sends and reads everything again; nothing is lost), and **Disconnect**.
+**Settings, Privacy and security, Web access** on the phone shows when it last sent, plus these controls: **Keep the web page up to date** (the main switch), **Also check every** (5, 10, 15, 30 minutes or 1 hour), **Sync now**, **Start over** (sends and reads everything again; nothing is lost), and **Disconnect**.
 
 ### If it does not work
 
@@ -931,7 +932,7 @@ The PM Workspace app (a separate project-management page you may also run) uses 
 | The page is empty but the phone says it sent tasks | Sign in to the page with the same account the phone uses. |
 | The page says Almost there | That deployment is missing a Vercel variable; the page names it. Add it for all three environments and redeploy. |
 | The Vercel build fails | Set Root Directory to `web`. |
-| A browser change never reaches the phone | Open the app and leave it, then check the last result in Web access. |
+| A browser or PM change never reaches the phone | Tap **Sync now** (top of Tasks), then check the last result in Web access. Run `schema_v8.sql` for instant delivery. |
 
 To remove the web copy completely, drop the tables in Supabase (the commands are at the end of `SETUP.md`) and tap **Disconnect** on the phone. Every task stays on the phone.
 
@@ -952,7 +953,7 @@ TaskMind keeps your data on the phone and sends only what a job needs, only to s
 | The same provider | Your question with your tasks, today's meetings and, if Search my messages is on, a few short snippets of your own messages | Each Twin question, plan or nudge draft |
 | Your transcription provider (Sarvam unless you changed it) | Call recordings | After each call worth reading |
 | Your mail server | Your sign-in only. TaskMind reads mail and never sends, moves or marks it. | On each mailbox check |
-| Supabase (only if you set up the web page) | Task fields and the short quoted words | When you leave the app, and hourly |
+| Supabase (only if you set up the web page) | Task fields and the short quoted words | When a task changes, and on the check timer |
 | GitHub | A request for the latest version number | Once a day on Wi-Fi |
 
 Screenshots are read on the phone; the picture itself is never uploaded. Free tiers of some AI providers may train on what you send, so check your provider's terms.
@@ -1093,7 +1094,7 @@ On Xiaomi, Redmi and POCO phones, also turn on **Autostart**: Settings, Apps, Pe
 | Real requests are missed | Choose **More**, read the Activity log at DEBUG, run **Test task creation** |
 | Captures pile up under Captures waiting | Check **Model calls** for the error, fix it, then **Retry blocked captures now**. Captures that waited offline are read as soon as the network is back. |
 | Capture stops overnight or when the app is closed | Turn battery optimisation off; on Xiaomi, turn on Autostart |
-| Tasks arrive late, or only on Wi-Fi | On Health, tap Fix beside Mobile data in the background. Keep battery optimisation off and, on Xiaomi, Autostart on. |
+| Tasks arrive late, or only on Wi-Fi | On Health, tap Fix beside Mobile data in the background (Android's Data Saver is what stops mobile-data work, not TaskMind). Keep battery optimisation off and, on Xiaomi, Autostart on. From 1.45 a bad stretch of network no longer counts against a message; it is tried again every two minutes, and the queue is woken every five. |
 | Reminders come late | Allow **Exact alarms** |
 | No notifications at all | Allow **Show notifications**, then **Send a test notification** |
 | The app hangs, or back leaves an empty screen | Update to 1.29.1 or later, which fixes both. Still happening: send the diagnostic report from Health |

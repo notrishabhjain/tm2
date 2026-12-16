@@ -157,13 +157,14 @@ object Scheduler {
                 .setConstraints(unmetered)
                 .build(),
         )
-        // The web mirror. Hourly is the safety net; the push that actually
-        // matters is the one enqueued when the app goes to the background,
-        // which is when a change has just been made.
+        // The web mirror. Every 15 minutes (WorkManager's shortest) is the
+        // safety net; the real cadence is SyncLane's timer, which follows the
+        // interval chosen in Settings, and a sync also runs the moment a task
+        // changes here or in the browser.
         wm(context).enqueueUniquePeriodicWork(
             WORK_SYNC,
-            ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS)
+            ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(connected)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
                 .build(),
@@ -180,6 +181,9 @@ object Scheduler {
      * newer one has strictly fresher data, so there is nothing to preserve.
      */
     fun enqueueSync(context: Context) {
+        // Now, in this process (see SyncLane); the request below is the
+        // safety net for a process that dies first and a phone that is offline.
+        runCatching { AppContainer.get(context).syncLane.kick("queued") }
         wm(context).enqueueUniqueWork(
             WORK_SYNC + ".now",
             ExistingWorkPolicy.REPLACE,
