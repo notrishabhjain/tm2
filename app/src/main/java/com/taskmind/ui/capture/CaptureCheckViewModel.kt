@@ -6,6 +6,7 @@ import com.taskmind.capture.PulseReader
 import com.taskmind.core.CaptureNotes
 import com.taskmind.core.CapturePulse
 import com.taskmind.core.CaptureState
+import com.taskmind.core.ReadReport
 import com.taskmind.core.ReviewState
 import com.taskmind.core.SourceRef
 import com.taskmind.core.SourceType
@@ -14,7 +15,6 @@ import com.taskmind.data.db.entity.ReviewItemEntity
 import com.taskmind.di.AppContainer
 import com.taskmind.work.Scheduler
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -117,12 +117,45 @@ class CaptureCheckViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Everything waiting or stuck, read now. */
     fun readAllNow() {
+        if (reading) return
+        reading = true
         viewModelScope.launch {
-            runCatching { container.extractionPipeline.retryBlockedNow() }
-            Scheduler.enqueueExtraction(container.context)
-            _state.update { it.copy(message = "Reading them now") }
-            delay(4_000)
+            try {
+                val busy = container.instantLane.readingNow
+                _state.update {
+                    it.copy(message = if (busy) "Another read is finishing first, then these are read" else "Reading them now - this can take a minute")
+                }
+                val report = runCatching { container.instantLane.readNow() }
+                    .getOrElse { ReadReport(queued = 1, stillWaiting = 1, problem = it.message ?: it.toString()) }
+                _state.update { it.copy(message = report.summary()) }
+            } finally {
+                reading = false
+            }
             refresh()
+        }
+    }
+
+    private var reading = false
+
+    /** Every message given up on in the last week, back in the queue, then read now. */
+    fun retryAllFailed() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                val dao = container.database.rawCaptureDao()
+                val failed = runCatching {
+                    dao.recentInStates(listOf(CaptureState.FAILED_PERMANENT.name), System.currentTimeMillis() - 7 * DAY, 50)
+                }.getOrDefault(emptyList())
+                failed.filter { it.sourceType == SourceType.NOTIFICATION }.forEach { capture ->
+                    val fp = SourceRef.fingerprint(
+                        packageName = capture.sourceApp.orEmpty(),
+                        senderKey = capture.contextLabel.orEmpty(),
+                        messageText = capture.rawText.orEmpty(),
+                    )
+                    runCatching { container.database.fingerprintDao().deleteByHash(fp) }
+                    dao.requeue(capture.id)
+                }
+            }
+            readAllNow()
         }
     }
 

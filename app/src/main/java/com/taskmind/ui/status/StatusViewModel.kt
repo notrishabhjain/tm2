@@ -154,14 +154,16 @@ class StatusViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Drains everything waiting, now, rather than waiting for the next cycle. */
     fun drainNow() {
-        _state.value = _state.value.copy(message = "Processing queued captures now.")
+        _state.value = _state.value.copy(message = "Processing queued captures now - this can take a minute.")
         viewModelScope.launch {
-            container.database.rawCaptureDao().releaseHeld()
-            // Each of these reads its queue now, in the app, and queues the
-            // same with WorkManager in case the app is closed first.
-            Scheduler.enqueueExtraction(container.context)
+            // Reads the message queue here and now and says what happened.
+            // WorkManager gets the same requests in case the app is closed
+            // first, and carries the calls' side (recordings, transcripts).
+            val report = runCatching { container.instantLane.readNow() }
+                .getOrElse { com.taskmind.core.ReadReport(queued = 1, stillWaiting = 1, problem = it.message ?: it.toString()) }
             Scheduler.enqueueTranscription(container.context)
             Scheduler.enqueueCallDiscovery(container.context)
+            _state.value = _state.value.copy(message = report.summary())
             refresh()
         }
     }

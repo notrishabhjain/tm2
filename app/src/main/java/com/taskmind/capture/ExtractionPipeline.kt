@@ -85,8 +85,12 @@ class ExtractionPipeline(
     /**
      * [burst] false reads the capture on its own, now - for the self-tests,
      * which must not wait a quiet minute for a chat that does not exist.
+     *
+     * [waitForQuiet] false still reads the chat's burst together, but now: a
+     * manual "Read now" must not be answered with "its chat is still talking,
+     * come back later".
      */
-    suspend fun process(capture: RawCaptureEntity, burst: Boolean = true): Outcome {
+    suspend fun process(capture: RawCaptureEntity, burst: Boolean = true, waitForQuiet: Boolean = true): Outcome {
         val rawText = capture.rawText
         if (rawText.isNullOrBlank()) {
             return Outcome.Parked("no text yet - awaiting transcription")
@@ -123,7 +127,7 @@ class ExtractionPipeline(
         // burst (see Burst). Checked before the fingerprint, which is only
         // written when the message is actually read.
         val siblings = if (burst && capture.sourceType == SourceType.NOTIFICATION) burstOf(capture) else emptyList()
-        if (burst && capture.sourceType == SourceType.NOTIFICATION) {
+        if (burst && waitForQuiet && capture.sourceType == SourceType.NOTIFICATION) {
             val ready = Burst.readyAt((siblings + capture).map { line(it) })
             if (ready > now) {
                 (siblings + capture).forEach {
@@ -135,6 +139,16 @@ class ExtractionPipeline(
 
         // Fingerprint check. Cheap pre-inference reject only; the unique index
         // on tasks is what actually prevents duplicates (spec 6.2).
+        //
+        // A fingerprint says "this message was read", so it must only outlive
+        // a read. It is written before the AI is asked (so the check above
+        // stays cheap), which means a request that fails - a rate limit, a
+        // dropped connection, a model that sent nothing - would leave it
+        // behind, and the retry would then be closed as "already read in the
+        // last seven days" without the AI ever seeing the message. [claimed]
+        // remembers what this call wrote so a read that did not happen can
+        // take it back.
+        val claimed = mutableListOf<String>()
         if (capture.sourceType == SourceType.NOTIFICATION) {
             val fingerprint = SourceRef.fingerprint(
                 packageName = capture.sourceApp.orEmpty(),
@@ -149,6 +163,7 @@ class ExtractionPipeline(
                 return Outcome.Rejected("fingerprint seen within 7 days")
             }
             fingerprintDao.insert(FingerprintEntity(fingerprint, now))
+            claimed += fingerprint
         }
 
         // The rest of the burst joins this message. A sibling already seen
@@ -161,6 +176,7 @@ class ExtractionPipeline(
                 false
             } else {
                 fingerprintDao.insert(FingerprintEntity(fp, now))
+                claimed += fp
                 true
             }
         }
@@ -170,18 +186,16 @@ class ExtractionPipeline(
         }
 
         val burstIds = joined.map { it.id } + capture.id
-        val block = contextFor(capture, burstIds)
-        val outcome = when (capture.sourceType) {
-            SourceType.NOTIFICATION ->
-                processMessage(capture, text, settings.verifyPass, settings.ownNames, now, todayKey, settings.aboutMe, block, burstIds)
-            SourceType.CALL, SourceType.CLIPBOARD ->
-                processTranscript(capture, text, settings.verifyPass, now, todayKey, settings.aboutMe, block)
-            SourceType.EMAIL ->
-                processEmail(capture, text, settings, now, todayKey, block)
-            SourceType.MANUAL, SourceType.REVIEW -> {
-                rawCaptureDao.setState(capture.id, CaptureState.DONE)
-                Outcome.Done(0, 0, 0)
-            }
+        val outcome = try {
+            readCapture(capture, text, settings, now, todayKey, burstIds)
+        } catch (t: Throwable) {
+            releaseFingerprints(claimed)
+            throw t
+        }
+        // Not read (a failure that will be retried, a pause, a rate limit):
+        // the message has not been seen, so it may not count as seen.
+        if (outcome is Outcome.Retry || outcome is Outcome.Parked || outcome is Outcome.BudgetHeld || outcome is Outcome.Permanent) {
+            releaseFingerprints(claimed)
         }
         // The burst's other messages end where this one did: read, or set
         // aside. On a failure that will be retried they stay pending, and are
@@ -193,6 +207,33 @@ class ExtractionPipeline(
             }
         }
         return outcome
+    }
+
+    private suspend fun releaseFingerprints(hashes: List<String>) {
+        hashes.forEach { runCatching { fingerprintDao.deleteByHash(it) } }
+    }
+
+    private suspend fun readCapture(
+        capture: RawCaptureEntity,
+        text: String,
+        settings: com.taskmind.data.settings.Settings,
+        now: Long,
+        todayKey: String,
+        burstIds: List<String>,
+    ): Outcome {
+        val block = contextFor(capture, burstIds)
+        return when (capture.sourceType) {
+            SourceType.NOTIFICATION ->
+                processMessage(capture, text, settings.verifyPass, settings.ownNames, now, todayKey, settings.aboutMe, block, burstIds)
+            SourceType.CALL, SourceType.CLIPBOARD ->
+                processTranscript(capture, text, settings.verifyPass, now, todayKey, settings.aboutMe, block)
+            SourceType.EMAIL ->
+                processEmail(capture, text, settings, now, todayKey, block)
+            SourceType.MANUAL, SourceType.REVIEW -> {
+                rawCaptureDao.setState(capture.id, CaptureState.DONE)
+                Outcome.Done(0, 0, 0)
+            }
+        }
     }
 
     /** Other unread messages of the same chat, within the burst window. */
@@ -859,6 +900,35 @@ class ExtractionPipeline(
             logger.write(Stage.EXTRACT, LogLevel.WARN, "extraction failed, retrying (attempt $attempts)", error)
             Outcome.Retry(error, nextAt)
         }
+    }
+
+    /**
+     * Puts back messages that were closed as "already read" without ever being
+     * read: before 1.46.2 a failed first read left its fingerprint behind and
+     * the retry was closed against it. A closed duplicate with no read twin
+     * is one of those; a real duplicate (the same message, delivered twice)
+     * has the twin and stays closed. Returns how many were put back.
+     */
+    suspend fun reviveUnreadDuplicates(): Int {
+        val since = System.currentTimeMillis() - 3L * 24 * 60 * 60 * 1000
+        var revived = 0
+        for (c in rawCaptureDao.recentDuplicates(since, 60)) {
+            val text = c.rawText?.takeIf { it.isNotBlank() } ?: continue
+            if (rawCaptureDao.countReadTwins(c.id, c.sourceApp, c.contextLabel, text) > 0) continue
+            runCatching {
+                fingerprintDao.deleteByHash(SourceRef.fingerprint(c.sourceApp.orEmpty(), c.contextLabel.orEmpty(), text))
+            }
+            rawCaptureDao.requeue(c.id)
+            revived++
+        }
+        if (revived > 0) {
+            logger.write(
+                Stage.EXTRACT,
+                LogLevel.INFO,
+                "put back $revived message(s) that were closed as already read without being read",
+            )
+        }
+        return revived
     }
 
     /**

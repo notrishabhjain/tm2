@@ -165,6 +165,8 @@ fun CaptureCheckScreen(
                     title = "Could not be read",
                     rows = state.failed,
                     expanded = expanded,
+                    action = "Try all again",
+                    onAction = viewModel::retryAllFailed,
                     row = { item ->
                         CaptureRow(item, onOpenPerson) {
                             TextButton(onClick = { viewModel.readAgain(item) }) { Text("Try again") }
