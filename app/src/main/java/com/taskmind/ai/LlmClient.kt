@@ -2,8 +2,10 @@ package com.taskmind.ai
 
 import com.taskmind.core.LlmJson
 import com.taskmind.core.RateLimit
+import com.taskmind.core.ReasoningModels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
@@ -144,11 +146,32 @@ class LlmClient(
         trace: TraceContext,
     ): AiResult<Completion> {
         val startedAt = System.currentTimeMillis()
-        var attempt = post(config, systemPrompt, userPrompt, maxTokens, jsonMode = true)
 
-        val first = attempt.result
-        if (first is AiResult.HttpError && first.code == 400 && mentionsResponseFormat(first.message)) {
-            attempt = post(config, systemPrompt, userPrompt, maxTokens, jsonMode = false)
+        // What to ask for. A model that thinks is asked not to, and given room if
+        // it cannot be stopped; each step below is taken back if the provider
+        // says it does not understand it, and the plain request is the last resort.
+        var jsonMode = true
+        var extras = ReasoningModels.requestExtras(config.model)
+        var tokens = ReasoningModels.budget(config.model, maxTokens, thinkingOff = extras.isNotEmpty())
+        var raised = false
+        var attempt = post(config, systemPrompt, userPrompt, tokens, jsonMode, extras)
+
+        // At most three changes: JSON mode off, thinking switch off, a bigger limit.
+        for (step in 0 until 3) {
+            val r = attempt.result
+            val refused = r is AiResult.HttpError && (r.code == 400 || r.code == 422)
+            when {
+                refused && jsonMode && mentionsResponseFormat((r as AiResult.HttpError).message) -> jsonMode = false
+                refused && extras.isNotEmpty() && ReasoningModels.complainsAboutExtras((r as AiResult.HttpError).message) ->
+                    extras = emptyMap()
+                // A reasoning model that used its limit thinking: ask once more with room.
+                r is AiResult.BadResponse && r.message.startsWith(ReasoningModels.NO_ANSWER) && !raised && tokens < ReasoningModels.RETRY_CEILING -> {
+                    raised = true
+                    tokens = minOf(maxOf(tokens * 3, 4096), ReasoningModels.RETRY_CEILING)
+                }
+                else -> break
+            }
+            attempt = post(config, systemPrompt, userPrompt, tokens, jsonMode, extras)
         }
 
         recorder.record(
@@ -183,11 +206,13 @@ class LlmClient(
         userPrompt: String,
         maxTokens: Int,
         jsonMode: Boolean,
+        extras: Map<String, JsonElement> = emptyMap(),
     ): Attempt {
         val payload: JsonObject = buildJsonObject {
             put("model", config.model)
             put("temperature", 0)
             put("max_tokens", maxTokens)
+            extras.forEach { (key, value) -> put(key, value) }
             if (jsonMode) {
                 putJsonObject("response_format") { put("type", "json_object") }
             }
@@ -237,9 +262,17 @@ class LlmClient(
                         elapsed(),
                     )
                 }
-                val content = LlmJson.chatContent(body)
+                val reply = LlmJson.chatReply(body)
                     ?: return Attempt(
-                        AiResult.BadResponse("no message content in reply: ${body.take(200)}"),
+                        AiResult.BadResponse("not a chat reply: ${body.take(200)}"),
+                        response.code,
+                        body,
+                        elapsed(),
+                    )
+                // "content": null is no answer - say so plainly instead of passing "null" on.
+                val content = reply.content
+                    ?: return Attempt(
+                        AiResult.BadResponse(ReasoningModels.noAnswer(reply.finishReason, reply.reasoning != null)),
                         response.code,
                         body,
                         elapsed(),

@@ -128,22 +128,56 @@ object LlmJson {
 
     // --------------------------------------------------------- response shape
 
-    /** Pulls `choices[0].message.content` out of an OpenAI-compatible reply. */
-    fun chatContent(body: String): String? {
+    /** What one chat-completion reply carried. */
+    data class Reply(
+        /** The answer, or null when the model sent none (JSON `null`, empty, or only thinking). */
+        val content: String?,
+        /** The model's thinking, when the provider returns it separately. */
+        val reasoning: String?,
+        /** Why it stopped: "stop", "length" (ran out of budget), ... */
+        val finishReason: String?,
+    )
+
+    /**
+     * Pulls the answer out of an OpenAI-compatible reply.
+     *
+     * A reasoning model can send `"content": null` - the answer was never
+     * written because its thinking used the whole output limit - with the
+     * thinking in `reasoning_content` or `reasoning`. JSON `null` is a
+     * primitive whose text is "null", so reading it naively hands the string
+     * "null" on as if it were the model's answer. Here it is no answer. When
+     * the answer is missing but the thinking field holds a whole JSON object
+     * (some servers file the answer there), that object is used.
+     *
+     * Returns null only when the body is not a chat completion at all.
+     */
+    fun chatReply(body: String): Reply? {
         val obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null
         val choices = obj["choices"] as? JsonArray ?: return null
         val first = choices.firstOrNull()?.jsonObject ?: return null
-        val message = first["message"]?.jsonObject
-        val content = message?.get("content")
-        if (content is JsonPrimitive) return content.content
-        // Some providers return content as an array of parts.
-        if (content is JsonArray) {
-            return content.joinToString("") { part ->
-                (part as? JsonObject)?.get("text")?.jsonPrimitive?.content.orEmpty()
-            }
+        val message = first["message"] as? JsonObject
+        val finish = (first["finish_reason"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+
+        fun text(e: JsonElement?): String? = (e as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+
+        var content: String? = when (val c = message?.get("content")) {
+            is JsonPrimitive -> text(c)
+            // Some providers return content as an array of parts.
+            is JsonArray -> c.joinToString("") { part -> text((part as? JsonObject)?.get("text")).orEmpty() }
+            else -> null
+        } ?: text(first["text"])
+        val reasoning = text(message?.get("reasoning_content")) ?: text(message?.get("reasoning"))
+
+        if (content.isNullOrBlank()) {
+            content = null
+            val held = reasoning?.trim()
+            if (held != null && held.startsWith("{") && parseObject(held) != null) content = held
         }
-        return (first["text"] as? JsonPrimitive)?.content
+        return Reply(content, reasoning?.takeIf { it.isNotBlank() }, finish)
     }
+
+    /** Pulls `choices[0].message.content` out of an OpenAI-compatible reply. */
+    fun chatContent(body: String): String? = chatReply(body)?.content
 
     fun usageTokens(body: String): Int? {
         val obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null

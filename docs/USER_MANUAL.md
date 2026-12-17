@@ -1108,6 +1108,7 @@ On Xiaomi, Redmi and POCO phones, also turn on **Autostart**: Settings, Apps, Pe
 | Real requests are missed | Choose **More**, read the Activity log at DEBUG, run **Test task creation** |
 | Captures pile up under Captures waiting | Check **Model calls** for the error, fix it, then **Retry blocked captures now**. Captures that waited offline are read as soon as the network is back. |
 | Capture stops overnight or when the app is closed | Turn battery optimisation off; on Xiaomi, turn on Autostart |
+| "bad response: model output was not JSON: null", or "the model sent no answer" | A reasoning ("thinking") model, such as NVIDIA's Nemotron or Qwen3, spent its whole output limit thinking and never wrote the answer | From 1.46.1 TaskMind asks these models not to think, gives them more room if they still do, and says plainly when a model sends nothing. If it still happens, pick a non-reasoning model (for NVIDIA: a Llama or Mistral instruct model), and use **Test connection** in Settings, AI to check it |
 | Tasks arrive late, or only on Wi-Fi | On Health, tap Fix beside Mobile data in the background (Android's Data Saver is what stops mobile-data work, not TaskMind). Keep battery optimisation off and, on Xiaomi, Autostart on. From 1.45 a bad stretch of network no longer counts against a message; it is tried again every two minutes, and the queue is woken every five. |
 | Reminders come late | Allow **Exact alarms** |
 | No notifications at all | Allow **Show notifications**, then **Send a test notification** |
