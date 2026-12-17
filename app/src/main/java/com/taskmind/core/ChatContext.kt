@@ -20,7 +20,24 @@ import java.util.Locale
  */
 object ChatContext {
 
-    data class Line(val at: Long, val sender: String, val text: String)
+    /**
+     * Which conversation a line comes from. A person is often one conversation
+     * spread over channels - a call, then "as we discussed" on WhatsApp - so
+     * the model is told which channel each line is from instead of being handed
+     * one undifferentiated pile.
+     */
+    enum class Channel {
+        /** The chat or thread the new message belongs to. */
+        CHAT,
+
+        /** Their WhatsApp chat with the user, read next to a call with them. */
+        MESSAGES,
+
+        /** A call with this person: what was discussed, and what was agreed. */
+        CALL,
+    }
+
+    data class Line(val at: Long, val sender: String, val text: String, val channel: Channel = Channel.CHAT)
 
     data class OpenTask(val id: String, val title: String, val dueAt: Long?, val matter: String?)
 
@@ -47,17 +64,30 @@ object ChatContext {
     }
 
     const val MAX_RECENT = 10
+
+    /** Recent calls with the person, and their chat read beside a call. */
+    const val MAX_CALLS = 3
+    const val MAX_MESSAGES = 12
     const val MAX_TASKS = 10
     const val MAX_MATTERS = 15
     const val RECENT_WINDOW_MILLIS = 48L * 60 * 60 * 1000
     private const val MAX_LINE = 280
+
+    /** A call summary says more than a chat line, and is the part worth keeping whole. */
+    private const val MAX_CALL_LINE = 700
 
     private val TIME = DateTimeFormatter.ofPattern("EEE HH:mm", Locale.ENGLISH)
     private val DUE = DateTimeFormatter.ofPattern("EEE d MMM HH:mm", Locale.ENGLISH)
 
     /** Caps each list, keeping the most relevant: the newest chat lines. */
     fun block(recent: List<Line>, tasks: List<OpenTask>, matters: List<Matter>): Block = Block(
-        recent = recent.sortedBy { it.at }.takeLast(MAX_RECENT),
+        recent = recent.sortedBy { it.at }.let { all ->
+            // Each channel keeps its own newest few, so a busy chat cannot push
+            // the call that explains it out of the prompt.
+            fun last(channel: Channel, n: Int) = all.filter { it.channel == channel }.takeLast(n)
+            (last(Channel.CHAT, MAX_RECENT) + last(Channel.MESSAGES, MAX_MESSAGES) + last(Channel.CALL, MAX_CALLS))
+                .sortedBy { it.at }
+        },
         tasks = tasks.take(MAX_TASKS),
         matters = matters.distinctBy { it.name.lowercase() }.take(MAX_MATTERS),
     )
@@ -66,15 +96,21 @@ object ChatContext {
     fun render(block: Block): String {
         if (block.isEmpty) return ""
         return buildString {
-            if (block.recent.isNotEmpty()) {
-                append("Earlier in this chat (oldest first):\n")
-                block.recent.forEach { line ->
-                    append('[').append(format(TIME, line.at)).append("] ")
-                    append(line.sender).append(": ")
-                    append(line.text.replace('\n', ' ').take(MAX_LINE)).append('\n')
-                }
-                append('\n')
-            }
+            section(
+                "Earlier in this chat (oldest first):",
+                block.recent.filter { it.channel == Channel.CHAT },
+                MAX_LINE,
+            )
+            section(
+                "Their WhatsApp chat with the user, both sides (oldest first):",
+                block.recent.filter { it.channel == Channel.MESSAGES },
+                MAX_LINE,
+            )
+            section(
+                "Calls with this person (oldest first):",
+                block.recent.filter { it.channel == Channel.CALL },
+                MAX_CALL_LINE,
+            )
             if (block.tasks.isNotEmpty()) {
                 append("The user's open tasks with this person or group:\n")
                 block.tasks.forEachIndexed { i, t ->
@@ -91,6 +127,17 @@ object ChatContext {
                 append('\n')
             }
         }
+    }
+
+    private fun StringBuilder.section(heading: String, lines: List<Line>, maxLine: Int) {
+        if (lines.isEmpty()) return
+        append(heading).append('\n')
+        lines.forEach { line ->
+            append('[').append(format(TIME, line.at)).append("] ")
+            append(line.sender).append(": ")
+            append(line.text.replace('\n', ' ').take(maxLine)).append('\n')
+        }
+        append('\n')
     }
 
     /** "T2", "t2", "#2" or "2" -> the id of the second open task, or null. */

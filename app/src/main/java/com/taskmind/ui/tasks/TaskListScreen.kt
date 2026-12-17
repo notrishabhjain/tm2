@@ -948,7 +948,7 @@ private fun ActiveFilters(
 private fun tagColor(kind: AutoTagger.Kind): Color = when (kind) {
     AutoTagger.Kind.PERSON -> MaterialTheme.colorScheme.primary
     AutoTagger.Kind.GROUP -> MaterialTheme.colorScheme.tertiary
-    AutoTagger.Kind.TOPIC -> MaterialTheme.colorScheme.secondary
+    AutoTagger.Kind.TOPIC, AutoTagger.Kind.TYPE -> MaterialTheme.colorScheme.secondary
     AutoTagger.Kind.APP, AutoTagger.Kind.SOURCE -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 

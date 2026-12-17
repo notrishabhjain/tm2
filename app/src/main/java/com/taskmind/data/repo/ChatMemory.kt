@@ -78,7 +78,9 @@ class ChatMemory(
                     // A call with them in the last days (v1.38): "as discussed on
                     // the call" is then read against what the call said.
                     if (chat.group == null) {
-                        callNotes?.invoke(chat.sender, capture.occurredAt - LINK_WINDOW_MILLIS, capture.occurredAt).orEmpty()
+                        callNotes?.invoke(chat.sender, capture.occurredAt - LINK_WINDOW_MILLIS, capture.occurredAt)
+                            .orEmpty()
+                            .map { it.copy(channel = ChatContext.Channel.CALL) }
                     } else {
                         emptyList()
                     }
@@ -87,8 +89,15 @@ class ChatMemory(
             // A call with someone, read next to their recent WhatsApp chat
             // (v1.38), so the call can update the task the chat made instead
             // of making a second one, and "the thing I sent you" has a meaning.
+            // Earlier calls with them ride along: "as I said last time".
             runCatching {
-                personChat?.invoke(chat.sender, capture.occurredAt - LINK_WINDOW_MILLIS, capture.occurredAt).orEmpty()
+                personChat?.invoke(chat.sender, capture.occurredAt - LINK_WINDOW_MILLIS, capture.occurredAt)
+                    .orEmpty()
+                    .map { it.copy(channel = ChatContext.Channel.MESSAGES) }
+            }.getOrDefault(emptyList()) + runCatching {
+                callNotes?.invoke(chat.sender, capture.occurredAt - EARLIER_CALLS_MILLIS, capture.occurredAt - 1)
+                    .orEmpty()
+                    .map { it.copy(channel = ChatContext.Channel.CALL) }
             }.getOrDefault(emptyList())
         } else {
             emptyList()
@@ -234,6 +243,9 @@ class ChatMemory(
     private companion object {
         /** How far back a call and a chat with the same person are read together (v1.38). */
         const val LINK_WINDOW_MILLIS = 3L * 24 * 60 * 60 * 1000
+
+        /** Earlier calls are worth a week: a promise made on Monday is still live on Friday. */
+        const val EARLIER_CALLS_MILLIS = 7L * 24 * 60 * 60 * 1000
         /** Wider than the context, because other chats in the same app are filtered out after. */
         const val RECENT_SCAN = 60
         const val OPEN_SCAN = 300

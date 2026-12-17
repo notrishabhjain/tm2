@@ -112,7 +112,9 @@ class IntakeFunnel(
         }
 
         // ---- 3. Normalise ------------------------------------------------
-        val title = Normalize.tidyTitle(rawTitle)
+        // What you typed or approved by hand is left exactly as written; what the
+        // app captured is kept short enough to read at a glance.
+        val title = if (userConfirmed) Normalize.tidyTitle(rawTitle) else com.taskmind.core.TaskTitle.tidy(rawTitle)
         if (title.isBlank()) return IntakeResult.Invalid("title blank after normalisation")
         val titleKey = Normalize.titleKey(title)
 

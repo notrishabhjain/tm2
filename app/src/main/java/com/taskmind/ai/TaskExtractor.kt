@@ -186,7 +186,7 @@ class CloudTaskExtractor(
             config = config,
             systemPrompt = promptProvider().notificationSystem,
             userPrompt = user,
-            maxTokens = 600,
+            maxTokens = 800,
             trace = TraceContext(
                 kind = RecordedCall.KIND_MESSAGE,
                 rawCaptureId = input.rawCaptureId,
@@ -253,7 +253,7 @@ class CloudTaskExtractor(
             config = config,
             systemPrompt = promptProvider().callSystem,
             userPrompt = user,
-            maxTokens = 2000,
+            maxTokens = 2400,
             trace = TraceContext(
                 kind = RecordedCall.KIND_TRANSCRIPT,
                 rawCaptureId = input.rawCaptureId,

@@ -231,7 +231,7 @@ class AppContainer(context: Context) {
                         .firstOrNull { com.taskmind.core.PersonMatch.same(it.chat, person) }
                     chat?.let { c ->
                         memoryStore.between(c.chat, from, to, limit = 15).map {
-                            com.taskmind.core.ChatContext.Line(it.at, if (it.fromMe) "The user (me) on WhatsApp" else "${it.sender} on WhatsApp", it.body)
+                            com.taskmind.core.ChatContext.Line(it.at, if (it.fromMe) "The user (me)" else it.sender, it.body)
                         }
                     }.orEmpty()
                 }
@@ -239,8 +239,24 @@ class AppContainer(context: Context) {
             callNotes = { person, from, to ->
                 database.callRecordDao().summarizedBetween(from, to, 20)
                     .filter { com.taskmind.core.PersonMatch.same(it.contactName ?: it.phoneNumber, person) }
-                    .take(2)
-                    .map { com.taskmind.core.ChatContext.Line(it.startTime, "Call with ${it.contactName ?: person} (summary)", it.summary.orEmpty()) }
+                    .take(com.taskmind.core.ChatContext.MAX_CALLS)
+                    .map { call ->
+                        // Who rang whom and for how long, then what was said and
+                        // agreed: enough to read "as we discussed" against.
+                        val how = when (call.direction) {
+                            com.taskmind.core.CallDirection.OUTGOING -> "the user called them"
+                            com.taskmind.core.CallDirection.INCOMING -> "they called the user"
+                            else -> "a call"
+                        }
+                        val minutes = call.durationSeconds?.let { (it + 30) / 60 }?.takeIf { it > 0 }
+                        val length = if (minutes != null) ", about $minutes min" else ""
+                        com.taskmind.core.ChatContext.Line(
+                            call.startTime,
+                            "Call with ${call.contactName ?: person} ($how$length)",
+                            call.summary.orEmpty(),
+                            com.taskmind.core.ChatContext.Channel.CALL,
+                        )
+                    }
             },
             myReplies = { chat, from, to ->
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
