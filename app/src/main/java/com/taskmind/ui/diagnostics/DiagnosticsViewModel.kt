@@ -130,15 +130,10 @@ class DiagnosticsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun retryBlockedCaptures() {
         viewModelScope.launch {
-            container.runtimeStateStore.clearCooldowns()
-            val released = runCatching { container.extractionPipeline.retryBlockedNow() }.getOrDefault(0)
-            _ui.value = _ui.value.copy(
-                message = if (released == 0) {
-                    "Nothing was blocked."
-                } else {
-                    "$released capture(s) queued for another try."
-                },
-            )
+            _ui.value = _ui.value.copy(message = "Trying them again now - this can take a minute.")
+            val report = runCatching { container.instantLane.readNow() }
+                .getOrElse { com.taskmind.core.ReadReport(queued = 1, stillWaiting = 1, problem = it.message ?: it.toString()) }
+            _ui.value = _ui.value.copy(message = report.summary())
         }
     }
 

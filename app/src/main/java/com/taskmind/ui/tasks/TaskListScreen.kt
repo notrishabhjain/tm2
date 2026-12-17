@@ -184,6 +184,14 @@ fun TaskListScreen(
     var showCleanup by remember { mutableStateOf(false) }
     val cleanup by viewModel.cleanup.collectAsStateWithLifecycle()
 
+    // What "Read now" really did (v1.46.2): said once, in words, never assumed.
+    val readNote by viewModel.readNote.collectAsStateWithLifecycle()
+    LaunchedEffect(readNote) {
+        val text = readNote ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(text, withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long)
+        viewModel.clearReadNote()
+    }
+
     // Spec 16: undo for every destructive action, via snackbar.
     LaunchedEffect(undo) {
         val action = undo ?: return@LaunchedEffect

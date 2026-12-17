@@ -200,12 +200,34 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
 
     /** The banner's button for "read them now" and "stuck" problems. */
     fun retryCaptureNow() {
+        if (readingNow) return
+        readingNow = true
         viewModelScope.launch {
-            runCatching { container.extractionPipeline.retryBlockedNow() }
-            com.taskmind.work.Scheduler.enqueueExtraction(container.context)
-            kotlinx.coroutines.delay(5_000)
+            try {
+                _readNote.value = if (container.instantLane.readingNow) {
+                    "Another read is finishing first, then these are read"
+                } else {
+                    "Reading them now - this can take a minute"
+                }
+                val report = runCatching { container.instantLane.readNow() }
+                    .getOrElse { com.taskmind.core.ReadReport(queued = 1, stillWaiting = 1, problem = it.message ?: it.toString()) }
+                _readNote.value = report.summary()
+            } finally {
+                readingNow = false
+            }
             _pulse.value = runCatching { readPulse() }.getOrNull()
         }
+    }
+
+    private var readingNow = false
+
+    private val _readNote = MutableStateFlow<String?>(null)
+
+    /** What the last "Read now" did, shown once as a message. */
+    val readNote: StateFlow<String?> = _readNote.asStateFlow()
+
+    fun clearReadNote() {
+        _readNote.value = null
     }
 
     private val profiles = ProfileStore(container.context)

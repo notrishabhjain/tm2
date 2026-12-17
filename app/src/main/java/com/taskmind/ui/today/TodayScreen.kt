@@ -175,6 +175,13 @@ fun TodayScreen(
         snackbar.showSnackbar(text)
         review.clearMessage()
     }
+    // What "Read now" really did (v1.46.2): said once, in words, never assumed.
+    val readNote by viewModel.readNote.collectAsStateWithLifecycle()
+    LaunchedEffect(readNote) {
+        val text = readNote ?: return@LaunchedEffect
+        snackbar.showSnackbar(text, withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long)
+        viewModel.clearReadNote()
+    }
 
     val mine = state.todayTasks + state.carriedTasks
     Scaffold(

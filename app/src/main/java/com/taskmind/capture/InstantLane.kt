@@ -6,6 +6,7 @@ import android.net.Network
 import androidx.core.content.getSystemService
 import com.taskmind.core.CaptureState
 import com.taskmind.core.LogLevel
+import com.taskmind.core.ReadReport
 import com.taskmind.core.Stage
 import com.taskmind.diagnostics.NetworkState
 import com.taskmind.di.AppContainer
@@ -58,7 +59,15 @@ class InstantLane(private val container: AppContainer) {
     private val started = AtomicBoolean(false)
 
     /** What a pass over a queue did. [retry] is true when something failed and will be tried again. */
-    data class Pass(val read: Int, val retry: Boolean)
+    data class Pass(
+        val read: Int,
+        val retry: Boolean,
+        val tasks: Int = 0,
+        val maybes: Int = 0,
+        val noTask: Int = 0,
+        /** The first reason something was not read, in the provider's own words where it has them. */
+        val problem: String? = null,
+    )
 
     /**
      * Starts watching the network, once per process: captures that arrived
@@ -133,13 +142,17 @@ class InstantLane(private val container: AppContainer) {
      * stay due on purpose (no key yet, a provider cooldown), and re-reading
      * them in a loop would spin without doing anything.
      */
-    private suspend fun passMessages(): Pass {
+    private suspend fun passMessages(force: Boolean = false): Pass {
         val dao = container.database.rawCaptureDao()
         val pipeline = container.extractionPipeline
         dao.releaseHeld()
         pipeline.releaseBlockedIfConfigChanged()
 
         var read = 0
+        var tasks = 0
+        var maybes = 0
+        var noTask = 0
+        var problem: String? = null
         var retry = false
         var rounds = 0
         while (rounds++ < MAX_ROUNDS) {
@@ -151,13 +164,32 @@ class InstantLane(private val container: AppContainer) {
                 // burst is already done; the batch was fetched before that.
                 val fresh = dao.byId(capture.id) ?: continue
                 if (fresh.state != CaptureState.PENDING_EXTRACTION) continue
-                when (pipeline.process(fresh)) {
-                    is ExtractionPipeline.Outcome.Retry -> retry = true
+                when (val outcome = pipeline.process(fresh, waitForQuiet = !force)) {
+                    is ExtractionPipeline.Outcome.Retry -> {
+                        retry = true
+                        if (problem == null) problem = outcome.reason
+                    }
                     is ExtractionPipeline.Outcome.Deferred -> progressed++
-                    is ExtractionPipeline.Outcome.Parked -> Unit
-                    else -> {
+                    is ExtractionPipeline.Outcome.Parked -> if (problem == null) problem = outcome.reason
+                    is ExtractionPipeline.Outcome.BudgetHeld -> {
+                        progressed++
+                        if (problem == null) problem = outcome.reason
+                    }
+                    is ExtractionPipeline.Outcome.Permanent -> {
+                        progressed++
+                        if (problem == null) problem = outcome.reason
+                    }
+                    is ExtractionPipeline.Outcome.Done -> {
                         progressed++
                         read++
+                        tasks += outcome.created
+                        maybes += outcome.review
+                        if (outcome.created + outcome.review + outcome.updated == 0) noTask++
+                    }
+                    is ExtractionPipeline.Outcome.Rejected -> {
+                        progressed++
+                        read++
+                        noTask++
                     }
                 }
             }
@@ -166,8 +198,58 @@ class InstantLane(private val container: AppContainer) {
 
         val next = dao.nextDueAfter(CaptureState.PENDING_EXTRACTION, System.currentTimeMillis())
         if (next != null) wakeAt(next)
-        return Pass(read, retry)
+        return Pass(read, retry, tasks, maybes, noTask, problem)
     }
+
+    /**
+     * What "Read now" does: everything waiting is read this instant, and the
+     * answer says what actually happened.
+     *
+     * It differs from a kick in the ways that made the button a show. Messages
+     * on a retry timer or in a quiet-minute wait are made due (the queue skips
+     * anything whose time has not come); a stored rate-limit hold is lifted so
+     * the provider is really asked, and a still-limited provider says so by
+     * answering; a chat that is still talking is read as one burst now instead
+     * of being deferred again; and the pass runs here, in the caller's
+     * coroutine, after any pass already running, so the report is about this
+     * read and not a guess.
+     */
+    suspend fun readNow(): ReadReport {
+        val dao = container.database.rawCaptureDao()
+        val pipeline = container.extractionPipeline
+        container.runtimeStateStore.clearCooldowns()
+        dao.releaseHeld()
+        runCatching { pipeline.retryBlockedNow() }
+        runCatching { pipeline.reviveUnreadDuplicates() }
+        dao.wakePending()
+        val queued = dao.countByState(CaptureState.PENDING_EXTRACTION)
+        // Calls waiting for their transcript or their recording go on too.
+        kickAudio("read now")
+        kickDiscovery("read now")
+        if (queued == 0) return ReadReport()
+        container.logger.write(Stage.WORKER, LogLevel.INFO, "read now: $queued waiting message(s) sent for reading", "")
+
+        if (!NetworkState.isUsable(context)) {
+            // WorkManager's request waits for a network, and so does the
+            // callback registered in start().
+            runCatching { Scheduler.enqueueExtraction(context) }
+            return ReadReport(queued = queued, stillWaiting = queued, offline = true)
+        }
+        val pass = messageLock.withLock { passMessages(force = true) }
+        val left = dao.countByState(CaptureState.PENDING_EXTRACTION)
+        return ReadReport(
+            queued = queued,
+            read = pass.read,
+            tasks = pass.tasks,
+            maybes = pass.maybes,
+            noTask = pass.noTask,
+            stillWaiting = left,
+            problem = pass.problem,
+        )
+    }
+
+    /** True while a message pass is running, so a manual read can say it is waiting its turn. */
+    val readingNow: Boolean get() = messageLock.isLocked
 
     /**
      * Comes back at [at] - the moment a chat has been quiet long enough, or a

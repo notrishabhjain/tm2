@@ -177,9 +177,9 @@ Nothing TaskMind reads is thrown away without a trace. **Not yet tasks** (from t
 
 | Section | What it is | What you can do |
 | --- | --- | --- |
-| Waiting to be read | Messages and calls still in the queue, or held while the AI is paused | **Read now** |
+| Waiting to be read | Messages and calls still in the queue, or held while the AI is paused | **Read now**: sends every waiting message to the AI this instant (retry timers, "chat still talking" waits and rate-limit holds are lifted), then says what happened, for example "Read 5 messages: 2 tasks added, 1 maybe to decide", or why nothing could be read |
 | Stuck | The AI provider refused them (a key, model or billing problem) | **Try again** once it is fixed |
-| Could not be read | Tried several times and given up on | **Try again** |
+| Could not be read | Tried several times and given up on | **Try again** on one, or **Try all again** |
 | Set aside | The AI found a task but judged it probably not one: not sure enough to ask you, rejected by the second check, or your phone's quick read the AI disagreed with | **Add** (all of them are also under Inbox, **Dropped**) |
 | Read, no task found | The AI read the message and saw no task, with its reason | **Make it a task** (a maybe you edit and add) or **Read again** |
 | Skipped by the filter | Group messages that did not name you, and very short messages, which are not sent to the AI | **Read it** or **Make it a task** |
@@ -1109,6 +1109,7 @@ On Xiaomi, Redmi and POCO phones, also turn on **Autostart**: Settings, Apps, Pe
 | Captures pile up under Captures waiting | Check **Model calls** for the error, fix it, then **Retry blocked captures now**. Captures that waited offline are read as soon as the network is back. |
 | Capture stops overnight or when the app is closed | Turn battery optimisation off; on Xiaomi, turn on Autostart |
 | "bad response: model output was not JSON: null", or "the model sent no answer" | A reasoning ("thinking") model, such as NVIDIA's Nemotron or Qwen3, spent its whole output limit thinking and never wrote the answer | From 1.46.1 TaskMind asks these models not to think, gives them more room if they still do, and says plainly when a model sends nothing. If it still happens, pick a non-reasoning model (for NVIDIA: a Llama or Mistral instruct model), and use **Test connection** in Settings, AI to check it |
+| Tasks sit in the queue, or new messages never become tasks, and **Read now** seems to do nothing | Before 1.46.2, a message whose first read failed (a rate limit, a dropped connection, a model that sent nothing) was closed as "already read" when it was retried, so it was never read. **Read now** also only woke the queue, which skipped anything on a retry timer or in a "chat still talking" wait | From 1.46.2 a failed read no longer marks the message as read, and **Read now** sends every waiting message to the AI at once and reports the result. It also puts back messages from the last three days that were wrongly closed this way. If it reports a reason (a rate limit, a rejected key, no internet), that is what to fix |
 | Tasks arrive late, or only on Wi-Fi | On Health, tap Fix beside Mobile data in the background (Android's Data Saver is what stops mobile-data work, not TaskMind). Keep battery optimisation off and, on Xiaomi, Autostart on. From 1.45 a bad stretch of network no longer counts against a message; it is tried again every two minutes, and the queue is woken every five. |
 | Reminders come late | Allow **Exact alarms** |
 | No notifications at all | Allow **Show notifications**, then **Send a test notification** |

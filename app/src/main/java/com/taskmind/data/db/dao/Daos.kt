@@ -108,6 +108,53 @@ interface RawCaptureDao {
     )
     suspend fun recentInStates(states: List<String>, since: Long, limit: Int): List<RawCaptureEntity>
 
+    /**
+     * Makes every waiting message due this instant, with a fresh set of
+     * attempts: what "Read now" is. A retry timer (30 s up to 6 h), a chat's
+     * quiet minute and a rate-limit hold all live in nextAttemptAt, and the
+     * work queue skips anything whose time has not come - so without this a
+     * manual read woke the queue and the queue found nothing due.
+     * Recordings still waiting for their transcript are not touched.
+     */
+    @Query(
+        """
+        UPDATE raw_captures
+        SET nextAttemptAt = NULL, attemptCount = 0
+        WHERE state = 'PENDING_EXTRACTION' AND rawText IS NOT NULL AND rawText != ''
+        """,
+    )
+    suspend fun wakePending(): Int
+
+    /**
+     * Messages closed as "already read" since [since], oldest first. Before
+     * 1.46.2 a message whose first read failed was closed this way on its
+     * retry, so some of these were never read at all.
+     */
+    @Query(
+        """
+        SELECT * FROM raw_captures
+        WHERE state = 'REJECTED' AND sourceType = 'NOTIFICATION'
+          AND lastError LIKE 'duplicate: %' AND capturedAt >= :since
+        ORDER BY occurredAt ASC
+        LIMIT :limit
+        """,
+    )
+    suspend fun recentDuplicates(since: Long, limit: Int): List<RawCaptureEntity>
+
+    /**
+     * How many other captures of exactly this message were really read (task
+     * made, or read and judged not a task). A closed duplicate with none was
+     * never read.
+     */
+    @Query(
+        """
+        SELECT COUNT(*) FROM raw_captures
+        WHERE id != :id AND sourceApp IS :app AND contextLabel IS :label AND rawText = :text
+          AND (state = 'DONE' OR (state = 'REJECTED' AND COALESCE(lastError, '') NOT LIKE 'duplicate: %'))
+        """,
+    )
+    suspend fun countReadTwins(id: String, app: String?, label: String?, text: String): Int
+
     /** Back to the queue, as if new: read again on request (v1.41). */
     @Query("UPDATE raw_captures SET state = 'PENDING_EXTRACTION', attemptCount = 0, lastError = NULL, nextAttemptAt = NULL WHERE id = :id")
     suspend fun requeue(id: String)
