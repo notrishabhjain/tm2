@@ -87,6 +87,9 @@ import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.captureLine
 import com.taskmind.ui.design.taskMeta
 import com.taskmind.ui.review.ReviewViewModel
+import com.taskmind.ui.tasks.CategoryDialog
+import com.taskmind.ui.tasks.SaveSharedState
+import com.taskmind.ui.tasks.SaveSharedViewModel
 import com.taskmind.ui.tasks.TaskEditorSheet
 import com.taskmind.ui.tasks.TaskListViewModel
 import com.taskmind.ui.tasks.TaskView
@@ -130,6 +133,13 @@ fun TodayScreen(
     startWithDump: Boolean = false,
     dumpText: String = "",
     onDumpRequestHandled: () -> Unit = {},
+    /** v1.47: the "Save to TaskMind" sheet for something shared in from another app. */
+    saveShared: SaveSharedViewModel? = null,
+    shareText: String? = null,
+    shareImages: List<android.net.Uri> = emptyList(),
+    onShareHandled: () -> Unit = {},
+    /** A shared conversation is read as one, on the Import screen. */
+    onReadAsConversation: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pulse by viewModel.pulse.collectAsStateWithLifecycle()
@@ -149,6 +159,19 @@ fun TodayScreen(
     var showEditor by rememberSaveable { mutableStateOf(false) }
     var showDump by remember { mutableStateOf(false) }
     var dumpStart by remember { mutableStateOf("") }
+    // v1.47: a category for the selected tasks.
+    var pickingCategory by remember { mutableStateOf(false) }
+    val share by (saveShared?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(SaveSharedState()) })
+        .collectAsStateWithLifecycle()
+    LaunchedEffect(shareText, shareImages) {
+        val vm = saveShared ?: return@LaunchedEffect
+        when {
+            shareText != null -> vm.start(shareText)
+            shareImages.isNotEmpty() -> vm.startImages(context, shareImages)
+            else -> return@LaunchedEffect
+        }
+        onShareHandled()
+    }
 
     // Today always shows the day, whatever the list was left on.
     LaunchedEffect(Unit) { if (state.view != TaskView.FOCUS) viewModel.setView(TaskView.FOCUS) }
@@ -196,6 +219,7 @@ fun TodayScreen(
                     onDelete = viewModel::bulkDelete,
                     onSelectAll = { viewModel.selectAll(mine.map { it.id }) }
                         .takeIf { mine.any { it.id !in state.selection } },
+                    onCategory = { pickingCategory = true },
                 )
             }
         },
@@ -422,10 +446,71 @@ fun TodayScreen(
     if (showEditor) {
         TaskEditorSheet(
             onDismiss = { showEditor = false },
-            onSave = { title, notes, dueAt, priority, tags, reminderAt, rule ->
-                viewModel.createTask(title, notes, dueAt, priority, null, tags, reminderAt, rule)
+            onSave = { title, notes, dueAt, priority, tags, reminderAt, rule, area ->
+                viewModel.createTask(title, notes, dueAt, priority, null, tags, reminderAt, rule, area = area)
                 showEditor = false
             },
+            areas = state.areas,
+            onNewArea = { viewModel.addArea(it) },
+        )
+    }
+    if (share.open && saveShared != null) {
+        androidx.compose.runtime.key(share.session) {
+        TaskEditorSheet(
+            heading = "Save to TaskMind",
+            prefill = share.prefill,
+            status = share.status,
+            reading = share.reading,
+            areas = state.areas,
+            onNewArea = { viewModel.addArea(it) },
+            onDismiss = { saveShared.close() },
+            onSave = { title, notes, dueAt, priority, tags, reminderAt, rule, area ->
+                // A saved share is a thing to do sometime, not today's plan.
+                viewModel.createTask(
+                    title, notes, dueAt, priority, null, tags, reminderAt, rule,
+                    area = area,
+                    planToday = false,
+                    onResult = { id ->
+                        scope.launch {
+                            snackbar.showSnackbar(
+                                if (id == null) "Could not save that" else if (area != null) "Saved to $area" else "Saved to your tasks",
+                            )
+                        }
+                    },
+                )
+                saveShared.close()
+            },
+            footer = {
+                if (share.text.isNotBlank()) {
+                    val conversation = com.taskmind.core.SharedItem.isConversation(share.text)
+                    TextButton(
+                        onClick = {
+                            val text = share.text
+                            saveShared.close()
+                            if (conversation) {
+                                onReadAsConversation(text)
+                            } else {
+                                dumpStart = text
+                                showDump = true
+                            }
+                        },
+                    ) {
+                        Text(if (conversation) "Read it as a conversation instead" else "Find several tasks in it instead")
+                    }
+                }
+            },
+        )
+        }
+    }
+    if (pickingCategory) {
+        CategoryDialog(
+            count = state.selection.size,
+            areas = state.areas,
+            onPick = { area ->
+                viewModel.bulkSetArea(area)
+                pickingCategory = false
+            },
+            onDismiss = { pickingCategory = false },
         )
     }
     if (showDump) {

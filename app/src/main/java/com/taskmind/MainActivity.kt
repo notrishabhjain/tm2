@@ -63,6 +63,8 @@ import com.taskmind.ui.status.StatusViewModel
 import com.taskmind.ui.tasks.TaskDetailScreen
 import com.taskmind.ui.tasks.TaskDetailViewModel
 import com.taskmind.ui.tasks.TaskListScreen
+import com.taskmind.core.SharedItem
+import com.taskmind.ui.tasks.SaveSharedViewModel
 import com.taskmind.ui.tasks.TaskListViewModel
 import com.taskmind.ui.tasks.TaskView
 import com.taskmind.ui.today.TodayScreen
@@ -369,7 +371,10 @@ fun TaskMindNavHost(
     // window that looked exactly like the app had frozen.
     val start = when {
         startOnboarding -> Routes.ONBOARDING
-        sharedText != null || sharedImages.isNotEmpty() -> Routes.IMPORT
+        // v1.47: a shared conversation (a chat export, a call transcript) is
+        // read by the transcript reader; anything else - a job post, a link,
+        // a message, a screenshot - opens "Save to TaskMind" on Today.
+        sharedText != null && SharedItem.isConversation(sharedText) -> Routes.IMPORT
         else -> Routes.TASKS
     }
     // Once per launch. After a rotation the navigation restores its own
@@ -377,8 +382,11 @@ fun TaskMindNavHost(
     var startOpened by rememberSaveable { mutableStateOf(false) }
 
     // What the Import screen shows: the text shared at start-up, or later.
-    var shared by remember { mutableStateOf(sharedText) }
-    var images by remember { mutableStateOf(sharedImages) }
+    var shared by remember { mutableStateOf(sharedText?.takeIf { SharedItem.isConversation(it) }) }
+    var images by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    // What "Save to TaskMind" on Today opens with: shared text or pictures.
+    var saveText by remember { mutableStateOf(sharedText?.takeIf { !SharedItem.isConversation(it) }) }
+    var saveImages by remember { mutableStateOf(sharedImages) }
     // The widget's "+" asks for the new-task sheet; the list clears this once
     // it has opened it, so coming back to the list does not open it again.
     var wantNewTask by remember { mutableStateOf(startRoute == MainActivity.ROUTE_NEW_TASK) }
@@ -397,13 +405,17 @@ fun TaskMindNavHost(
         val next = incoming ?: return@LaunchedEffect
         val route = next.route
         when {
-            next.sharedText != null -> {
+            next.sharedText != null && SharedItem.isConversation(next.sharedText) -> {
                 shared = next.sharedText
                 navController.navigate(Routes.IMPORT) { launchSingleTop = true }
             }
+            next.sharedText != null -> {
+                saveText = next.sharedText
+                navController.navigate(Routes.TASKS) { launchSingleTop = true }
+            }
             next.images.isNotEmpty() -> {
-                images = next.images
-                navController.navigate(Routes.IMPORT) { launchSingleTop = true }
+                saveImages = next.images
+                navController.navigate(Routes.TASKS) { launchSingleTop = true }
             }
             route == MainActivity.ROUTE_NEW_TASK -> {
                 wantNewTask = true
@@ -449,6 +461,7 @@ fun TaskMindNavHost(
         composable(Routes.TASKS) {
             val vm: TaskListViewModel = viewModel(factory = AppViewModels.factory)
             val review: ReviewViewModel = viewModel(factory = AppViewModels.factory)
+            val saveShared: SaveSharedViewModel = viewModel(factory = AppViewModels.factory)
             TopLevel(MainTab.TODAY, navController) {
                 TodayScreen(
                     viewModel = vm,
@@ -485,6 +498,17 @@ fun TaskMindNavHost(
                     startWithDump = wantDump,
                     dumpText = dumpText,
                     onDumpRequestHandled = { wantDump = false },
+                    saveShared = saveShared,
+                    shareText = saveText,
+                    shareImages = saveImages,
+                    onShareHandled = {
+                        saveText = null
+                        saveImages = emptyList()
+                    },
+                    onReadAsConversation = { text ->
+                        shared = text
+                        navController.navigate(Routes.IMPORT) { launchSingleTop = true }
+                    },
                 )
             }
         }

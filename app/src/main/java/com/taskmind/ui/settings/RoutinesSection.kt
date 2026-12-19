@@ -133,7 +133,7 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text("Area", style = MaterialTheme.typography.labelLarge)
+        Text("Category", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             settings.areas.forEach { a ->
                 FilterChip(selected = area == a, onClick = { area = if (area == a) null else a }, label = { Text(a) })
@@ -169,14 +169,15 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
 fun AreasSection(settings: Settings, viewModel: SettingsViewModel) {
     var draft by remember(settings.areas) { mutableStateOf(settings.areas.joinToString(", ")) }
     SectionCard(
-        title = "Areas",
-        subtitle = "Every task can sit in one area. TaskMind files captured tasks for you; you can change any.",
+        title = "Categories",
+        subtitle = "Every task can sit in one category - Work, Personal, Job, whatever you use. TaskMind files " +
+            "captured tasks for you; you can change any. You can also add one while saving a task.",
     ) {
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it.take(240) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Areas, separated by commas") },
+            label = { Text("Categories, separated by commas") },
         )
         if (draft.trim() != settings.areas.joinToString(", ")) {
             Row {

@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.taskmind.core.Areas
 import com.taskmind.core.Priority
 import com.taskmind.core.QuickAdd
 import com.taskmind.core.Recurrence
@@ -38,6 +41,10 @@ import com.taskmind.ui.theme.PriorityStyle
 /**
  * Manual task entry (spec 16). Everything created here goes through the intake
  * funnel, exactly like a captured commitment.
+ *
+ * Also the "Save to TaskMind" sheet for something shared in (v1.47): it opens
+ * from a [prefill], takes a better reading when one arrives (only into fields
+ * the person has not touched), and every task can be filed under a category.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,20 +58,50 @@ fun TaskEditorSheet(
         tags: List<String>,
         reminderAt: Long?,
         recurrenceRule: String?,
+        area: String?,
     ) -> Unit,
     initialTitle: String = "",
+    prefill: EditorPrefill? = null,
+    /** The person's categories, to file the task under. */
+    areas: List<String> = emptyList(),
+    /** Adds a category they typed; null hides "+ New". */
+    onNewArea: ((String) -> Unit)? = null,
+    heading: String = "New task",
+    /** One line under the heading: what is happening, or what to check. */
+    status: String? = null,
+    /** Something is still being read: a bar shows under the heading. */
+    reading: Boolean = false,
+    /** Below the fields, above the buttons: a way out to another flow. */
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var title by remember { mutableStateOf(initialTitle) }
-    var notes by remember { mutableStateOf("") }
-    var tagsText by remember { mutableStateOf("") }
-    var priority by remember { mutableStateOf(Priority.MEDIUM) }
-    var dueAt by remember { mutableStateOf<Long?>(null) }
+    var title by remember { mutableStateOf(prefill?.title ?: initialTitle) }
+    var notes by remember { mutableStateOf(prefill?.notes.orEmpty()) }
+    var tagsText by remember { mutableStateOf(prefill?.tags?.joinToString(", ").orEmpty()) }
+    var priority by remember { mutableStateOf(prefill?.priority ?: Priority.MEDIUM) }
+    var dueAt by remember { mutableStateOf(prefill?.dueAt) }
+    var area by remember { mutableStateOf(prefill?.area) }
+    // Set by the first change the person makes: from then on a better reading
+    // arriving late never overwrites their work.
+    var edited by remember { mutableStateOf(false) }
+    LaunchedEffect(prefill?.version) {
+        val p = prefill ?: return@LaunchedEffect
+        if (!edited) {
+            title = p.title
+            notes = p.notes
+            tagsText = p.tags.joinToString(", ")
+            priority = p.priority
+            dueAt = p.dueAt
+            area = p.area
+        }
+    }
     var reminder by remember { mutableStateOf(SmartReminder.Choice.SMART) }
     var recurrence by remember { mutableStateOf<String?>(null) }
     // Dates typed into the title ("call Rahul tomorrow 5pm") are read as the
     // due date unless a date has been picked by hand or the reading refused.
-    var ignoreTyped by remember { mutableStateOf(false) }
+    // A prefilled title is somebody's words ("Read: Friday night deploys"):
+    // not read for dates unless the person edits it.
+    var ignoreTyped by remember { mutableStateOf(prefill != null) }
     val typed = remember(title) { QuickAdd.parse(title, System.currentTimeMillis()) }
     val useTyped = !ignoreTyped && dueAt == null && typed.dueAt != null
 
@@ -76,12 +113,24 @@ fun TaskEditorSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 32.dp),
         ) {
-            Text("New task", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(heading, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            if (reading) {
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            if (status != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
             Spacer(Modifier.height(16.dp))
 
             OutlinedTextField(
                 value = title,
-                onValueChange = { title = it },
+                onValueChange = {
+                    title = it
+                    edited = true
+                    ignoreTyped = false
+                },
                 label = { Text("What needs doing?") },
                 placeholder = { Text("e.g. Call Rahul tomorrow 5pm") },
                 modifier = Modifier.fillMaxWidth(),
@@ -102,19 +151,78 @@ fun TaskEditorSheet(
 
             OutlinedTextField(
                 value = notes,
-                onValueChange = { notes = it },
+                onValueChange = {
+                    notes = it
+                    edited = true
+                },
                 label = { Text("Notes (optional)") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
             )
             Spacer(Modifier.height(16.dp))
 
+            if (areas.isNotEmpty() || onNewArea != null) {
+                Text("Category", style = MaterialTheme.typography.labelLarge)
+                var adding by remember { mutableStateOf(false) }
+                var newName by remember { mutableStateOf("") }
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    areas.forEach { name ->
+                        FilterChip(
+                            selected = area.equals(name, ignoreCase = true),
+                            onClick = {
+                                area = if (area.equals(name, ignoreCase = true)) null else name
+                                edited = true
+                            },
+                            label = { Text(name) },
+                        )
+                    }
+                    if (onNewArea != null && areas.size < Areas.MAX) {
+                        FilterChip(
+                            selected = adding,
+                            onClick = { adding = !adding },
+                            label = { Text("+ New") },
+                        )
+                    }
+                }
+                if (adding && onNewArea != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = newName,
+                            onValueChange = { newName = it.take(Areas.MAX_NAME) },
+                            label = { Text("New category") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            enabled = Areas.clean(newName) != null,
+                            onClick = {
+                                val spelled = Areas.with(areas, newName).second
+                                if (spelled != null) {
+                                    onNewArea(spelled)
+                                    area = spelled
+                                    edited = true
+                                }
+                                newName = ""
+                                adding = false
+                            },
+                        ) { Text("Add") }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+
             Text("Priority", style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Priority.entries.forEach { option ->
                     FilterChip(
                         selected = priority == option,
-                        onClick = { priority = option },
+                        onClick = {
+                            priority = option
+                            edited = true
+                        },
                         label = { Text(PriorityStyle.label(option)) },
                     )
                 }
@@ -123,7 +231,10 @@ fun TaskEditorSheet(
 
             WhenFields(
                 dueAt = dueAt,
-                onDueAt = { dueAt = it },
+                onDueAt = {
+                    dueAt = it
+                    edited = true
+                },
                 reminder = reminder,
                 onReminder = { reminder = it },
             )
@@ -146,12 +257,20 @@ fun TaskEditorSheet(
 
             OutlinedTextField(
                 value = tagsText,
-                onValueChange = { tagsText = it },
+                onValueChange = {
+                    tagsText = it
+                    edited = true
+                },
                 label = { Text("Tags, comma separated") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
             Spacer(Modifier.height(20.dp))
+
+            if (footer != null) {
+                footer()
+                Spacer(Modifier.height(8.dp))
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Cancel") }
@@ -167,6 +286,7 @@ fun TaskEditorSheet(
                             tagsText.split(',').map { it.trim() }.filter { it.isNotEmpty() },
                             SmartReminder.resolve(reminder, finalDue, System.currentTimeMillis()),
                             recurrence,
+                            area,
                         )
                     },
                     enabled = title.isNotBlank(),

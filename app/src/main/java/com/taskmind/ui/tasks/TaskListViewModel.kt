@@ -508,6 +508,10 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
         reminderAt: Long?,
         recurrenceRule: String?,
         parentTaskId: String? = null,
+        /** v1.47: the category it is filed under, one of the person's own. */
+        area: String? = null,
+        /** v1.47: false keeps a task off today's list even when added from Today (a shared job post). */
+        planToday: Boolean? = null,
         onResult: (String?) -> Unit = {},
     ) {
         viewModelScope.launch {
@@ -521,8 +525,9 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
                 reminderAt = reminderAt,
                 recurrenceRule = recurrenceRule,
                 parentTaskId = parentTaskId,
+                area = area,
                 // Added while looking at Today: it is for today.
-                plannedFor = if (state.value.view == TaskView.FOCUS && parentTaskId == null) {
+                plannedFor = if ((planToday ?: (state.value.view == TaskView.FOCUS)) && parentTaskId == null) {
                     DateResolver.dayKey(System.currentTimeMillis())
                 } else {
                     null
@@ -532,6 +537,33 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
                 com.taskmind.work.Scheduler.scheduleNextReminder(container.context, container)
             }
             onResult((result as? IntakeResult.Created)?.taskId)
+        }
+    }
+
+    /**
+     * Adds a category the person typed (v1.47). Hands back its spelling - the
+     * existing one if it was already there - or null when the list is full.
+     */
+    fun addArea(name: String, onResult: (String?) -> Unit = {}) {
+        viewModelScope.launch {
+            val current = container.settingsRepository.current().areas
+            val (next, spelled) = com.taskmind.core.Areas.with(current, name)
+            if (next != current) container.settingsRepository.setAreas(next)
+            onResult(spelled)
+        }
+    }
+
+    /** Files every selected task under [area] (null: no category), with undo. */
+    fun bulkSetArea(area: String?) {
+        val ids = filters.value.selection.toList()
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val previous = ids.associateWith { container.taskRepository.byId(it)?.area }
+            ids.forEach { container.taskRepository.setArea(it, area) }
+            clearSelection()
+            offerUndo(if (area == null) "Cleared the category on ${ids.size}" else "Filed ${ids.size} under $area") {
+                previous.forEach { (id, was) -> container.taskRepository.setArea(id, was) }
+            }
         }
     }
 
