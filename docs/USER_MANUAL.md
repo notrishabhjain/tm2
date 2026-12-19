@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 16, 2026 · @RJ · For TaskMind 1.46.0
+Dec 19, 2026 · @RJ · For TaskMind 1.47.0
 
 ## Welcome
 
@@ -24,7 +24,7 @@ Hindi, English and Hinglish are normal input everywhere: in chats, on calls, in 
 | Understand where tasks come from | How capture works, Email, Calls, Voice and screenshots, Meetings |
 | Decide on what was captured | The Inbox |
 | Work your list and plan the day | Your task list, Planning, The Twin |
-| Organise and repeat things | Reminders, Areas and routines |
+| Organise and repeat things | Reminders, Categories and routines |
 | Make it smarter about you | Teaching TaskMind |
 | Use it from a laptop | The web page |
 | Keep it private, cheap and healthy | Privacy, security and cost; Health and troubleshooting |
@@ -59,7 +59,7 @@ Install TaskMind once from GitHub; after that it updates itself. Setup takes abo
 ### Five minutes that make it much better
 
 1. **Settings, You and your chats, About you.** Your role, the people who matter, current work, and what to ignore. Every AI call reads it.
-2. **Settings, Routines and areas.** Rename the areas (Work, Home, Money, Health, Family) and add the bills and renewals that repeat.
+2. **Settings, Routines and categories.** Rename or add categories (Work, Personal, Job, Home, Money, Health, Family) and add the bills and renewals that repeat.
 3. **Settings, Email.** Leave mail-app notifications on, or connect your mailbox for full email.
 4. **Settings, Reminders and look.** Turn on the morning brief, the evening wrap-up and *Today's meetings in the morning brief*. That last switch asks for calendar access, which meeting prep and day planning also use.
 5. **Open the Twin tab** and tap **Plan my day** once, to see what it does.
@@ -101,7 +101,7 @@ Each person's page shows what you owe each other, their calls in the last 30 day
 | Tasks, bottom right | New task | Opens the task editor |
 | Tasks, top bar | Microphone | Brain dump: say or paste everything on your mind |
 | Tasks, top bar | Search | Finds tasks; a question gets an *Ask TaskMind* button that hands it to the Twin |
-| Tasks, top bar | Filter, sort and group | Area, matter, tag, sort order and grouping |
+| Tasks, top bar | Filter, sort and group | Category, matter, tag, sort order and grouping |
 | Inbox card | Today / Later / Theirs / Drop | Your decision on one captured item |
 | Twin | Plan my day | Proposes today's list, timed around your meetings |
 
@@ -133,7 +133,7 @@ Read it top to bottom: every capture passes the same checks, and even the confid
 | Calls | The recordings your dialer makes, transcribed | Settings, Calls |
 | Email | Mail-app notifications, and optionally your whole mailbox | Settings, Email |
 | Your voice and typing | A brain dump: say or paste everything at once | Tasks tab, microphone |
-| Screenshots and shared text | Anything you share to TaskMind, read on the phone | Share sheet, or Settings, Calls, Import |
+| Screenshots and shared text | Anything you share to TaskMind, saved as one task for you to check | Share sheet (job posts, links, posts, screenshots), or Settings, Calls, Import |
 | Meetings | A prompt after each meeting to say what was agreed | Settings, Reminders and look |
 | Typed | The task editor, the widget's +, quick add | Tasks tab, + |
 
@@ -379,7 +379,7 @@ The Twin tab is an assistant that knows your list, your calendar and your recent
 - Today's meetings and your free time between them; the coming week's meetings when you plan a week.
 - Your matters, with a line on where each stands.
 - When a question needs it, a few short snippets of your own messages and email found on the phone (see *Search my messages* below).
-- What you wrote in About you, your names and your areas.
+- What you wrote in About you, your names and your categories.
 
 ### Ask it, or tell it
 
@@ -626,30 +626,41 @@ For everything that never arrives as a notification, such as your own thoughts, 
 
 ### Brain dump
 
-Say or paste everything on your mind, one thing or twenty, in any order and any language. TaskMind splits it into tasks with dates, areas and priorities.
+Say or paste everything on your mind, one thing or twenty, in any order and any language. TaskMind splits it into tasks with dates, categories and priorities.
 
 1. Open it from the microphone on the Tasks tab, the Inbox, the widget, or the launcher shortcut (long-press the icon, **Brain dump**).
 2. Tap **Speak**, or type or paste into the box. Speech uses your phone's own dictation (Indian English), so TaskMind records nothing itself.
 3. Tap **Sort it out**.
-4. Each item appears with a tick box, a **Today** chip and your areas. Untick what you do not want, set Today or an area, then tap **Add N tasks**. **Back to text** returns to the words.
+4. Each item appears with a tick box, a **Today** chip and your categories. Untick what you do not want, set Today or an area, then tap **Add N tasks**. **Back to text** returns to the words.
 
 Example: *"pay electricity bill by friday, call Rahul about the rack quote, buy Diwali gifts for the team, aaj hi bank jaana hai"* becomes four tasks, the bill due Friday and the bank visit on today's list. A brain-dump task with a date gets an automatic reminder.
 
 Without an AI key or with cloud processing off, the list is split line by line instead, and dates are still read from the words. A note says so.
 
-### Sharing text to TaskMind
+### Share anything to TaskMind (from 1.47)
 
-From WhatsApp, a browser, notes or any app, select text, tap **Share**, and choose **TaskMind**. The Import screen opens with the text pasted in. Then:
+From LinkedIn, Instagram, a browser, WhatsApp, notes or any app, tap **Share** and choose **TaskMind**. **Save to TaskMind** opens over Today with a task already filled in, so a job post, an article, an event or a message becomes a task in a few seconds.
 
-- **Find tasks in this** reads it like a message or transcript, and results land in the Inbox.
-- **It's my to-do list, add each item** treats every line as one of your tasks (the brain dump's review screen).
-- **Attach to a call** (optional) gives the tasks the right person and date, for a call transcript.
+| What you share | The task you get |
+| --- | --- |
+| A job post or job link | **Apply: Senior Product Manager at Acme**. The notes hold the company, place, pay and how to apply, with the link kept. The application deadline ("apply by 15 Jan") is the due date. It is filed under **Job** and tagged *job*. |
+| An article, video or thread | **Read: ...**, with the link in the notes |
+| An event or webinar | **Attend: ...**, due when it starts |
+| A message that asks or promises something | The action itself, such as **Send the revised deck** |
+| A product, place or anything else | **Check: ...** |
+
+- **You see it first.** Change the title, notes, category, date, priority or tags, then tap **Add task**. Nothing is saved until you do, and the task goes to your Tasks list, not onto today's plan.
+- **How it is read.** With an AI key and cloud processing on, your AI provider reads the shared text (the same consent as a brain dump). The sheet shows what simple rules made at once, and replaces it a moment later, unless you have already started editing. Without a key, or with cloud processing off, only the rules read it: job posts, links and deadlines like "apply by 15 Jan" still work, and a note says to check the details.
+- **The link is always kept.** If you share only a link, TaskMind cannot open the page, so it keeps the link and whatever the sharing app sent along with it, usually the title.
+- **Shared twice?** If an open task already holds the same link, the sheet says so. You can still save it.
+- **Several tasks in one share?** Tap **Find several tasks in it instead** to open the brain dump with the text.
+- **A chat or a call transcript.** A chat export or a labelled transcript (lines starting with a time, or *Speaker 1:*) opens the **Import** screen as before, to be read for who promised what. From the sheet, **Read it as a conversation instead** does the same.
 
 For a longer chat, long-press to select the messages you need, copy them, and paste them into **Import**.
 
 ### Screenshots
 
-Share one or several screenshots or photos to TaskMind, or tap **Read screenshots instead** on the Import screen and pick them. The text is read on the phone; the images are not uploaded. The words then go through **Find tasks in this** like shared text.
+Share one or several screenshots or photos to TaskMind. The text is read on the phone; the images are not uploaded. From 1.47 the words open **Save to TaskMind** like shared text, which suits a job post or an advert you screenshotted. For a screenshot of a chat, tap **Read it as a conversation instead** to find the tasks in it, or tap **Read screenshots instead** on the **Import** screen and pick them.
 
 Use this for a WhatsApp Web chat on your laptop (take a photo), a whiteboard after a meeting, or a printed notice.
 
@@ -727,7 +738,7 @@ Long-press your home screen, choose Widgets, and drag **TaskMind** out.
 
 Long-press the TaskMind icon for **Brain dump**, **Inbox** and **Plan my day**. Drag one onto the home screen to keep it there.
 
-## Areas, matters, people and routines
+## Categories, matters, people and routines
 
 TaskMind sorts your work four ways. You rarely have to file anything yourself, but knowing the four makes the list easier to read.
 
@@ -738,13 +749,18 @@ TaskMind sorts your work four ways. You rarely have to file anything yourself, b
 | Person | Who the task is between | Rahul | Taken from the message, call or email |
 | Routine | A task that comes back on a schedule | Pay rent on the 1st | You |
 
-### Areas
+### Categories
 
-- The areas start as Work, Home, Money, Health and Family. To change them, open **Settings, Routines and areas**, type your own under **Areas** separated by commas (up to 10), and tap **Save**.
-- Every captured task and brain-dump item is filed under one of your areas, and only ever under one that is on your list.
-- To change a task's area, open it and tap another area chip. Tap the chosen chip again to clear it.
-- Renaming an area does not move tasks already filed under the old name. Open those and pick the new one.
-- Use areas to narrow the list: the sliders icon, then filter by area or **By area** grouping. The web page has the same area chips.
+A category says which part of your life a task belongs to: **Work**, **Personal**, **Job**, **Home**, **Money**, **Health**, **Family**, or any you add. (Up to 1.46 these were called areas.)
+
+- **The starting list** is Work, Personal, Job, Home, Money, Health and Family. If you had saved your own list before 1.47, it stays as you left it.
+- **Add your own** while saving a task: in the **Category** row, tap **+ New**, type a name and tap **Add**. Or open **Settings, Routines and categories** and type them separated by commas (up to 10), then **Save**.
+- **File a task** when you add it (the **Category** row of the New task and Save to TaskMind sheets), or open it later and tap a category chip. Tap the chosen chip again to clear it. Every captured task and brain-dump item is filed under one of your categories, and only ever under one on your list.
+- **File several at once.** Long-press a task to start selecting, pick more, then tap the **category** icon in the bar at the top and choose one (or **No category**). **Undo** is offered.
+- **Narrow the list.** On the Tasks tab, a row of category chips sits under the views: tap **Work**, **Job** and so on to see only those, **All** to see everything. The sliders icon still has the same choice, and **By category** grouping.
+- **Tags** are the finer labels. Add as many as you like in the **Tags** box, for example *job* and *remote*; tap a tag to filter by it.
+- Renaming a category does not move tasks already filed under the old name. Open those and pick the new one.
+- The web page shows each task's category and filters by it. To change one, use the phone.
 
 ### Matters
 
@@ -783,7 +799,7 @@ The **People** view in the Tasks tab lists everyone you have something open with
 
 Routines are bills, renewals and refills: tasks that repeat and need a reminder a few days early, not on the day.
 
-1. Open **Settings, Routines and areas** and tap **Add a routine**.
+1. Open **Settings, Routines and categories** and tap **Add a routine**.
 2. Pick a starting point under **Start from** (Pay rent, Pay electricity bill, Pay credit card bill, Refill medicines, Renew car insurance, Submit expense claims), or type your own under **What**.
 3. Choose **How often**: every week, every month, every 3 months or every year.
 4. Pick the next date it is due.
@@ -910,7 +926,7 @@ From 1.40 the web page looks and works like the phone, with the same four tabs: 
 - **Tasks**:
   - **Agenda**, **All**, **Waiting on** and **Done**.
   - **Search** covers titles, notes, quoted words, people and tags.
-  - **Filter** holds **By matter**, **Group related**, the areas, and the people and topics.
+  - **Filter** holds **By matter**, **Group related**, the categories, and the people and topics.
   - Tick a task off or reopen it. Open one to see who said it and their words, and to switch **Whose move** between **Mine** and theirs.
   - From an open task you can also **Edit** it (title, notes, due date and priority), put it **On today's list** or take it off, or **Delete** it.
 - Each person has the same initials and badge colour as on the phone.
@@ -958,7 +974,7 @@ TaskMind keeps your data on the phone and sends only what a job needs, only to s
 
 | Goes to | What | When |
 | --- | --- | --- |
-| Your AI provider (OpenAI's gpt-4o-mini unless you changed it) | The text of messages that pass the free filter, email text (cleaned, at most 3,000 characters), brain dumps, shared text, the words read from screenshots, plus About you, your names, rules, areas and the titles of related open tasks | Each time something is read |
+| Your AI provider (OpenAI's gpt-4o-mini unless you changed it) | The text of messages that pass the free filter, email text (cleaned, at most 3,000 characters), brain dumps, shared posts and links, the words read from screenshots, plus About you, your names, rules, categories and the titles of related open tasks | Each time something is read |
 | Your AI provider, only when you tap **Send and draft** in About you | A sample of messages you wrote (about 9,000 characters, numbers, emails and links masked), shown to you first | Once per draft |
 | Your AI provider, when you draft a nudge or reply | The task, the person's quoted words and, if your history is imported, up to ten of your own recent messages to them (masked) | Each draft |
 | Your AI provider, once your WhatsApp history is imported | Your own replies from the same stretch of a chat, as part of the context when a message from that chat is read; and, for priority chats, messages from the backup that no notification showed | Each time something is read |

@@ -272,8 +272,8 @@ enum class SettingsPage(
         Icons.Outlined.Email,
     ),
     ROUTINES(
-        "Routines and areas",
-        "Bills, renewals and refills that repeat; the areas tasks are filed under",
+        "Routines and categories",
+        "Bills, renewals and refills that repeat; the categories tasks are filed under",
         Icons.Outlined.Repeat,
     ),
     CALLS(
