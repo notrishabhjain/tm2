@@ -805,7 +805,7 @@ function TasksView({
         ))}
         <span className="spacer" />
         <button className={showFilters || tag || area ? "chip-btn on" : "chip-btn"} onClick={() => setShowFilters((v) => !v)}>
-          {tag ? `Filter: ${tag}` : area ? `Area: ${area}` : "Filter"}
+          {tag ? `Filter: ${tag}` : area ? `Category: ${area}` : "Filter"}
         </button>
       </div>
       {showFilters && (
@@ -1009,7 +1009,7 @@ function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mutate; o
           <dl className="facts">
             <Fact label="Due" value={fullDate(task.due_at)} />
             <Fact label="Priority" value={priorityLabel(task.priority)} />
-            {task.area && <Fact label="Area" value={task.area} />}
+            {task.area && <Fact label="Category" value={task.area} />}
             {task.reminder_at && <Fact label="Reminder" value={fullDate(task.reminder_at)} />}
             {task.recurrence_rule && <Fact label="Repeats" value={task.recurrence_rule} />}
             {task.completed_at && <Fact label="Completed" value={fullDate(task.completed_at)} />}

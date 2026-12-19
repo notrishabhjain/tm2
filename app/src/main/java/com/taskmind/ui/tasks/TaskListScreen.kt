@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.Delete
@@ -172,6 +173,8 @@ fun TaskListScreen(
         }
     }
     var showFilters by remember { mutableStateOf(false) }
+    // v1.47: file the selected tasks under a category.
+    var pickingCategory by remember { mutableStateOf(false) }
     var showDump by remember { mutableStateOf(false) }
     var dumpStart by remember { mutableStateOf("") }
     LaunchedEffect(startWithDump) {
@@ -218,6 +221,7 @@ fun TaskListScreen(
                         viewModel.planToday(state.selection.toList())
                         viewModel.clearSelection()
                     },
+                    onCategory = { pickingCategory = true },
                 )
             } else {
                 TopAppBar(
@@ -349,6 +353,8 @@ fun TaskListScreen(
             }
 
             ViewChips(state = state, views = views, onSelect = viewModel::setView)
+            // v1.47: the person's categories one tap away, not behind the filter button.
+            CategoryChips(areas = state.areas, selected = state.area, onSelect = viewModel::setArea)
 
             // Only what is actually narrowing the list, each with its own x.
             ActiveFilters(
@@ -622,10 +628,23 @@ fun TaskListScreen(
     if (showEditor) {
         TaskEditorSheet(
             onDismiss = { showEditor = false },
-            onSave = { title, notes, dueAt, priority, tags, reminderAt, rule ->
-                viewModel.createTask(title, notes, dueAt, priority, null, tags, reminderAt, rule)
+            onSave = { title, notes, dueAt, priority, tags, reminderAt, rule, area ->
+                viewModel.createTask(title, notes, dueAt, priority, null, tags, reminderAt, rule, area = area)
                 showEditor = false
             },
+            areas = state.areas,
+            onNewArea = { viewModel.addArea(it) },
+        )
+    }
+    if (pickingCategory) {
+        CategoryDialog(
+            count = state.selection.size,
+            areas = state.areas,
+            onPick = { area ->
+                viewModel.bulkSetArea(area)
+                pickingCategory = false
+            },
+            onDismiss = { pickingCategory = false },
         )
     }
 }
@@ -848,9 +867,9 @@ private fun FilterSheet(
             }
 
             if (state.areas.isNotEmpty()) {
-                SheetLabel("Area")
+                SheetLabel("Category")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
-                    FilterChip(selected = state.area == null, onClick = { onArea(null) }, label = { Text("All areas") })
+                    FilterChip(selected = state.area == null, onClick = { onArea(null) }, label = { Text("All categories") })
                     state.areas.forEach { area ->
                         FilterChip(
                             selected = state.area == area,
@@ -939,7 +958,7 @@ private fun ActiveFilters(
                 selected = true,
                 onClick = onClearArea,
                 label = { Text(it) },
-                trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = "All areas", modifier = Modifier.size(16.dp)) },
+                trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = "All categories", modifier = Modifier.size(16.dp)) },
             )
         }
     }
@@ -1207,6 +1226,8 @@ internal fun SelectionBar(
     onSelectAll: (() -> Unit)? = null,
     /** Put the selection on today's list. */
     onToday: (() -> Unit)? = null,
+    /** v1.47: file the selection under a category. */
+    onCategory: (() -> Unit)? = null,
 ) {
     TopAppBar(
         title = { Text("$count selected") },
@@ -1224,6 +1245,11 @@ internal fun SelectionBar(
             if (onToday != null) {
                 IconButton(onClick = onToday) {
                     Icon(Icons.Outlined.Today, contentDescription = "Put on today's list")
+                }
+            }
+            if (onCategory != null) {
+                IconButton(onClick = onCategory) {
+                    Icon(Icons.Outlined.Category, contentDescription = "Set category")
                 }
             }
             IconButton(onClick = onComplete) {
@@ -1269,6 +1295,29 @@ private fun SearchField(query: String, onQuery: (String) -> Unit, onClose: () ->
             .fillMaxWidth()
             .padding(horizontal = Space.edge, vertical = Space.snug),
     )
+}
+
+/** "All" and one chip per category (v1.47), under the view chips; a tap again clears it. */
+@Composable
+private fun CategoryChips(areas: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+    if (areas.isEmpty()) return
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Space.step),
+        horizontalArrangement = Arrangement.spacedBy(Space.snug),
+    ) {
+        FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text("All") })
+        areas.forEach { name ->
+            val on = selected.equals(name, ignoreCase = true)
+            FilterChip(
+                selected = on,
+                onClick = { onSelect(if (on) null else name) },
+                label = { Text(name) },
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

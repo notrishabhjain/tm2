@@ -36,6 +36,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE sourceType = :sourceType AND sourceRef = :sourceRef AND titleKey = :titleKey LIMIT 1")
     suspend fun byKey(sourceType: com.taskmind.core.SourceType, sourceRef: String, titleKey: String): TaskEntity?
 
+    /** Open tasks whose notes already hold this link (v1.47: "you saved this already"). */
+    @Query("SELECT COUNT(*) FROM tasks WHERE status = 'ACTIVE' AND notes LIKE '%' || :link || '%'")
+    suspend fun countOpenWithLink(link: String): Int
+
     /** Captured tasks waiting in the Inbox for a decision. */
     @Query("SELECT COUNT(*) FROM tasks WHERE inbox = 1 AND status = 'ACTIVE'")
     fun observeInboxCount(): Flow<Int>

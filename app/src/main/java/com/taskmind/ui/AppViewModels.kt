@@ -18,6 +18,7 @@ import com.taskmind.ui.recordings.RecordingsViewModel
 import com.taskmind.ui.review.ReviewViewModel
 import com.taskmind.ui.settings.SettingsViewModel
 import com.taskmind.ui.status.StatusViewModel
+import com.taskmind.ui.tasks.SaveSharedViewModel
 import com.taskmind.ui.tasks.TaskDetailViewModel
 import com.taskmind.ui.transparency.HowItWorksViewModel
 import com.taskmind.ui.tasks.TaskListViewModel
@@ -43,6 +44,7 @@ object AppViewModels {
         initializer { ActivityLogViewModel(container()) }
         initializer { CallsViewModel(container()) }
         initializer { ImportViewModel(container()) }
+        initializer { SaveSharedViewModel(container()) }
         initializer { PromptViewModel(container()) }
         initializer { ModelCallsViewModel(container()) }
         initializer { HowItWorksViewModel(container()) }

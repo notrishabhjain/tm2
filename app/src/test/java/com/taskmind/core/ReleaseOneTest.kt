@@ -23,7 +23,7 @@ class ReleaseOneTest {
         assertEquals("Money", Areas.normalize(" money ", areas))
         assertNull(Areas.normalize("Errands", areas))
         assertNull(Areas.normalize(null, areas))
-        assertEquals("The user's areas: Work, Home, Money, Health, Family\n", Areas.promptLine(areas))
+        assertEquals("The user's areas: Work, Personal, Job, Home, Money, Health, Family\n", Areas.promptLine(areas))
     }
 
     // -- today ---------------------------------------------------------------

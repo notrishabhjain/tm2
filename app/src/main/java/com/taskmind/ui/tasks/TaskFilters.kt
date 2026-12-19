@@ -78,7 +78,7 @@ enum class SortMode(val label: String) {
 enum class GroupMode(val label: String) {
     /** The default: work the model filed under a matter, then everything else as usual. */
     MATTER("By matter"),
-    AREA("By area"),
+    AREA("By category"),
     NONE("Flat list"),
     RELATED("Group related"),
 }
