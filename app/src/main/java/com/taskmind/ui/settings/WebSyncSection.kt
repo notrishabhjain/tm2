@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.di.AppContainer
 import com.taskmind.sync.SupabaseApi
+import com.taskmind.sync.SyncAuth
 import com.taskmind.sync.SyncEngine
 import com.taskmind.sync.SyncSecrets
 import com.taskmind.sync.SyncStore
@@ -198,6 +199,16 @@ fun WebSyncSection() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
+            if (state.projectUrl.isNotBlank() && state.email.isNotBlank()) {
+                Text(
+                    "Signed out by the server. Your tasks on this phone are safe - enter your password " +
+                        "to reconnect. Next time, use \"Sign out\" on the web only on a shared computer; it " +
+                        "ends this phone's session too.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             Text(
                 "Paste the two values from your Supabase project, then sign in with the account " +
                     "you created there. SETUP.md in the repository walks through both.",
@@ -216,16 +227,18 @@ fun WebSyncSection() {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
             Spacer(Modifier.height(8.dp))
+            val shownKey = if (key.isBlank() && secrets.anonKey.isNotBlank()) secrets.anonKey else key
             OutlinedTextField(
-                value = key,
+                value = shownKey,
                 onValueChange = { key = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Anon / publishable key") },
                 singleLine = true,
             )
             Spacer(Modifier.height(8.dp))
+            val shownEmail = if (email.isBlank() && state.email.isNotBlank()) state.email else email
             OutlinedTextField(
-                value = email,
+                value = shownEmail,
                 onValueChange = { email = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Email") },
@@ -253,8 +266,8 @@ fun WebSyncSection() {
                             store = store,
                             secrets = secrets,
                             url = shownUrl.trim().trimEnd('/'),
-                            key = key.trim(),
-                            email = email.trim(),
+                            key = shownKey.trim(),
+                            email = shownEmail.trim(),
                             password = password,
                         )
                         // Never keep the password: the refresh token replaces
@@ -263,8 +276,8 @@ fun WebSyncSection() {
                         busy = false
                     }
                 },
-                enabled = !busy && shownUrl.isNotBlank() && key.isNotBlank() &&
-                    email.isNotBlank() && password.isNotBlank(),
+                enabled = !busy && shownUrl.isNotBlank() && shownKey.isNotBlank() &&
+                    shownEmail.isNotBlank() && password.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(if (busy) "Connecting..." else "Connect")

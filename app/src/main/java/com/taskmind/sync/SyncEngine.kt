@@ -95,13 +95,19 @@ class SyncEngine(
 
         if (!state.enabled && !force) return@withContext Result.Skipped
         if (!state.configured) return@withContext fail("Sync is not set up yet.", retryable = false)
-        if (!secrets.signedIn()) return@withContext fail("Not signed in to the web account.", retryable = false)
+        if (!secrets.signedIn()) {
+            // Signed in once (the address is remembered) and now not: the server dropped the session.
+            val why = if (state.email.isNotBlank()) SyncAuth.SIGNED_OUT else "Not signed in to the web account."
+            return@withContext fail(why, retryable = false)
+        }
 
         val now = System.currentTimeMillis()
         store.recordAttempt(now)
 
-        val token = accessToken(state.projectUrl)
-            ?: return@withContext fail(store.current().lastResult.ifBlank { "Could not sign in." }, retryable = true)
+        val token = when (val t = accessToken(state.projectUrl)) {
+            is Token.Ok -> t.value
+            is Token.Failed -> return@withContext fail(t.message, retryable = t.retryable)
+        }
 
         // ---- erase everything ---------------------------------------------
         //
@@ -281,9 +287,14 @@ class SyncEngine(
      * Access tokens last an hour and sync runs for months, so the refresh path
      * is the normal path, not the exception.
      */
-    private suspend fun accessToken(projectUrl: String): String? = SyncAuth.lock.withLock {
+    private sealed interface Token {
+        data class Ok(val value: String) : Token
+        data class Failed(val message: String, val retryable: Boolean) : Token
+    }
+
+    private suspend fun accessToken(projectUrl: String): Token = SyncAuth.lock.withLock {
         val held = secrets.accessToken
-        if (held.isNotBlank() && System.currentTimeMillis() < secrets.accessTokenExpiresAt) return@withLock held
+        if (held.isNotBlank() && System.currentTimeMillis() < secrets.accessTokenExpiresAt) return@withLock Token.Ok(held)
 
         when (val out = api.refresh(projectUrl, secrets.anonKey, secrets.refreshToken)) {
             is SupabaseApi.Outcome.Ok -> {
@@ -292,18 +303,25 @@ class SyncEngine(
                 // Supabase rotates refresh tokens; keeping the old one would
                 // work exactly once more and then lock the phone out.
                 secrets.refreshToken = out.value.refreshToken
-                out.value.accessToken
+                Token.Ok(out.value.accessToken)
             }
-            is SupabaseApi.Outcome.Failed -> {
-                store.recordFailure("Sign-in expired: ${out.message}")
-                null
+            // A dead sign-in is forgotten, said once, and not retried every few
+            // seconds: only signing in again can fix it.
+            is SupabaseApi.Outcome.Failed -> if (SyncAuth.revoked(out)) {
+                SyncAuth.forget(secrets)
+                Token.Failed(SyncAuth.SIGNED_OUT, retryable = false)
+            } else {
+                Token.Failed("Could not sign in: ${out.message}", retryable = out.retryable)
             }
         }
     }
 
     private suspend fun fail(message: String, retryable: Boolean): Result {
+        // The same failure again (a sign-in that is gone, sync not set up) is
+        // already on screen; writing it to the log each time only buries the rest.
+        val repeat = store.current().lastResult == message && !retryable
         store.recordFailure(message)
-        container.logger.write(Stage.SYSTEM, LogLevel.WARN, "Web sync failed: $message")
+        if (!repeat) container.logger.write(Stage.SYSTEM, LogLevel.WARN, "Web sync failed: $message")
         return Result.Failed(message, retryable)
     }
 

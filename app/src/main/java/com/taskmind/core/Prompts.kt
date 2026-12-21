@@ -171,7 +171,7 @@ TITLE is what they read; make it work on its own.
 
 Respond with ONLY this JSON, no markdown:
 {
-  "reasoning": "<1-2 sentences: who wants what from whom, and which tests pass or fail>",
+  "reasoning": "<ONE short sentence, under 25 words: who wants what from whom, and the deciding test>",
   "isTask": true|false,
   "evidence": "<exact quote from the message; null if isTask is false, unless doneHint is set>",
   "title": "<short command: verb, thing, person; 30-50 chars, never over 60; English; null if not a task>",
@@ -494,7 +494,7 @@ carry; null when the title says it all.
 
 Return ONLY this JSON, no markdown:
 {
-  "reasoning": "<who asks whom for what, or why there is nothing>",
+  "reasoning": "<one short sentence: who asks whom for what, or why there is nothing>",
   "summary": "<one sentence on what the email is about>",
   "topics": ["<short phrase>"],
   "tasks": [

@@ -115,4 +115,29 @@ class LlmReasoningTest {
         val r = ask(Script(listOf(200 to body)), nemotron)
         assertTrue(r is AiResult.Ok && r.value.content == """{"isTask":false}""")
     }
+
+    private val cut = """{"choices":[{"finish_reason":"length","message":{"content":"{\"reasoning\": \"Keshav shares a Work Order PDF in a group; nobody is asked to act, so it is an information share"}}]}"""
+
+    @Test fun `a JSON answer cut off at the limit is asked again with room`() {
+        val script = Script(listOf(200 to cut, 200 to answer))
+        val r = ask(script, nemotron)
+        assertTrue(r.toString(), r is AiResult.Ok)
+        assertEquals(2, script.bodies.size)
+        assertTrue(script.bodies[1], script.bodies[1].contains("\"max_tokens\":4096"))
+    }
+
+    @Test fun `a JSON answer cut off twice says so plainly`() {
+        val script = Script(listOf(200 to cut))
+        val r = ask(script, plain)
+        assertTrue(r is AiResult.BadResponse)
+        assertTrue((r as AiResult.BadResponse).message, r.message.startsWith(com.taskmind.core.ReasoningModels.CUT_OFF))
+        assertEquals(2, script.bodies.size)
+    }
+
+    @Test fun `a complete answer that stopped for length is still used`() {
+        val whole = """{"choices":[{"finish_reason":"length","message":{"content":"{\"isTask\":false}"}}]}"""
+        val script = Script(listOf(200 to whole))
+        assertTrue(ask(script, plain) is AiResult.Ok)
+        assertEquals(1, script.bodies.size)
+    }
 }

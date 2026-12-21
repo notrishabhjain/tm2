@@ -165,7 +165,9 @@ class LlmClient(
                 refused && extras.isNotEmpty() && ReasoningModels.complainsAboutExtras((r as AiResult.HttpError).message) ->
                     extras = emptyMap()
                 // A reasoning model that used its limit thinking: ask once more with room.
-                r is AiResult.BadResponse && r.message.startsWith(ReasoningModels.NO_ANSWER) && !raised && tokens < ReasoningModels.RETRY_CEILING -> {
+                // Or one whose JSON answer the limit cut off mid-way.
+                r is AiResult.BadResponse && (r.message.startsWith(ReasoningModels.NO_ANSWER) || r.message.startsWith(ReasoningModels.CUT_OFF)) &&
+                    !raised && tokens < ReasoningModels.RETRY_CEILING -> {
                     raised = true
                     tokens = minOf(maxOf(tokens * 3, 4096), ReasoningModels.RETRY_CEILING)
                 }
@@ -277,6 +279,16 @@ class LlmClient(
                         body,
                         elapsed(),
                     )
+                // JSON cut off by the output limit is no answer either: say so, so
+                // the loop above asks once more with room.
+                if (ReasoningModels.cutOff(content, reply.finishReason)) {
+                    return Attempt(
+                        AiResult.BadResponse(ReasoningModels.cutOffMessage(content, reply.finishReason)),
+                        response.code,
+                        body,
+                        elapsed(),
+                    )
+                }
                 Attempt(
                     AiResult.Ok(Completion(content, LlmJson.usageTokens(body), jsonMode, elapsed())),
                     response.code,

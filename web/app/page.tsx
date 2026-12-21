@@ -268,7 +268,7 @@ function Dashboard({ email }: { email: string }) {
               <button role="menuitem" onClick={() => { setMenu(false); void load(); }}>
                 Refresh
               </button>
-              <button role="menuitem" onClick={() => void supabase.auth.signOut()}>
+              <button role="menuitem" onClick={() => void supabase.auth.signOut({ scope: "local" })}>
                 Sign out
               </button>
             </div>
