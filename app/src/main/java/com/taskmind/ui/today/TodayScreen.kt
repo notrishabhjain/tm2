@@ -147,6 +147,7 @@ fun TodayScreen(
     val initials by viewModel.initials.collectAsStateWithLifecycle()
     val undo by viewModel.undo.collectAsStateWithLifecycle()
     val inbox by review.newTasks.collectAsStateWithLifecycle()
+    val maybes by review.items.collectAsStateWithLifecycle()
     val reviewMessage by review.message.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -311,13 +312,23 @@ fun TodayScreen(
                         swipeEnabled = !state.selectionMode,
                     ) }
                 }
-            } else if (state.pendingReviewCount > 0) {
-                item(key = "maybes") {
-                    TextButton(onClick = onOpenInbox, modifier = Modifier.padding(horizontal = Space.snug, vertical = Space.tight)) {
-                        Text(
-                            if (state.pendingReviewCount == 1) "1 maybe to look at" else "${state.pendingReviewCount} maybes to look at",
-                        )
-                    }
+            }
+
+            // ---- 1b. Maybes (v1.47): waiting for a yes, in full, decided here
+            // with one tap. The same list is on the PM app's Today; a decision
+            // on either is carried to the other.
+            if (maybes.isNotEmpty()) {
+                item(key = "maybes-head") {
+                    SectionHeader(
+                        title = "Waiting for your yes",
+                        note = if (maybes.size == 1) "1 maybe" else "${maybes.size} maybes",
+                        action = if (maybes.size > MAYBES_ON_TODAY) "See all" else null,
+                        onAction = onOpenInbox,
+                        onTitle = onOpenInbox,
+                    )
+                }
+                items(maybes.take(MAYBES_ON_TODAY), key = { "maybe-" + it.id }) { item ->
+                    MaybeCard(item, onAdd = { review.accept(item) }, onNo = { review.dismiss(item) })
                 }
             }
 
@@ -1087,5 +1098,37 @@ private fun MenuItem(label: String, button: @Composable () -> Unit) {
             Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = Space.step, vertical = Space.snug))
         }
         button()
+    }
+}
+
+private const val MAYBES_ON_TODAY = 3
+
+/**
+ * One maybe on Today: the whole title and the words it came from, never cut,
+ * with Add and No. Read in seconds, decided in one tap.
+ */
+@Composable
+private fun MaybeCard(item: com.taskmind.data.db.entity.ReviewItemEntity, onAdd: () -> Unit, onNo: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        shape = RoundedCornerShape(Radius.card),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.edge, vertical = Space.tight),
+    ) {
+        Column(Modifier.padding(Space.edge), verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+            Text(item.title, style = MaterialTheme.typography.titleMedium)
+            item.sourceLabel?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium)
+            }
+            item.evidence?.takeIf { it.isNotBlank() }?.let {
+                Text("\u201C$it\u201D", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.snug), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = onAdd) { Text("Add") }
+                TextButton(onClick = onNo) { Text("Not a task") }
+            }
+        }
     }
 }

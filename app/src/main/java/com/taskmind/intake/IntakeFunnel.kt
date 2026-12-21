@@ -119,7 +119,13 @@ class IntakeFunnel(
         val titleKey = Normalize.titleKey(title)
 
         val resolved = DateResolver.resolve(candidate.dueAtRaw, candidate.occurredAt)
-        val notes = mergeNotes(candidate.notes, resolved.noteSuffix)
+        // A heading cut short keeps its whole wording in the notes: nothing the
+        // model wrote is lost to the "…".
+        val fullTitle = rawTitle.trim().takeIf { !userConfirmed && title.endsWith("\u2026") && it.length > title.length }
+        val notes = mergeNotes(
+            listOfNotNull(fullTitle, candidate.notes?.takeIf { it.isNotBlank() }).joinToString("\n").ifBlank { null },
+            resolved.noteSuffix,
+        )
 
         // ---- 4. Confidence gate (spec 14.2) ------------------------------
         val now = clock.now()

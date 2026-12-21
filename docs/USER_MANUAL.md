@@ -212,6 +212,8 @@ Maybes are possible tasks TaskMind was not sure enough to add, such as a request
 - **Add** makes it a task as it is; **Edit and add** lets you correct it first. Your yes is final: from 1.43 the task always goes onto your list, even when TaskMind could not find the quoted words (in 1.42 and earlier such a maybe came straight back as a new maybe). Copies of the same maybe go with it, and if you had added it before and deleted it since, the task comes back.
 - **Dismiss** says no. It moves to Dropped.
 - From 1.42, swipe a maybe right to add it or left to dismiss it. In Dropped, swipe right to put one back.
+- From 1.47 maybes are also at the top of **Today**, under **Waiting for your yes**: the first three in full (the title and the words they came from), each with **Add** and **Not a task**. The same maybes are at the top of Today in the PM Workspace app. Decide on either: **Add** in PM puts the task on PM's list at once, and the phone adds its own copy at its next sync, linked to PM's so it is not added twice.
+- From 1.47 a task's heading is no longer cut at 60 characters with "…". The AI is still asked for a short heading, but a longer one is shown whole; only a heading over 120 characters is cut, and then its full wording is kept in the task's notes.
 - Maybes nobody answers are dismissed after 7 days (change this in **Settings, Privacy and security**). After a week the tab offers to clear them in one go.
 
 ### Dropped: second chances
