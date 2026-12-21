@@ -14,8 +14,14 @@ package com.taskmind.core
  */
 object TaskTitle {
 
-    /** The longest heading kept whole; anything longer is cut at a word with "…". */
-    const val MAX = 60
+    /**
+     * The longest heading kept whole (v1.47: 120, was 60). The model is asked
+     * for 30 to 50 characters; a heading that runs longer is still shown in
+     * full rather than ending in "…", which hid the very word that said what
+     * the task was. Only a runaway sentence is cut, and then the whole text is
+     * kept in the notes (see IntakeFunnel).
+     */
+    const val MAX = 120
 
     private val LABEL = Regex(
         "^(?:task|to-?do|to do|reminder|action(?: item)?|note)\\s*[:\\-\\u2013]\\s*",

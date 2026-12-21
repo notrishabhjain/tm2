@@ -162,7 +162,7 @@ class QuickReadTest {
     @Test
     fun `long titles are clipped at a word`() {
         val r = read("Please send " + "the quarterly vendor reconciliation workbook ".repeat(4))!!
-        assertTrue(r.title.length <= 92)
+        assertTrue(r.title.length <= 102)
         assertTrue(r.title.endsWith("…") || r.title.endsWith(")"))
     }
 

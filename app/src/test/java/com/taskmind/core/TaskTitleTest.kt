@@ -27,8 +27,14 @@ class TaskTitleTest {
         assertEquals("Confirm the venue", TaskTitle.tidy("confirm the venue"))
     }
 
-    @Test fun `a long title is cut at a word, with an ellipsis`() {
-        val t = TaskTitle.tidy("Send the revised budget sheet for the Pune office to the Finance team before the quarterly review")
+    @Test fun `a long but sensible title is kept whole`() {
+        val raw = "Send the revised budget sheet for the Pune office to the Finance team before the quarterly review"
+        assertEquals(raw, TaskTitle.tidy(raw))
+    }
+
+    @Test fun `only a runaway title is cut at a word, with an ellipsis`() {
+        val t = TaskTitle.tidy("Send the revised budget sheet for the Pune office to the Finance team before the quarterly review " +
+            "and copy Ravi and Asha and the regional heads so that everyone has the same numbers")
         assertTrue(t, t.length <= TaskTitle.MAX + 1)
         assertTrue(t, t.endsWith("…"))
         assertTrue(t, !t.dropLast(1).endsWith(" "))

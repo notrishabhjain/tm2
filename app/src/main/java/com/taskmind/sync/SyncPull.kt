@@ -150,7 +150,17 @@ class SyncPull(
             val row = element as? JsonObject ?: continue
             val id = row.str("id") ?: continue
             when (row.str("web_decision")) {
-                "APPROVED" -> container.taskRepository.acceptReviewItem(id)
+                "APPROVED" -> {
+                    val result = container.taskRepository.acceptReviewItem(id)
+                    // Approved in the PM Workspace app, which has already made
+                    // its own copy of the task (web_origin_id is that copy's
+                    // id). Sending it back with this task links the two there
+                    // instead of adding the task a second time.
+                    val origin = row.str("web_origin_id")
+                    if (origin != null && result is com.taskmind.intake.IntakeResult.Created) {
+                        store.addOrigin(result.taskId, origin)
+                    }
+                }
                 "REJECTED" -> container.taskRepository.dismissReviewItem(id)
                 else -> continue
             }
