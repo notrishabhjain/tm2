@@ -59,6 +59,26 @@ object ReasoningModels {
     /** How the "no answer" message starts; the client looks for it to decide on one more try. */
     const val NO_ANSWER = "the model sent no answer"
 
+    /** How the "answer was cut off" message starts; also earns one more try with room. */
+    const val CUT_OFF = "the model's answer was cut off"
+
+    /**
+     * Whether [content] is a JSON answer the output limit cut short: the provider
+     * says it stopped for length (or does not say), the reply starts as JSON and
+     * does not parse. A long "reasoning" field ate the limit before the closing
+     * brace - retried with room instead of failing as "not JSON".
+     */
+    fun cutOff(content: String, finishReason: String?): Boolean {
+        val stopped = finishReason == null || finishReason == "length" || finishReason == "max_tokens"
+        if (!stopped) return false
+        val text = LlmJson.stripFences(content).trim()
+        if (!text.startsWith("{")) return false
+        return LlmJson.parseObject(content) == null
+    }
+
+    fun cutOffMessage(content: String, finishReason: String?): String =
+        "$CUT_OFF at its output limit (finish: ${finishReason ?: "unknown"}): ${content.take(160)}"
+
     /** What to tell the user when the model sent no answer. */
     fun noAnswer(finishReason: String?, hadReasoning: Boolean): String {
         val why = when {

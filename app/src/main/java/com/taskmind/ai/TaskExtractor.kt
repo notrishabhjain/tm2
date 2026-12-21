@@ -186,7 +186,8 @@ class CloudTaskExtractor(
             config = config,
             systemPrompt = promptProvider().notificationSystem,
             userPrompt = user,
-            maxTokens = 800,
+            // Room for the reasoning field and a full answer; 800 cut long ones off.
+            maxTokens = 1400,
             trace = TraceContext(
                 kind = RecordedCall.KIND_MESSAGE,
                 rawCaptureId = input.rawCaptureId,

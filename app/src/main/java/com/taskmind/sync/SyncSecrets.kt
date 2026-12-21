@@ -80,7 +80,12 @@ class SyncSecrets(context: Context) {
 
     var refreshToken: String
         get() = prefs.getString(KEY_REFRESH, "").orEmpty()
-        set(value) = prefs.edit().putString(KEY_REFRESH, value.trim()).apply()
+        // commit(), not apply(): Supabase rotates the token on every use, and a
+        // write lost to the process being killed would leave the spent one
+        // behind - the next refresh with it signs the phone out.
+        set(value) {
+            prefs.edit().putString(KEY_REFRESH, value.trim()).commit()
+        }
 
     /**
      * Held in memory only. It expires within the hour, so persisting it buys
