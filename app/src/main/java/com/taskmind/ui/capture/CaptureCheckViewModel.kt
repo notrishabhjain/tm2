@@ -97,7 +97,9 @@ class CaptureCheckViewModel(private val container: AppContainer) : ViewModel() {
                     failed.map { it.toItem(it.lastError?.take(120) ?: "Could not be read") },
                     rejected.filter { CaptureNotes.kindOf(it.lastError) == CaptureNotes.Kind.NO_TASK }.take(100)
                         .map { it.toItem(CaptureNotes.reason(it.lastError)) },
-                    rejected.filter { CaptureNotes.kindOf(it.lastError) == CaptureNotes.Kind.SKIPPED }.take(100)
+                    // people's messages first, then what machines sent
+                    rejected.filter { CaptureNotes.kindOf(it.lastError) == CaptureNotes.Kind.SKIPPED }
+                        .sortedBy { CaptureNotes.isMachine(it.lastError) }.take(100)
                         .map { it.toItem(CaptureNotes.reason(it.lastError)) },
                 )
             }
@@ -146,11 +148,7 @@ class CaptureCheckViewModel(private val container: AppContainer) : ViewModel() {
                     dao.recentInStates(listOf(CaptureState.FAILED_PERMANENT.name), System.currentTimeMillis() - 7 * DAY, 50)
                 }.getOrDefault(emptyList())
                 failed.filter { it.sourceType == SourceType.NOTIFICATION }.forEach { capture ->
-                    val fp = SourceRef.fingerprint(
-                        packageName = capture.sourceApp.orEmpty(),
-                        senderKey = capture.contextLabel.orEmpty(),
-                        messageText = capture.rawText.orEmpty(),
-                    )
+                    val fp = SourceRef.readKey(capture.sourceApp, capture.contextLabel, capture.rawText, capture.sourceRef)
                     runCatching { container.database.fingerprintDao().deleteByHash(fp) }
                     dao.requeue(capture.id)
                 }
@@ -170,11 +168,7 @@ class CaptureCheckViewModel(private val container: AppContainer) : ViewModel() {
                 val dao = container.database.rawCaptureDao()
                 val capture = dao.byId(item.id) ?: return@withContext
                 if (capture.sourceType == SourceType.NOTIFICATION) {
-                    val fp = SourceRef.fingerprint(
-                        packageName = capture.sourceApp.orEmpty(),
-                        senderKey = capture.contextLabel.orEmpty(),
-                        messageText = capture.rawText.orEmpty(),
-                    )
+                    val fp = SourceRef.readKey(capture.sourceApp, capture.contextLabel, capture.rawText, capture.sourceRef)
                     runCatching { container.database.fingerprintDao().deleteByHash(fp) }
                 }
                 dao.requeue(capture.id)

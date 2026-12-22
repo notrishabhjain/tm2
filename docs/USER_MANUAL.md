@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 19, 2026 · @RJ · For TaskMind 1.47.0
+Dec 22, 2026 · @RJ · For TaskMind 1.48.0
 
 ## Welcome
 
@@ -74,7 +74,7 @@ From 1.39 four tabs sit along the bottom (from 1.40 every other screen - the tas
 
 | Tab | What it is for | You use it |
 | --- | --- | --- |
-| Today | **To decide**: the newest captured task, settled with **Add to list**, **Theirs** or **Not a task** (**See all** opens the full Inbox). **Your day**: today's list and what is left from before, with suggestions. **Waiting on**: who owes you, with **Nudge**. One **New** button to type a task, hold to speak, or brain dump | All day |
+| Today | **To decide**: the newest captured task, settled with **Add to list**, **Theirs** or **Not a task**, and the ones TaskMind was not sure of (**See all** opens the full Inbox). **Your day**: today's list and what is left from before, with suggestions. **Waiting on**: who owes you, with **Nudge**. One **New** button to type a task, hold to speak, or brain dump | All day |
 | People | Your priority people, then everyone with something open between you: what you owe them and what they owe you. **Chats** searches your chat history | When you deal with someone |
 | Ask | The Twin: ask a question, Plan my day, Plan my week, nudges, the history of changes with Undo | Morning, and whenever you need a hand |
 | Tasks | Every task: Agenda, All, Waiting on, Done. Search, filter, sort, group | When you go looking |
@@ -118,8 +118,8 @@ flowchart TD
     D -->|"no task in it"| X
     D --> E["4. Evidence check: are the quoted words in the source?"]
     E --> F["5. Confidence gate, at your thresholds"]
-    F -->|"at or above Create"| N["Inbox, New (To decide)"]
-    F -->|"between the two"| M["Inbox, Maybes"]
+    F -->|"at or above Create"| N["Inbox, To decide: new tasks"]
+    F -->|"between the two"| M["Inbox, To decide: Is this a task?"]
     F -->|"below Ask me"| S["Inbox, Dropped (set aside)"]
 ```
 
@@ -143,11 +143,13 @@ Read it top to bottom: every capture passes the same checks, and even the confid
 2. **Reading a chat as a whole.** When someone sends several lines in a row, TaskMind waits until the chat has been quiet for eight seconds and reads the burst together (up to 12 messages within 10 minutes).
 3. **The AI reading.** One call decides whether there is a task, whose it is, the title, the due date and the priority. It also sees the earlier messages in that chat, your open tasks with that person, your matters, what you wrote in About you, and your approved rules. A message about an existing task updates that task instead of creating a second one.
 4. **The evidence check.** The AI must quote the exact words that justify the task. Software checks the quote against the original message. From 1.43 a quote that cannot be found no longer overrides your thresholds: a task at or above **Create a task** still becomes a task, but always waits under **To decide** (even from a priority chat) with a note saying the words were not found.
-5. **The confidence gate.** Your two thresholds in **Settings, Advanced, Accuracy** decide, and nothing else does. At or above **Create a task**: a task under **Inbox, New** (**To decide** on Today), or straight onto your list from a priority chat. Between the two: **Inbox, Maybes**, collected for the evening digest. Below **Ask me**: set aside under **Inbox, Dropped**, where you can put it back. A maybe that is at or above **Create a task** (for example one from before 1.43, or after you lower the threshold) moves to **To decide** as a task when Today or the Inbox opens, and once a day.
+5. **The confidence gate.** Your two thresholds in **Settings, Advanced, Accuracy** decide, and nothing else does. At or above **Create a task**: a new task under **To decide**, or straight onto your list from a priority chat. Between the two: a maybe, lower in the same list. Below **Ask me**: set aside under **Inbox, Dropped**, where you can put it back. A maybe that is at or above **Create a task** (for example one from before 1.43, or after you lower the threshold) moves to **To decide** as a task when Today or the Inbox opens, and once a day.
 
 ### The instant first read
 
 A plain ask or promise does not wait for any of this. Rules on the phone spot it the moment the message arrives ("can you send the PO by 5", "kal tak bhej dena", "I'll send it tomorrow") and it becomes an Inbox task with its notification at once, with no AI call. A few seconds later the AI reads the same message and has the last word: it rewrites the task with better words and a firmer date, or quietly takes it back if it is not a task. A task you have already acted on is left as you made it.
+
+**What changed in 1.48.** One message can now give several tasks ("send the PO, forward the deck and book the room" is three). When several messages arrive in one notification, every unread one is read, not only the newest. The same words sent again ten minutes later or more ("any update?") are read again. Only one-time codes and bank alerts are thrown away unseen; anything else skipped on the phone is listed under **Not yet tasks**, where you can recover it. A call made while you were offline, or while your transcription provider was out of quota, waits as long as it takes. Changing only the AI key restarts messages that were stuck on the old one.
 
 Everything else is read straight away too. TaskMind no longer waits for Android to schedule background work, and whatever arrived while you were offline is read the moment the network is back.
 
@@ -188,7 +190,7 @@ Your name or a person's badge opens their page here, as everywhere.
 
 ## The Inbox
 
-The Inbox is where everything TaskMind captures waits for one decision from you. From 1.39 the newest one is at the top of **Today** as **To decide**, so most days you never open the Inbox itself; **See all** there (or a maybes link when only maybes wait) opens it. It has three tabs: **New**, **Maybes** and **Dropped**.
+The Inbox is where everything TaskMind captures waits for one decision from you. From 1.39 the newest one is at the top of **Today** as **To decide**, so most days you never open the Inbox itself; **See all** there opens it. From 1.48 it has two tabs: **To decide**, with everything that needs a yes or no in one list and one count (new tasks first, then the ones TaskMind was not sure of), and **Dropped**. PM Workspace shows the same list.
 
 ### New: captured tasks
 
@@ -203,7 +205,7 @@ Each card shows the task, who it came from, when, and the exact words it came fr
 
 From 1.42 you can also swipe: right to add it to your list (as **Later**), left to drop it. The same works on the **To decide** card on Today.
 
-With a backlog, **Keep all for later** clears the tab in one tap, and **Drop the rest** removes what you did not keep. **Brain dump** and **Add task** sit at the top for anything you think of while you are here.
+With a backlog, **Keep all for later** clears the new tasks in one tap, and **Drop these** removes the maybes you did not keep. **Brain dump** sits at the top for anything you think of while you are here.
 
 ### Maybes: possible tasks
 
@@ -212,7 +214,7 @@ Maybes are possible tasks TaskMind was not sure enough to add, such as a request
 - **Add** makes it a task as it is; **Edit and add** lets you correct it first. Your yes is final: from 1.43 the task always goes onto your list, even when TaskMind could not find the quoted words (in 1.42 and earlier such a maybe came straight back as a new maybe). Copies of the same maybe go with it, and if you had added it before and deleted it since, the task comes back.
 - **Dismiss** says no. It moves to Dropped.
 - From 1.42, swipe a maybe right to add it or left to dismiss it. In Dropped, swipe right to put one back.
-- From 1.47 maybes are also at the top of **Today**, under **Waiting for your yes**: the first three in full (the title and the words they came from), each with **Add** and **Not a task**. The same maybes are at the top of Today in the PM Workspace app. Decide on either: **Add** in PM puts the task on PM's list at once, and the phone adds its own copy at its next sync, linked to PM's so it is not added twice.
+- Maybes are also at the top of **Today**, in the same **To decide** list and marked **Is this a task?**: the title and the words they came from in full, each with **Add** and **Not a task**. The same maybes are at the top of Today in the PM Workspace app. Decide on either: **Add** in PM puts the task on PM's list at once, and the phone adds its own copy at its next sync, linked to PM's so it is not added twice.
 - From 1.47 a task's heading is no longer cut at 60 characters with "…". The AI is still asked for a short heading, but a longer one is shown whole; only a heading over 120 characters is cut, and then its full wording is kept in the task's notes.
 - Maybes nobody answers are dismissed after 7 days (change this in **Settings, Privacy and security**). After a week the tab offers to clear them in one go.
 
@@ -908,7 +910,7 @@ There is no place in the web database for full message text or transcripts, so t
 `SETUP.md` in the TaskMind repository has every click. In short:
 
 1. **Supabase.** Create a free project. For India, pick the Mumbai region (ap-south-1).
-2. **The database.** In Supabase's SQL Editor, paste and run each file from the repository's `supabase` folder in order: `schema.sql`, then `schema_v2.sql` to `schema_v8.sql`. Each run should say *Success. No rows returned*. Running a file twice does no harm.
+2. **The database.** In Supabase's SQL Editor, paste and run each file from the repository's `supabase` folder in order: `schema.sql`, then `schema_v2.sql` to `schema_v9.sql` (skip the last one if you use PM Workspace: it brings its own). Each run should say *Success. No rows returned*. Running a file twice does no harm.
 3. **Your login.** Authentication, Users, Add user, Create new user. Tick **Auto Confirm User**. The phone and the browser both sign in with this one account.
 4. **Two values.** From Project Settings, API, copy the **Project URL** and the **anon** (publishable) key. Never use the `service_role` key anywhere.
 5. **The page.** On Vercel, import the repository from GitHub, set **Root Directory** to `web`, and add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` with the two values. Tick Production, Preview and Development for both, then **Deploy**.
@@ -923,7 +925,7 @@ From 1.40 the web page looks and works like the phone, with the same four tabs: 
 - **Today**:
   - Says when the phone last sent its tasks. If that was more than six hours ago, the line turns red; open TaskMind on the phone to sync.
   - **To decide** shows the newest captured task with **Add to list**, **Today**, **Theirs** (or **Mine**) and **Not a task**. **See all** shows every one.
-  - **Your day** lists today's tasks and anything late. **Waiting on** lists what people owe you. **Maybes** lets you **Approve** or **Reject** each one. **Waiting for your phone** lists tasks typed here that the phone has not picked up yet.
+  - **Your day** lists today's tasks and anything late. **Waiting on** lists what people owe you. Under **To decide**, the ones TaskMind was not sure of ask **Is this a task?**, with **Add to list** and **Not a task**. **Waiting for your phone** lists your decisions and the tasks typed here that the phone has not picked up yet.
 - **People**: everyone with something open between you, with what you owe them and what they owe you. Tap a person for their tasks. Their chats and calls stay on the phone.
 - **Tasks**:
   - **Agenda**, **All**, **Waiting on** and **Done**.
@@ -1101,7 +1103,7 @@ On Xiaomi, Redmi and POCO phones, also turn on **Autostart**: Settings, Apps, Pe
 - **Run self-test** (on Health) pushes a made-up Hinglish message through the real pipeline and marks each step PASS or FAIL.
 - **Test and diagnose** has more:
   - **Run all tests** also checks permissions, storage, the queue, both providers and the background work. Anything it creates is deleted. Start with the first failure; later ones usually follow from it.
-  - **Test task creation** sends ten sample messages in Hinglish, English and Hindi. Six should become tasks and four should not, so it catches both misses and invented tasks, and says what to change.
+  - **Test task creation** sends 18 sample messages in Hinglish, English and Hindi to your own AI model and scores it: how many of the asks in them it found, and how many it made up. Run it before and after you change the model or a prompt, and keep whichever scores better.
   - **Export a diagnostic report** makes one file with your settings, the queue, recent AI calls and replies, the recording folders and the activity log. It contains captured message text but never your keys, so read it before sending it to anyone.
   - **Send a test notification**, and **Retry blocked captures now** for after you fix something in your provider's account, such as billing or a model.
 - **Activity log** records every decision. Choose **DEBUG** to see why each message was skipped and how well its quote matched. Filter by stage; share or clear it.

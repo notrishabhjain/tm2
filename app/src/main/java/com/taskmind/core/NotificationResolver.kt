@@ -39,7 +39,47 @@ object NotificationResolver {
         val isGroup: Boolean,
         /** Which rule produced the text, for the activity log. */
         val textSource: String,
+        /** When the message was sent, when the app says so; else when the notification was posted. */
+        val sentAt: Long = 0,
+        /** True when [sentAt] is the message's own time. */
+        val exactTime: Boolean = false,
     )
+
+    /** Lines of a bundle older than this are history, not news. */
+    const val BUNDLE_MAX_AGE_MILLIS = 24L * 60 * 60 * 1000
+
+    /** Most lines taken from one bundle. */
+    const val BUNDLE_MAX_LINES = 20
+
+    /**
+     * Every unread message a notification shows, oldest first (v1.48).
+     *
+     * A busy chat updates one notification, and Android may deliver only the
+     * last update; reading only the newest line then lost the ones before it.
+     * Each line keeps its own sender and time, so a line already read is
+     * recognised and skipped. The last entry is always what [resolve] gives.
+     * The user's own replies, which MessagingStyle marks by having no sender,
+     * are left out unless nothing else is there.
+     */
+    fun resolveAll(fields: Fields): List<Resolved> {
+        val last = resolve(fields) ?: return emptyList()
+        val lines = when {
+            fields.messages.isNotEmpty() -> {
+                val usable = fields.messages.filter { !it.text.isNullOrBlank() }
+                val named = usable.filter { !it.sender.isNullOrBlank() }
+                val newest = usable.last()
+                val older = named.ifEmpty { usable }.filter { it !== newest }
+                    .filter { it.timestamp > 0 && (fields.postTime <= 0 || fields.postTime - it.timestamp <= BUNDLE_MAX_AGE_MILLIS) }
+                val own = newest.sender.isNullOrBlank() && named.isNotEmpty()
+                (if (own) older else older + newest).mapNotNull { m -> resolve(fields.copy(messages = listOf(m))) }
+            }
+            fields.textLines.size > 1 && !fields.isGroupSummary -> fields.textLines.filter { it.isNotBlank() }.map { line ->
+                resolve(fields.copy(textLines = listOf(line))) ?: last
+            }
+            else -> listOf(last)
+        }
+        return lines.distinctBy { Triple(it.senderKey, it.messageText, it.sentAt) }.takeLast(BUNDLE_MAX_LINES)
+    }
 
     private val TITLE_WITH_GROUP = Regex("^(.+?)\\s*[@:]\\s*(.+)$")
 
@@ -53,6 +93,8 @@ object NotificationResolver {
             groupName = groupName?.trim()?.takeIf { it.isNotEmpty() },
             isGroup = isGroup,
             textSource = textSource,
+            sentAt = fields.messages.lastOrNull { !it.text.isNullOrBlank() }?.timestamp?.takeIf { it > 0 } ?: fields.postTime,
+            exactTime = (fields.messages.lastOrNull { !it.text.isNullOrBlank() }?.timestamp ?: 0) > 0,
         )
     }
 

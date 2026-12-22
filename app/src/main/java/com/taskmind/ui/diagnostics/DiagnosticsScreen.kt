@@ -135,10 +135,10 @@ fun DiagnosticsScreen(
             Spacer(Modifier.height(12.dp))
             SectionCard(title = "Does task creation work?") {
                 Text(
-                    "Sends ten sample messages - Hinglish, English and Hindi - through the real " +
-                        "pipeline and shows what each one produced. Six of them should become tasks " +
-                        "and four should not, so it catches both a pipeline that misses commitments " +
-                        "and one that invents them. Nothing is left in your task list.",
+                    "Sends ${com.taskmind.core.MessageSamples.ALL.size} sample messages - English, Hinglish and Hindi - to your own AI " +
+                        "model, the same way real ones go, and scores the answers: how many of the asks " +
+                        "in them it found, and how many it made up. Run it after changing the model or " +
+                        "a prompt to see whether that helped. Nothing is left in your task list.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -331,12 +331,11 @@ private fun CaseRow(result: TaskCreationTest.Result) {
         Text(
             buildString {
                 append("expected: ")
-                append(if (result.case.shouldCreateTask) "a task" else "no task")
+                append(when (val n = result.case.asks.size) { 0 -> "no task"; 1 -> "a task"; else -> "$n tasks" })
                 append("  ·  got: ")
                 append(
                     when {
-                        result.createdTitle != null -> "\"${result.createdTitle}\""
-                        result.sentToReview -> "sent to Maybes"
+                        result.titles.isNotEmpty() -> result.titles.joinToString { "\"$it\"" } + if (result.sentToReview) " (in Maybes)" else ""
                         else -> result.rejectedBy ?: "no task"
                     },
                 )

@@ -10,10 +10,12 @@ import com.taskmind.core.Backoff
 import com.taskmind.core.CaptureState
 import com.taskmind.core.DateResolver
 import com.taskmind.core.LogLevel
+import com.taskmind.core.RateLimit
 import com.taskmind.core.Stage
 import com.taskmind.data.db.dao.RawCaptureDao
 import com.taskmind.data.db.entity.RawCaptureEntity
 import com.taskmind.data.repo.ActivityLogger
+import com.taskmind.data.settings.RuntimeStateStore
 import com.taskmind.data.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -36,6 +38,7 @@ class TranscriptionPipeline(
     private val transcriberProvider: suspend () -> Pair<Transcriber, AsrProvider>,
     private val logger: ActivityLogger,
     private val hasAsrKey: () -> Boolean,
+    private val runtimeStateStore: RuntimeStateStore,
 ) {
 
     sealed interface Outcome {
@@ -87,6 +90,13 @@ class TranscriptionPipeline(
 
         val settings = settingsRepository.current()
         val now = System.currentTimeMillis()
+        // Out of quota: every recording would get the same answer, so they
+        // wait together until the provider's reset, at no cost to any (v1.48).
+        val cooldown = runtimeStateStore.current().asrCooldown
+        if (cooldown.activeAt(now)) {
+            rawCaptureDao.setRetry(capture.id, CaptureState.PENDING_TRANSCRIPTION, capture.attemptCount, "transcription provider rate limited", cooldown.until)
+            return@withContext Outcome.Retry("transcription provider rate limited", cooldown.until)
+        }
         // No daily transcription cap (v1.29): a call is read as soon as its
         // recording is found. Minutes are still counted, for Health.
         val todayKey = DateResolver.dayKey(now)
@@ -153,7 +163,8 @@ class TranscriptionPipeline(
                         }
                         else -> {
                             rawCaptureDao.setChunkProgress(capture.id, builder.toString(), chunkIndex, chunks.size)
-                            return@withContext fail(capture, result.errorText ?: "ASR failed", now, retryable = result.retryable)
+                            return@withContext waitOut(capture, result, now)
+                                ?: fail(capture, result.errorText ?: "ASR failed", now, retryable = result.retryable)
                         }
                     }
                 }
@@ -232,6 +243,28 @@ class TranscriptionPipeline(
             detail,
         )
         return Outcome.Parked(reason)
+    }
+
+    /**
+     * No connection, or out of quota: nothing is wrong with the recording, so
+     * it waits without spending one of its five attempts (v1.48, as messages
+     * already did). Before this a call made on a bad stretch of signal was
+     * given up on after an hour and a quarter. Null for any other failure.
+     */
+    private suspend fun waitOut(capture: RawCaptureEntity, result: AiResult<*>, now: Long): Outcome? {
+        val error = result.errorText ?: "ASR failed"
+        val at = when {
+            result is AiResult.NetworkError -> now + Backoff.NETWORK_RETRY_MILLIS
+            result is AiResult.HttpError && result.rateLimited -> {
+                val until = now + RateLimit.cooldownMillis(result.retryAfter, error)
+                runtimeStateStore.startAsrCooldown(until, "rate limited")
+                until
+            }
+            else -> return null
+        }
+        rawCaptureDao.setRetry(capture.id, CaptureState.PENDING_TRANSCRIPTION, capture.attemptCount, error, at)
+        logger.write(Stage.TRANSCRIBE, LogLevel.WARN, "transcription is waiting for the connection or the provider", error)
+        return Outcome.Retry(error, at)
     }
 
     private suspend fun fail(

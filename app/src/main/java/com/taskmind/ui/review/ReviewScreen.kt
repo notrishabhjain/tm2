@@ -90,10 +90,10 @@ fun ReviewScreen(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val askBar by viewModel.askBar.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    // Null until the user picks: then New when there is anything new, else Maybes.
-    var picked by remember { mutableStateOf<InboxTab?>(null) }
-    val tab = picked ?: if (newTasks.isNotEmpty() || pending.isEmpty()) InboxTab.NEW else InboxTab.MAYBES
-    val showingDismissed = tab == InboxTab.DROPPED
+    // v1.48: one list of decisions - new tasks, then the ones TaskMind was not
+    // sure of - and beside it only what was dropped.
+    var showingDismissed by remember { mutableStateOf(false) }
+    val toDecide = newTasks.size + pending.size
     val items = if (showingDismissed) dismissed else pending
     var dumping by remember { mutableStateOf(false) }
 
@@ -144,39 +144,15 @@ fun ReviewScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(
-                    selected = tab == InboxTab.NEW,
-                    onClick = { picked = InboxTab.NEW },
-                    label = { Text(if (newTasks.isEmpty()) "New" else "New (${newTasks.size})") },
-                )
-                FilterChip(
-                    selected = tab == InboxTab.MAYBES,
-                    onClick = { picked = InboxTab.MAYBES },
-                    label = { Text(if (pending.isEmpty()) "Maybes" else "Maybes (${pending.size})") },
+                    selected = !showingDismissed,
+                    onClick = { showingDismissed = false },
+                    label = { Text(if (toDecide == 0) "To decide" else "To decide ($toDecide)") },
                 )
                 FilterChip(
                     selected = showingDismissed,
-                    onClick = { picked = InboxTab.DROPPED },
+                    onClick = { showingDismissed = true },
                     label = { Text("Dropped") },
                 )
-            }
-
-            if (tab == InboxTab.NEW) {
-                NewItems(
-                    tasks = newTasks,
-                    onTriage = viewModel::triage,
-                    onOwner = viewModel::setOwner,
-                    onOpenPerson = onOpenPerson,
-                    onKeepAll = viewModel::keepAllForLater,
-                    onOpen = onOpenTask,
-                    onDump = { dumping = true },
-                )
-                return@Column
-            }
-
-            if (!showingDismissed && pending.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = viewModel::dropTheRest) { Text("Drop the rest") }
-                }
             }
 
             // Only on the waiting tab, and only when there is something to
@@ -189,19 +165,25 @@ fun ReviewScreen(
                 )
             }
 
-            if (items.isEmpty()) {
+            if (showingDismissed && dismissed.isEmpty()) {
                 EmptyState(
-                    title = if (showingDismissed) "Nothing dismissed" else "No maybes waiting",
-                    body = if (showingDismissed) {
-                        "Candidates you said no to appear here, and so do ones TaskMind dismissed " +
-                            "for you after nobody answered them for a week. Either can be put back."
-                    } else {
-                        "Possible tasks TaskMind was not sure enough to add wait here for one look - " +
-                            "keep the few that matter and drop the rest. The 18:30 notification says " +
-                            "how many there are."
-                    },
+                    title = "Nothing dropped",
+                    body = "Candidates you said no to appear here, and so do ones TaskMind dismissed " +
+                        "for you after nobody answered them for a week. Either can be put back.",
                     icon = Icons.Outlined.Inbox,
                 )
+                return@Column
+            }
+            if (!showingDismissed && toDecide == 0) {
+                EmptyState(
+                    title = "Nothing to decide",
+                    body = "Tasks TaskMind captures from messages, calls and email land here for one " +
+                        "decision each. Got something on your mind? Use Brain dump.",
+                    icon = Icons.Outlined.Inbox,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    FilledTonalButton(onClick = { dumping = true }) { Text("Brain dump") }
+                }
                 return@Column
             }
 
@@ -210,6 +192,32 @@ fun ReviewScreen(
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (!showingDismissed) {
+                    newItems(
+                        tasks = newTasks,
+                        onTriage = viewModel::triage,
+                        onOwner = viewModel::setOwner,
+                        onOpenPerson = onOpenPerson,
+                        onKeepAll = viewModel::keepAllForLater,
+                        onOpen = onOpenTask,
+                    )
+                    if (pending.isNotEmpty()) {
+                        item(key = "not-sure") {
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "Not sure these are tasks",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = viewModel::dropTheRest) { Text("Drop these") }
+                            }
+                        }
+                    }
+                }
                 items(items, key = { it.id }) { item ->
                     // v1.42: swipe right to add (or put back), left to dismiss.
                     SwipeRow(
@@ -242,41 +250,20 @@ fun ReviewScreen(
     }
 }
 
-private enum class InboxTab { NEW, MAYBES, DROPPED }
-
 /**
  * Captured tasks waiting for a decision. Inbox-first: nothing captured reaches
  * the list until it is sent to Today or kept for Later here.
  */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun NewItems(
+private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
     tasks: List<TaskEntity>,
     onTriage: (TaskEntity, TaskRepository.Triage) -> Unit,
     /** v1.39: "Theirs" turns it into a Waiting on task; "Mine" the other way. */
-    onOwner: (TaskEntity, Boolean) -> Unit = { _, _ -> },
-    onOpenPerson: (String) -> Unit = {},
+    onOwner: (TaskEntity, Boolean) -> Unit,
+    onOpenPerson: (String) -> Unit,
     onKeepAll: () -> Unit,
     onOpen: (String) -> Unit,
-    onDump: () -> Unit,
 ) {
-    if (tasks.isEmpty()) {
-        EmptyState(
-            title = "Nothing new",
-            body = "Tasks TaskMind captures from messages, calls and email land here first, for one " +
-                "decision each: today, later, or drop. Got something on your mind? Use Brain dump.",
-            icon = Icons.Outlined.Inbox,
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            FilledTonalButton(onClick = onDump) { Text("Brain dump") }
-        }
-        return
-    }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
         if (tasks.size > 1) {
             item(key = "keep-all") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
@@ -366,7 +353,6 @@ private fun NewItems(
             }
             }
         }
-    }
 }
 
 /**

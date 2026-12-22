@@ -287,17 +287,23 @@ fun TodayScreen(
                 }
             }
 
-            // ---- 1. To decide
-            if (inbox.isNotEmpty()) {
+            // ---- 1. To decide (v1.48: one list). The newest captured task,
+            // then the ones TaskMind was not sure of, in full, each settled
+            // with one tap. The same list, with the same count, is on the PM
+            // app's Today; a decision on either is carried to the other.
+            val toDecide = inbox.size + maybes.size
+            if (toDecide > 0) {
                 item(key = "decide-head") {
                     SectionHeader(
                         title = "To decide",
-                        note = if (inbox.size == 1) "1 new" else "${inbox.size} new",
-                        action = if (inbox.size > 1) "See all" else null,
+                        note = "$toDecide",
+                        action = if (toDecide > 1) "See all" else null,
                         onAction = onOpenInbox,
                         onTitle = onOpenInbox,
                     )
                 }
+            }
+            if (inbox.isNotEmpty()) {
                 item(key = "decide-card") {
                     val task = inbox.first()
                     // Keyed by task, so the next card starts at rest after a swipe.
@@ -314,22 +320,8 @@ fun TodayScreen(
                 }
             }
 
-            // ---- 1b. Maybes (v1.47): waiting for a yes, in full, decided here
-            // with one tap. The same list is on the PM app's Today; a decision
-            // on either is carried to the other.
-            if (maybes.isNotEmpty()) {
-                item(key = "maybes-head") {
-                    SectionHeader(
-                        title = "Waiting for your yes",
-                        note = if (maybes.size == 1) "1 maybe" else "${maybes.size} maybes",
-                        action = if (maybes.size > MAYBES_ON_TODAY) "See all" else null,
-                        onAction = onOpenInbox,
-                        onTitle = onOpenInbox,
-                    )
-                }
-                items(maybes.take(MAYBES_ON_TODAY), key = { "maybe-" + it.id }) { item ->
-                    MaybeCard(item, onAdd = { review.accept(item) }, onNo = { review.dismiss(item) })
-                }
+            items(maybes.take(if (inbox.isEmpty()) MAYBES_ON_TODAY else 1), key = { "maybe-" + it.id }) { item ->
+                MaybeCard(item, onAdd = { review.accept(item) }, onNo = { review.dismiss(item) })
             }
 
             // ---- 2. Your day
@@ -1118,6 +1110,7 @@ private fun MaybeCard(item: com.taskmind.data.db.entity.ReviewItemEntity, onAdd:
             .padding(horizontal = Space.edge, vertical = Space.tight),
     ) {
         Column(Modifier.padding(Space.edge), verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+            Text("Is this a task?", style = MaterialTheme.typography.labelMedium)
             Text(item.title, style = MaterialTheme.typography.titleMedium)
             item.sourceLabel?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.labelMedium)

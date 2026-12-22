@@ -42,7 +42,7 @@ class PromptSetTest {
     @Test
     fun `extraction prompts ask for the fields the parser reads`() {
         val notification = Prompts.DEFAULT_NOTIFICATION_SYSTEM
-        listOf("isTask", "title", "priority", "dueDate", "confidence").forEach {
+        listOf("\"tasks\"", "\"done\"", "title", "priority", "dueDate", "confidence").forEach {
             assertTrue("notification prompt must ask for $it", notification.contains(it))
         }
         val call = Prompts.DEFAULT_CALL_SYSTEM

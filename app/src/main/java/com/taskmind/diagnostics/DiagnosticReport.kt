@@ -77,7 +77,7 @@ class DiagnosticReport(private val context: Context, private val container: AppC
             out.kv("By state now", captures.groupBy { it.state }.entries.sortedByDescending { it.value.size }.joinToString { "${it.key}: ${it.value.size}" })
             val log = container.database.activityLogDao().recent(3000).filter { it.timestamp >= since }
             fun count(prefix: String) = log.count { it.message.startsWith(prefix) }
-            out.kv("Full reads: task found / no task", "${log.count { it.message == "extraction: isTask=true" }} / ${log.count { it.message == "extraction: isTask=false" }}")
+            out.kv("Full reads: task found / no task", "${log.count { it.message.startsWith("extraction: ") && it.message != "extraction: 0 task(s)" }} / ${log.count { it.message == "extraction: 0 task(s)" }}")
             out.kv("Rate-limit pauses", count("provider rate limited").toString())
             out.kv("Priority chats", settings?.priorityChats?.joinToString().orEmpty().ifBlank { "none" })
             out.kv("Priority catch-up runs that found missed messages", count("priority catch-up").toString())

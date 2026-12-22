@@ -140,29 +140,32 @@ class NotificationCaptureService : NotificationListenerService() {
     }
 
     private suspend fun capture(posted: Posted) {
-        val outcome = withTimeoutOrNull(WRITE_TIMEOUT_MILLIS) {
-            container.captureCoordinator.handleNotification(
+        val outcomes = withTimeoutOrNull(WRITE_TIMEOUT_MILLIS) {
+            container.captureCoordinator.handleAll(
                 fields = posted.fields,
                 appLabel = container.appLabel(posted.packageName),
                 settings = container.cachedSettings,
                 ownPackageName = packageName,
             )
         }
-        if (outcome == null) {
+        if (outcomes == null) {
             // The database is stuck behind something. The notification is
             // still in the shade; the replay on the next reconnect reads it.
             container.logger.write(Stage.CAPTURE, LogLevel.WARN, "capture timed out", posted.packageName)
             return
         }
 
-        if (outcome is CaptureCoordinator.Outcome.Captured) {
+        val captured = outcomes.filterIsInstance<CaptureCoordinator.Outcome.Captured>()
+        if (captured.isNotEmpty()) {
             // The phone's own first read: a plain ask or promise becomes a task
             // and a notification now, without waiting for the model. Off the
             // main thread, and long done before the model's read, which waits
             // for the chat to go quiet first.
             container.applicationScope.launch(Dispatchers.IO) {
-                runCatching { container.instantCapture.onCaptured(outcome.rawCaptureId) }
-                    .onFailure { container.logger.write(Stage.CAPTURE, LogLevel.WARN, "first read failed", it.toString()) }
+                captured.forEach { outcome ->
+                    runCatching { container.instantCapture.onCaptured(outcome.rawCaptureId) }
+                        .onFailure { container.logger.write(Stage.CAPTURE, LogLevel.WARN, "first read failed", it.toString()) }
+                }
             }
             Scheduler.enqueueExtraction(this)
         }
@@ -227,15 +230,15 @@ class NotificationCaptureService : NotificationListenerService() {
             for (sbn in active) {
                 runCatching {
                     val fields = readFields(sbn) ?: return@runCatching
-                    val outcome = writeLock.withLock {
-                        container.captureCoordinator.handleNotification(
+                    val outcomes = writeLock.withLock {
+                        container.captureCoordinator.handleAll(
                             fields = fields,
                             appLabel = container.appLabel(sbn.packageName),
                             settings = container.cachedSettings,
                             ownPackageName = packageName,
                         )
                     }
-                    if (outcome is CaptureCoordinator.Outcome.Captured) {
+                    outcomes.filterIsInstance<CaptureCoordinator.Outcome.Captured>().forEach { outcome ->
                         replayed++
                         runCatching { container.instantCapture.onCaptured(outcome.rawCaptureId) }
                     }

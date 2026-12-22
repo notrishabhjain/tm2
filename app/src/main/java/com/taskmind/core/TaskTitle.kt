@@ -56,9 +56,12 @@ object TaskTitle {
     }
 
     /** Cut at a word, never in the middle of one. */
-    fun clip(title: String): String {
-        if (title.length <= MAX) return title
-        val head = title.take(MAX)
+    fun clip(title: String): String = fit(title, MAX)
+
+    /** [title], cut at a word when it is longer than [max]. */
+    fun fit(title: String, max: Int): String {
+        if (title.length <= max) return title
+        val head = title.take(max - 1)
         val cut = head.substringBeforeLast(' ', missingDelimiterValue = head)
         return cut.trimEnd(',', ';', ':', '-', '(', ' ') + "…"
     }

@@ -89,6 +89,21 @@ class RuntimeStateStore(private val context: Context) {
         }
     }
 
+    /** A new key has its own quota: the old one's rest does not apply to it. */
+    suspend fun clearLlmCooldown() {
+        context.runtimeDataStore.edit { prefs ->
+            prefs.remove(K.llmCooldownUntil)
+            prefs.remove(K.llmCooldownReason)
+        }
+    }
+
+    suspend fun clearAsrCooldown() {
+        context.runtimeDataStore.edit { prefs ->
+            prefs.remove(K.asrCooldownUntil)
+            prefs.remove(K.asrCooldownReason)
+        }
+    }
+
     /** Used when the user fixes the configuration and asks to try now. */
     suspend fun clearCooldowns() {
         context.runtimeDataStore.edit { prefs ->

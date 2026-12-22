@@ -1,16 +1,8 @@
 package com.taskmind.ai
 
-import com.taskmind.core.LlmJson
-import com.taskmind.core.LlmJson.bool
-import com.taskmind.core.LlmJson.dbl
-import com.taskmind.core.LlmJson.str
-import com.taskmind.core.LlmJson.strList
 import com.taskmind.core.Priority
 import com.taskmind.core.PromptSet
 import com.taskmind.core.Prompts
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 
 /**
  * Spec 24: extraction sits behind an interface so a local (on-device) engine
@@ -28,16 +20,20 @@ interface TaskExtractor {
     suspend fun extractFromEmail(input: EmailInput): AiResult<TranscriptExtraction>
 
     /** Spec 14.5. A no-op implementation is a legitimate one. */
-    /**
-     * [userNames] defaults to empty so a caller that has none still compiles,
-     * but the reviewer's main job - dropping a colleague's task - needs them.
-     */
-    suspend fun verify(
-        source: String,
-        candidates: List<ExtractedTask>,
-        userNames: Set<String> = emptySet(),
-    ): AiResult<List<Verdict>>
+    suspend fun verify(input: VerifyInput): AiResult<List<Verdict>>
 }
+
+/** What the second check is given (v1.48: also when it was said, by whom, and what came before). */
+data class VerifyInput(
+    val source: String,
+    val candidates: List<ExtractedTask>,
+    /** The reviewer's main job - dropping a colleague's task - needs these. */
+    val userNames: Set<String> = emptySet(),
+    val occurredAt: Long = 0,
+    val from: String? = null,
+    val context: String = "",
+    val rawCaptureId: String? = null,
+)
 
 data class MessageInput(
     val appLabel: String,
@@ -116,13 +112,13 @@ data class ExtractedTask(
 /** An open task the source says is done, with the words that say so. */
 data class DoneHint(val ref: String, val evidence: String?)
 
+/** What one message asks for: nothing, one thing, or several (v1.48). */
 data class MessageExtraction(
-    val isTask: Boolean,
+    val tasks: List<ExtractedTask>,
     val reasoning: String?,
-    val task: ExtractedTask?,
     val tokens: Int?,
-    /** Set when the message says an open task has been taken care of. */
-    val done: DoneHint? = null,
+    /** The open tasks the message says have been taken care of. */
+    val done: List<DoneHint> = emptyList(),
 )
 
 data class TranscriptExtraction(
@@ -142,6 +138,10 @@ data class Verdict(
     val reason: String?,
     /** "user" or "other" when the reviewer corrects who does it (v1.38); null otherwise. */
     val owner: String? = null,
+    /** The quote as the source really has it, when the candidate's was off (v1.48). */
+    val evidence: String? = null,
+    /** The candidate has a date the source does not support: it should have none (v1.48). */
+    val clearDueDate: Boolean = false,
 ) {
     val isDrop get() = verdict.equals("drop", ignoreCase = true)
     val isFix get() = verdict.equals("fix", ignoreCase = true)
@@ -187,7 +187,7 @@ class CloudTaskExtractor(
             systemPrompt = promptProvider().notificationSystem,
             userPrompt = user,
             // Room for the reasoning field and a full answer; 800 cut long ones off.
-            maxTokens = 1400,
+            maxTokens = 2000,
             trace = TraceContext(
                 kind = RecordedCall.KIND_MESSAGE,
                 rawCaptureId = input.rawCaptureId,
@@ -205,42 +205,8 @@ class CloudTaskExtractor(
         }
     }
 
-    private fun parseMessage(completion: LlmClient.Completion): AiResult<MessageExtraction> {
-        val obj = LlmJson.parseObject(completion.content)
-            ?: return AiResult.BadResponse("model output was not JSON: ${completion.content.take(200)}")
-
-        // v1.36.1: a reply without the field is not a "no". A weaker model (a
-        // backup, or a changed prompt) answering in its own shape used to be
-        // read as "no task" and the message silently dropped; it is now a bad
-        // reply, retried, and visible in the log.
-        if (!obj.containsKey("isTask")) {
-            return AiResult.BadResponse("the reply had no isTask field: ${completion.content.take(200)}")
-        }
-        val isTask = obj.bool("isTask") ?: false
-        val reasoning = obj.str("reasoning")
-        val done = obj.ref("doneHint")?.let { DoneHint(it, obj.str("evidence")) }
-        if (!isTask) {
-            return AiResult.Ok(MessageExtraction(false, reasoning, null, completion.totalTokens, done))
-        }
-
-        val title = obj.str("title")
-            // A "task" with no title fails schema validation. Discard it -
-            // do not try to salvage a title from the reasoning (spec 8.1).
-            ?: return AiResult.Ok(MessageExtraction(false, reasoning ?: "no title returned", null, completion.totalTokens))
-
-        val task = ExtractedTask(
-            title = title,
-            evidence = obj.str("evidence"),
-            priority = Priority.parse(obj.str("priority")),
-            dueDateRaw = obj.str("dueDate"),
-            notes = obj.str("notes"),
-            confidence = obj.dbl("confidence"),
-            updatesRef = obj.ref("updates"),
-            matterRef = obj.ref("matter"),
-            areaRef = obj.ref("area"),
-        )
-        return AiResult.Ok(MessageExtraction(true, reasoning, task, completion.totalTokens))
-    }
+    private fun parseMessage(completion: LlmClient.Completion): AiResult<MessageExtraction> =
+        ExtractionReply.message(completion.content, completion.totalTokens)
 
     override suspend fun extractFromTranscript(input: TranscriptInput): AiResult<TranscriptExtraction> {
         val config = configProvider()
@@ -302,91 +268,33 @@ class CloudTaskExtractor(
         }
     }
 
-    private fun parseTranscript(completion: LlmClient.Completion): AiResult<TranscriptExtraction> {
-        val obj = LlmJson.parseObject(completion.content)
-            ?: return AiResult.BadResponse("model output was not JSON: ${completion.content.take(200)}")
+    private fun parseTranscript(completion: LlmClient.Completion): AiResult<TranscriptExtraction> =
+        ExtractionReply.transcript(completion.content, completion.totalTokens)
 
-        val tasks = ((obj["tasks"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull { element ->
-            val t = element as? JsonObject ?: return@mapNotNull null
-            val title = t.str("title") ?: return@mapNotNull null
-            ExtractedTask(
-                title = title,
-                evidence = t.str("evidence"),
-                priority = Priority.parse(t.str("priority")),
-                dueDateRaw = t.str("dueDate"),
-                notes = t.str("notes"),
-                confidence = t.dbl("confidence"),
-                assignedToMe = t.bool("assignedToMe") ?: true,
-                updatesRef = t.ref("updates"),
-                matterRef = t.ref("matter"),
-                areaRef = t.ref("area"),
-            )
-        }
-        val done = ((obj["done"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull { element ->
-            val d = element as? JsonObject ?: return@mapNotNull null
-            DoneHint(d.ref("task") ?: return@mapNotNull null, d.str("evidence"))
-        }
-
-        return AiResult.Ok(
-            TranscriptExtraction(
-                reasoning = obj.str("reasoning"),
-                summary = obj.str("summary"),
-                topics = obj.strList("topics"),
-                tasks = tasks,
-                tokens = completion.totalTokens,
-                done = done,
-            ),
-        )
-    }
-
-    override suspend fun verify(
-        source: String,
-        candidates: List<ExtractedTask>,
-        userNames: Set<String>,
-    ): AiResult<List<Verdict>> {
-        if (candidates.isEmpty()) return AiResult.Ok(emptyList())
+    override suspend fun verify(input: VerifyInput): AiResult<List<Verdict>> {
+        if (input.candidates.isEmpty()) return AiResult.Ok(emptyList())
         val config = configProvider()
-        val rendered = candidates.map { c ->
+        val rendered = input.candidates.map { c ->
             buildString {
                 append("title=").append(c.title)
                 append(" | owner=").append(if (c.assignedToMe) "user" else "other")
                 append(" | evidence=").append(c.evidence ?: "null")
                 append(" | dueDate=").append(c.dueDateRaw ?: "null")
+                c.notes?.let { append(" | notes=").append(it) }
             }
         }
-        val user = Prompts.verifyUser(source, rendered, userNames)
         val result = llm.complete(
             config = config,
             systemPrompt = promptProvider().verifySystem,
-            userPrompt = user,
-            maxTokens = 900,
-            trace = TraceContext(kind = RecordedCall.KIND_VERIFY),
+            userPrompt = Prompts.verifyUser(input.source, rendered, input.userNames, input.occurredAt, input.from, input.context),
+            maxTokens = 600 + 200 * input.candidates.size.coerceIn(1, 8),
+            trace = TraceContext(kind = RecordedCall.KIND_VERIFY, rawCaptureId = input.rawCaptureId),
         )
         return when (result) {
-            is AiResult.Ok -> {
-                val obj = LlmJson.parseObject(result.value.content)
-                    ?: return AiResult.BadResponse("verify output was not JSON")
-                val verdicts = ((obj["verdicts"] as? JsonArray) ?: JsonArray(emptyList())).mapNotNull { element ->
-                    val v = element.jsonObject
-                    val idx = v.dbl("index")?.toInt() ?: return@mapNotNull null
-                    Verdict(
-                        index = idx,
-                        verdict = v.str("verdict") ?: "keep",
-                        title = v.str("title"),
-                        dueDate = v.str("dueDate"),
-                        reason = v.str("reason"),
-                        owner = v.str("owner")?.lowercase()?.takeIf { it == "user" || it == "other" },
-                    )
-                }
-                AiResult.Ok(verdicts)
-            }
+            is AiResult.Ok -> ExtractionReply.verdicts(result.value.content)
             is AiResult.HttpError -> result
             is AiResult.NetworkError -> result
             is AiResult.BadResponse -> result
         }
     }
 }
-
-/** A reference field, with the model's ways of saying "none" read as none. */
-private fun JsonObject.ref(key: String): String? =
-    str(key)?.trim()?.takeUnless { it.isEmpty() || it.equals("null", true) || it.equals("none", true) }

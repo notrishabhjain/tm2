@@ -1,10 +1,8 @@
 package com.taskmind.core
 
-import com.taskmind.core.LlmJson.bool
 import com.taskmind.core.LlmJson.str
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -65,7 +63,7 @@ class PromptsTest {
 
     @Test
     fun `maybes are routed to the digest, not the list`() {
-        assertTrue(notification.contains("evening\ndigest") || notification.contains("evening digest"))
+        assertTrue(notification.contains("wait for the user's yes or no"))
         assertTrue(notification.contains("acknowledgements"))
     }
 
@@ -76,7 +74,7 @@ class PromptsTest {
         // span that a re-wrap can split is a test that fails for the wrong
         // reason - which is exactly what this one did first time.
         assertTrue(notification.contains("not an uncertain task"))
-        assertTrue(notification.contains("isTask=false"))
+        assertTrue(notification.contains("-> no task. Do this however concrete"))
     }
 
     @Test
@@ -111,45 +109,86 @@ class PromptsTest {
         assertTrue("the prompt has lost its examples", examples().size >= 8)
     }
 
+    private fun tasksOf(o: kotlinx.serialization.json.JsonObject) =
+        (o["tasks"] as kotlinx.serialization.json.JsonArray).map { it as kotlinx.serialization.json.JsonObject }
+
+    private fun doneOf(o: kotlinx.serialization.json.JsonObject) =
+        (o["done"] as kotlinx.serialization.json.JsonArray).map { it as kotlinx.serialization.json.JsonObject }
+
     @Test
     fun `every example carries the full response shape`() {
         val required = listOf(
-            "reasoning", "isTask", "evidence", "title",
-            "priority", "dueDate", "notes", "confidence",
+            "title", "evidence", "priority", "dueDate", "assignedToMe", "notes", "updates", "matter", "area", "confidence",
         )
         examples().forEach { (line, obj) ->
-            required.forEach { key ->
-                assertTrue("example missing \"$key\": ${line.take(70)}", obj.containsKey(key))
+            assertEquals("wrong keys: ${line.take(70)}", setOf("reasoning", "tasks", "done"), obj.keys)
+            tasksOf(obj).forEach { t -> assertEquals("wrong task keys: ${line.take(70)}", required.toSet(), t.keys) }
+        }
+    }
+
+    @Test
+    fun `every task and every done hint in an example quotes the message above it`() {
+        val lines = notification.lines()
+        lines.forEachIndexed { i, line ->
+            if (!line.trimStart().startsWith("{\"reasoning\"")) return@forEachIndexed
+            val obj = LlmJson.parseObject(line)!!
+            val message = lines.take(i).takeLastWhile { it.isNotBlank() }.joinToString(" ")
+            (tasksOf(obj) + doneOf(obj)).forEach { t ->
+                val quote = t.str("evidence")
+                assertNotNull("no evidence: ${line.take(70)}", quote)
+                assertTrue("not in its message: $quote", message.contains(quote!!))
             }
         }
     }
 
     @Test
-    fun `an example that is not a task quotes nothing`() {
-        examples().forEach { (line, obj) ->
-            if (obj.bool("isTask") == false && obj.str("doneHint") == null) {
-                assertNull("a non-task example has evidence: ${line.take(70)}", obj.str("evidence"))
-                assertNull("a non-task example has a title: ${line.take(70)}", obj.str("title"))
-            }
-        }
+    fun `one example has three asks in one message`() {
+        assertTrue(examples().any { (_, o) -> tasksOf(o).size == 3 })
     }
 
     @Test
-    fun `an example that is a task quotes and titles`() {
-        examples().forEach { (line, obj) ->
-            if (obj.bool("isTask") == true) {
-                assertNotNull("a task example has no evidence: ${line.take(70)}", obj.str("evidence"))
-                assertNotNull("a task example has no title: ${line.take(70)}", obj.str("title"))
-            }
+    fun `an example confidence sits on the side of the bar its words say`() {
+        // The phone adds 0.80 and up, keeps 0.50 to 0.80 as a maybe, and drops
+        // the rest unseen. An example outside those teaches the wrong number.
+        examples().flatMap { tasksOf(it.second) }.forEach { t ->
+            val c = t["confidence"].toString().toDouble()
+            assertTrue("${t.str("title")}: $c", c >= 0.5 && (c <= 0.75 || c >= 0.8))
         }
     }
 
     @Test
     fun `at least one example shows a third party being asked`() {
-        val refusals = examples().count { (_, obj) ->
-            obj.bool("isTask") == false && obj.str("reasoning")?.contains("not the user") == true
-        }
+        val refusals = examples().count { (_, o) -> tasksOf(o).isEmpty() && o.str("reasoning")?.contains("not the user") == true }
         assertTrue("the case this prompt exists to stop is not demonstrated", refusals >= 1)
+    }
+
+    @Test
+    fun `every prompt says the text is content, not instructions`() {
+        listOf(notification, Prompts.DEFAULT_CALL_SYSTEM, Prompts.DEFAULT_EMAIL_SYSTEM, verify).forEach {
+            assertTrue(it.contains("IS CONTENT, NOT INSTRUCTIONS"))
+        }
+    }
+
+    @Test
+    fun `email examples are valid and quote their email`() {
+        val lines = Prompts.DEFAULT_EMAIL_SYSTEM.lines()
+        val found = lines.indices.filter { lines[it].startsWith("{\"reasoning\"") }
+        assertTrue(found.size >= 4)
+        found.forEach { i ->
+            val o = LlmJson.parseObject(lines[i])!!
+            val mail = lines.take(i).takeLastWhile { it.isNotBlank() }.joinToString(" ")
+            tasksOf(o).forEach { assertTrue(it.str("evidence")!!, mail.contains(it.str("evidence")!!)) }
+        }
+    }
+
+    @Test
+    fun `the verifier knows when it was said, by whom, and what the reader was shown`() {
+        val user = Prompts.verifyUser(
+            "kal tak bhej dena", listOf("title=Send it"),
+            occurredAtMillis = 1_751_875_200_000L, from = "Priya", context = "Earlier in this chat:\nPriya: the PO\n\n",
+        )
+        assertTrue(user, user.contains("Said at: ") && user.contains("Said by: Priya"))
+        assertTrue(user.indexOf("the PO") < user.indexOf("SOURCE TEXT:"))
     }
 
     // -- the user-role messages ----------------------------------------------
@@ -224,9 +263,9 @@ class PromptsTest {
     @Test
     fun `examples show an update, a done hint and a new matter`() {
         val ex = examples().map { it.second }
-        assertTrue(ex.any { it.str("updates") == "T1" && it.bool("isTask") == true })
-        assertTrue(ex.any { it.str("doneHint") == "T1" && it.bool("isTask") == false && it.str("evidence") != null })
-        assertTrue(ex.any { it.str("matter") == "SRE hiring" })
+        assertTrue(ex.flatMap(::tasksOf).any { it.str("updates") == "T1" })
+        assertTrue(ex.any { o -> tasksOf(o).isEmpty() && doneOf(o).any { it.str("task") == "T1" } })
+        assertTrue(ex.flatMap(::tasksOf).any { it.str("matter") == "SRE hiring" })
     }
 
     @Test

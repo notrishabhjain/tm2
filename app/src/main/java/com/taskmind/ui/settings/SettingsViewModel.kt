@@ -167,7 +167,16 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setLlm(baseUrl: String, model: String, apiKey: String?) {
         viewModelScope.launch {
             container.settingsRepository.setLlm(baseUrl, model)
-            if (!apiKey.isNullOrBlank()) container.secretStore.llmApiKey = apiKey
+            if (!apiKey.isNullOrBlank() && apiKey != container.secretStore.llmApiKey) {
+                container.secretStore.llmApiKey = apiKey
+                // A new key alone is a fix too (v1.48). Messages the old one
+                // was refused for waited for a new address or model, and a new
+                // key with the same ones left them there.
+                runCatching {
+                    container.runtimeStateStore.clearLlmCooldown()
+                    container.extractionPipeline.retryBlockedNow()
+                }
+            }
             refreshKeys()
             // Spec 8.4: adding a key drains the backlog oldest-first.
             com.taskmind.work.Scheduler.enqueueExtraction(container.context)
@@ -177,7 +186,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setAsr(provider: AsrProvider, baseUrl: String, model: String, language: String, apiKey: String?) {
         viewModelScope.launch {
             container.settingsRepository.setAsr(provider, baseUrl, model, language)
-            if (!apiKey.isNullOrBlank()) container.secretStore.asrApiKey = apiKey
+            if (!apiKey.isNullOrBlank() && apiKey != container.secretStore.asrApiKey) {
+                container.secretStore.asrApiKey = apiKey
+                runCatching { container.runtimeStateStore.clearAsrCooldown() }
+            }
             refreshKeys()
 
             // Spec 8.4: nothing is lost for want of a key. Transcription parks a

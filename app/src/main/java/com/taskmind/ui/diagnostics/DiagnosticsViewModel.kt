@@ -67,7 +67,7 @@ class DiagnosticsViewModel(private val container: AppContainer) : ViewModel() {
         _ui.value = _ui.value.copy(
             runningTaskTest = true,
             taskReport = null,
-            taskTestProgress = "Sending ${TaskCreationTest.DEFAULT_CASES.size} sample messages...",
+            taskTestProgress = "Sending ${com.taskmind.core.MessageSamples.ALL.size} sample messages...",
             message = null,
         )
         viewModelScope.launch {
