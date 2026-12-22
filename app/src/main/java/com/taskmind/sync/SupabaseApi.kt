@@ -224,6 +224,27 @@ class SupabaseApi(private val http: OkHttpClient) {
         }
     }
 
+    /** Changes the given columns of every row matching a raw PostgREST [filter]; never unfiltered. */
+    fun patchWhere(
+        projectUrl: String,
+        anonKey: String,
+        accessToken: String,
+        table: String,
+        filter: String,
+        fields: JsonObject,
+    ): Outcome<Unit> {
+        require(filter.isNotBlank())
+        val request = Request.Builder()
+            .url("$projectUrl/rest/v1/$table?$filter")
+            .addHeader("apikey", anonKey)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .addHeader("Content-Type", "application/json")
+            .addHeader("Prefer", "return=minimal")
+            .patch(json.encodeToString(JsonObject.serializer(), fields).toRequestBody(JSON))
+            .build()
+        return call(request) { Outcome.Ok(Unit) }
+    }
+
     /** Deletes the rows matching a raw PostgREST [filter]; never unfiltered. */
     fun deleteWhere(
         projectUrl: String,

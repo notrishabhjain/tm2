@@ -136,15 +136,15 @@ class HowItWorksViewModel(private val container: AppContainer) : ViewModel() {
                 "before any money is spent. It never uses a model, and every rejection is logged with the " +
                 "rule that fired.",
             rules = listOf(
-                Rule("One-time codes", "A 4–8 digit number next to words like OTP, code, verify, or \"kisi ko na bataye\"."),
-                Rule("Money and deliveries", "debited, credited, a/c, avl bal, txn, delivered, out for delivery, order #, shipped."),
-                Rule("Automated senders", "Indian DLT header format (XX-YYYYYY), or names containing noreply, alert, info, update."),
+                Rule("One-time codes", "A 4–8 digit code in the words a machine uses: \"123456 is your OTP\", \"kisi ko na bataye\". These are not kept."),
+                Rule("Bank alerts and deliveries", "Money debited or credited with a masked account or balance, and parcels shipped or delivered. A person writing about a payment or a delivery is read."),
+                Rule("Automated senders", "Indian DLT header format (XX-YYYYYY), or a sender called noreply, alerts, info or updates."),
                 Rule("Noise", "Group summaries, ongoing notifications, media controls, and system apps."),
-                Rule("Too short to mean anything", "Text below the minimum length after trimming.", "${PreFilter.MIN_TEXT_LENGTH} characters"),
+                Rule("Too short to mean anything", "One short word, or plain chatter like \"ok sir\". Two words can be an ask, so \"Call me\" is read.", "${PreFilter.MIN_TEXT_LENGTH} characters"),
                 Rule(
                     "Already seen",
                     "Android re-delivers notifications. A fingerprint of sender plus text suppresses a " +
-                        "repeat so it is not paid for twice.",
+                        "repeat so it is not paid for twice. The same words sent again later are read again.",
                     "7 days",
                 ),
                 Rule(

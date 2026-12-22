@@ -202,6 +202,17 @@ class SyncEngine(
         val pushedThrough = if (resend || resendToday) 0L else state.pushedThrough
         val changed = allTasks.filter { it.updatedAt > pushedThrough }
 
+        // How far the browser's edits have been read, sent with each task so
+        // the server can keep one that arrived since (schema_v9.sql, v1.48).
+        // Null when the server has no place for it: then whole rows are sent,
+        // as before.
+        val seen: String? = when (val probe = api.select(state.projectUrl, secrets.anonKey, token, "tasks", "web_seen_at=is.null", 1)) {
+            is SupabaseApi.Outcome.Ok -> store.current().pulledThrough.ifBlank { "1970-01-01T00:00:00Z" }
+            is SupabaseApi.Outcome.Failed ->
+                if (probe.message.startsWith("HTTP 400") && probe.message.contains("does not exist")) null
+                else return@withContext fail(probe.message, probe.retryable)
+        }
+
         // Tasks made from the browser queue say which queue row they came
         // from (schema_v7.sql). Sent as their own batch, before the main one,
         // so every row in a batch has the same columns - PostgREST fills a
@@ -219,7 +230,7 @@ class SyncEngine(
                 val byId = allTasks.associateBy { it.id }
                 val rows = origins.mapNotNull { (taskId, queueId) ->
                     byId[taskId]?.let { task ->
-                        JsonObject(taskJson(task, hasMatters, hasToday) + ("web_origin_id" to JsonPrimitive(queueId)))
+                        JsonObject(taskJson(task, hasMatters, hasToday, seen) + ("web_origin_id" to JsonPrimitive(queueId)))
                     }
                 }
                 val originPush = api.upsert(state.projectUrl, secrets.anonKey, token, "tasks", JsonArray(rows))
@@ -232,15 +243,34 @@ class SyncEngine(
 
         val taskPush = api.upsert(
             state.projectUrl, secrets.anonKey, token, "tasks",
-            JsonArray(changed.map { taskJson(it, hasMatters, hasToday) }),
+            JsonArray(changed.map { taskJson(it, hasMatters, hasToday, seen) }),
         )
         if (taskPush is SupabaseApi.Outcome.Failed) return@withContext fail(taskPush.message, taskPush.retryable)
 
         // Tombstones. The phone marks a task DELETED rather than removing the
-        // row, so the id is still here to tell the server about.
-        val deleted = container.database.taskDao().deletedIds()
-        val taskDelete = api.deleteIds(state.projectUrl, secrets.anonKey, token, "tasks", deleted)
-        if (taskDelete is SupabaseApi.Outcome.Failed) return@withContext fail(taskDelete.message, taskDelete.retryable)
+        // row, so the id is still here to tell the server about. Only the ones
+        // since the last push (v1.48): every id ever deleted went up on every
+        // run, in one ever longer address.
+        //
+        // First the row says it was dropped, then it goes. A row that only
+        // disappears looks the same as "Erase everything", so PM kept a task
+        // dropped here open, as if nothing had happened to it.
+        val dropped = container.database.taskDao().deletedSince(pushedThrough)
+        for (batch in dropped.chunked(DELETE_BATCH)) {
+            val ids = batch.joinToString(",") { java.net.URLEncoder.encode(it.id, "UTF-8") }
+            val say = api.patchWhere(
+                state.projectUrl, secrets.anonKey, token, "tasks", "id=in.($ids)&status=neq.${TaskStatus.DELETED.name}",
+                JsonObject(
+                    mapOf(
+                        "status" to JsonPrimitive(TaskStatus.DELETED.name),
+                        "updated_at" to JsonPrimitive(isoString(batch.maxOf { it.updatedAt })),
+                    ) + (if (seen != null) mapOf("web_seen_at" to JsonPrimitive(seen)) else emptyMap()),
+                ),
+            )
+            if (say is SupabaseApi.Outcome.Failed) return@withContext fail(say.message, say.retryable)
+            val taskDelete = api.deleteIds(state.projectUrl, secrets.anonKey, token, "tasks", batch.map { it.id })
+            if (taskDelete is SupabaseApi.Outcome.Failed) return@withContext fail(taskDelete.message, taskDelete.retryable)
+        }
 
         // ---- review items -------------------------------------------------
         //
@@ -266,7 +296,7 @@ class SyncEngine(
         // The mark moves to the newest row actually sent, not to "now". If a
         // task is written while this run is in flight, its updatedAt is above
         // the mark and the next run picks it up.
-        val mark = changed.maxOfOrNull { it.updatedAt } ?: pushedThrough
+        val mark = (changed.map { it.updatedAt } + dropped.map { it.updatedAt }).maxOrNull() ?: pushedThrough
         val summary = buildList {
             if (pulled.created > 0) add("added ${pulled.created} from the browser")
             if (pulled.decided > 0) add("applied ${pulled.decided} review decision(s)")
@@ -331,8 +361,8 @@ class SyncEngine(
      * [withMatter] and [withToday] only once the server has those columns
      * (schema_v4.sql, schema_v5.sql); before that it would reject the row.
      */
-    private fun taskJson(task: TaskEntity, withMatter: Boolean, withToday: Boolean): JsonObject = JsonObject(
-        (if (withMatter) mapOf("matter_id" to str(task.projectId)) else emptyMap()) +
+    private fun taskJson(task: TaskEntity, withMatter: Boolean, withToday: Boolean, seen: String?): JsonObject = JsonObject(
+        (if (seen != null) mapOf("web_seen_at" to JsonPrimitive(seen)) else emptyMap()) + (if (withMatter) mapOf("matter_id" to str(task.projectId)) else emptyMap()) +
             (
                 if (withToday) {
                     mapOf(
@@ -397,6 +427,11 @@ class SyncEngine(
             "created_at" to JsonPrimitive(isoString(item.createdAt)),
         ),
     )
+
+    private companion object {
+        /** Ids per request, to keep its address a sane length. */
+        const val DELETE_BATCH = 100
+    }
 
     private fun str(value: String?): JsonElement =
         if (value.isNullOrBlank()) JsonNull else JsonPrimitive(value)

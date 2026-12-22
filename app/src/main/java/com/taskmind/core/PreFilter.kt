@@ -93,17 +93,69 @@ object PreFilter {
         "com.google.android.gms",
     )
 
-    private val OTP_NUMBER = Regex("\\b\\d{4,8}\\b")
-    private val OTP_WORDS = Regex(
-        "otp|code|verification|verify|password|pin|do not share|kisi ko na bat",
+    /**
+     * A one-time code sent by a machine (v1.48): the number and the code word
+     * sit in a machine's phrasing. A number and the word "code" anywhere in
+     * the same message used to be enough, which threw away "please verify the
+     * invoice 45012" and "share the promo code sheet for 2027".
+     */
+    private val OTP = Regex(
+        "\\b(?:otp|one[- ]time (?:password|passcode|code|pin)|(?:verification|security|login|sign[- ]?in|authentication|confirmation) code)\\b" +
+            "(?:\\s+(?:for|to)\\b[^.\\n]{0,40})?\\s*(?:is|hai|:|-|=)?\\s*\\d{4,8}\\b" +
+            "|\\b\\d{4,8}\\s+(?:is|hai)\\s+(?:the|your|aapka|apka)?[^.\\n]{0,30}\\b(?:otp|code|passcode|password|pin)\\b" +
+            "|\\b\\d{4,8}\\b[^\\n]{0,80}(?:do not share|don't share|never share|kisi ko na bat)" +
+            "|(?:do not share|don't share|never share|kisi ko na bat)[^\\n]{0,80}\\b\\d{4,8}\\b",
         RegexOption.IGNORE_CASE,
     )
-    private val TRANSACTIONAL = Regex(
-        "debited|credited|a/c|avl bal|txn|delivered|out for delivery|order #|your order|has been shipped",
+
+    /**
+     * A bank's own alert (v1.48): money moved, and the masked account or the
+     * balance that only a bank writes. "4,500 debited, please check why" from
+     * a colleague has neither, and is read.
+     */
+    private val BANK_MOVED = Regex("\\b(?:debited|credited|withdrawn|spent)\\b", RegexOption.IGNORE_CASE)
+    private val BANK_MARK = Regex(
+        "(?:a/c|acct?|account|card)\\s*(?:no\\.?|number|ending(?: in)?)?\\s*[x*]+\\s*\\d{2,}|avl\\.? bal|available balance|upi ref|ref no",
         RegexOption.IGNORE_CASE,
     )
-    private val DLT_HEADER = Regex("^[A-Z]{2}-[A-Z0-9]{6}$")
-    private val AUTOMATED_SENDER = Regex("noreply|no-reply|alerts?|info|update", RegexOption.IGNORE_CASE)
+
+    /** A shop or courier saying where a parcel is, in its own set phrases. */
+    private val DELIVERY = Regex(
+        "\\b(?:your|the) (?:\\w+ )?(?:order|package|shipment|parcel)\\b[^.\\n]{0,40}" +
+            "\\b(?:shipped|delivered|dispatched|out for delivery|placed|confirmed|arriving)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Somebody asking for something. A courier's "please" costs one request; a colleague's, unread, costs a task. */
+    private val ASKS = Regex("\\b(?:please|pls|plz|kindly|can you|could you|check with|kar ?do|kr ?do|kar dena|bhej ?do)\\b", RegexOption.IGNORE_CASE)
+
+    /** India's registered SMS headers: VM-HDFCBK, and since 2025 VM-HDFCBK-S. */
+    private val DLT_HEADER = Regex("^[A-Z]{2}-[A-Z0-9]{3,9}(?:-[TSPG])?$")
+
+    /** Whole names, not parts of one: "Infosys HR" and "Updates from Priya" are people. */
+    private val AUTOMATED_SENDER = Regex(
+        "\\b(?:no-?reply|do-?not-?reply)\\b|^(?:alerts?|info|updates?|notifications?)$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** "ok", "thanks", "haan ji": short, and never an ask. */
+    private val SHORT_CHATTER = Regex(
+        "^(?:ok(?:ay)?|k|hmm+|ha+n*|ji|yes|yep|no|nahi|noted|sure|thx|ty|thanks|hi|hey|hello|bye|gm|gn|done|nice|great|good|lol|haha+|sir|bhai|mam|maam|man|bro)(?:\\s+(?:ok(?:ay)?|ji|sir|bhai|mam|maam|bro|noted|sure|thanks|done))*[\\s.!?]*$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * Too short to be worth a request. Two short words can be an ask - "Call
+     * me", "sign it" - so under [MIN_TEXT_LENGTH] only a single word or plain
+     * chatter is skipped (v1.48).
+     */
+    fun tooShort(text: String): Boolean {
+        val t = text.trim()
+        if (t.length >= MIN_TEXT_LENGTH) return false
+        if (SHORT_CHATTER.matches(t)) return true
+        val words = t.split(Regex("\\s+")).filter { w -> w.any { it.isLetter() } }
+        return words.size < 2 || t.length < 5
+    }
 
     /**
      * Explicit advertising markers only.
@@ -117,7 +169,7 @@ object PreFilter {
      */
     private val PROMOTIONAL = Regex(
         "#ad\\b|#sponsored|#promo\\b|#advertisement|sponsored (?:post|by)|promoted by|" +
-            "unsubscribe|t&c apply|terms (?:&|and) conditions apply|limited time offer|" +
+            "to unsubscribe|unsubscribe (?:here|link)|reply stop|t&c apply|terms (?:&|and) conditions apply|limited time offer|" +
             "offer ends|sale ends|shop now",
         RegexOption.IGNORE_CASE,
     )
@@ -171,15 +223,13 @@ object PreFilter {
 
         val text = input.text.trim()
         if (text.isEmpty()) return Verdict.Reject("empty text")
-        if (text.length < MIN_TEXT_LENGTH) return Verdict.Reject("text shorter than $MIN_TEXT_LENGTH chars")
+        if (tooShort(text)) return Verdict.Reject("text shorter than $MIN_TEXT_LENGTH chars")
 
-        if (OTP_NUMBER.containsMatchIn(text) && OTP_WORDS.containsMatchIn(text)) {
-            return Verdict.Reject("otp/verification pattern")
+        if (OTP.containsMatchIn(text)) return Verdict.Reject("otp/verification pattern")
+        if (BANK_MOVED.containsMatchIn(text) && BANK_MARK.containsMatchIn(text)) {
+            return Verdict.Reject("transactional pattern: bank alert", BANK_MARK.find(text)?.value)
         }
-        if (TRANSACTIONAL.containsMatchIn(text)) {
-            val hit = TRANSACTIONAL.find(text)?.value
-            return Verdict.Reject("transactional pattern", hit)
-        }
+        DELIVERY.find(text)?.takeUnless { ASKS.containsMatchIn(text) }?.let { return Verdict.Reject("transactional pattern: delivery update", it.value) }
         if (PROMOTIONAL.containsMatchIn(text)) {
             val hit = PROMOTIONAL.find(text)?.value
             return Verdict.Reject("promotional content", hit)

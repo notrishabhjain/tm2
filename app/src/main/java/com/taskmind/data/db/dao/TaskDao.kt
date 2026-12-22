@@ -94,6 +94,10 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE status != 'DELETED'")
     suspend fun allForExport(): List<TaskEntity>
 
+    /** Dropped after [since]: what the next sync has to tell the server (v1.48). */
+    @Query("SELECT * FROM tasks WHERE status = 'DELETED' AND updatedAt > :since")
+    suspend fun deletedSince(since: Long): List<TaskEntity>
+
     @Query("SELECT id FROM tasks WHERE status = 'DELETED'")
     suspend fun deletedIds(): List<String>
 

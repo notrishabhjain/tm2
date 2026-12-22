@@ -67,23 +67,38 @@ class CaptureCoordinator(
         settings: Settings,
         ownPackageName: String,
     ): Outcome {
+        val outcomes = handleAll(fields, appLabel, settings, ownPackageName)
+        return outcomes.lastOrNull { it is Outcome.Captured } ?: outcomes.last()
+    }
+
+    /**
+     * The same, one outcome per message the notification shows (v1.48): a
+     * chat's notification carries every unread line, and each is captured.
+     * Never empty.
+     */
+    suspend fun handleAll(
+        fields: NotificationResolver.Fields,
+        appLabel: String?,
+        settings: Settings,
+        ownPackageName: String,
+    ): List<Outcome> {
         // Record the package first, so the settings allow-list can be built
         // from what has actually arrived rather than from a guess (spec 10.3).
         runCatching { seenPackageDao.record(fields.packageName, appLabel, System.currentTimeMillis()) }
 
         if (!settings.captureNotifications) {
-            return Outcome.Rejected("notification capture disabled in settings")
+            return listOf(Outcome.Rejected("notification capture disabled in settings"))
         }
         if (!settings.cloudConsent) {
             // Spec 18.1: capture stays disabled until the user has ticked the
             // consent box. Nothing leaves the device before then, and nothing
             // accumulates that they did not agree to.
-            return Outcome.Rejected("cloud consent not given")
+            return listOf(Outcome.Rejected("cloud consent not given"))
         }
         if (fields.postTime in 1L until settings.freshStartAt) {
             // Erased: what was already in the shade then stays forgotten,
             // even when the listener reconnects and replays it.
-            return Outcome.Rejected("posted before the fresh start")
+            return listOf(Outcome.Rejected("posted before the fresh start"))
         }
 
         // The package decision comes first, and silently.
@@ -102,15 +117,29 @@ class CaptureCoordinator(
             ownPackageName = ownPackageName,
         )
         if (packageVerdict is PreFilter.Verdict.Reject) {
-            return Outcome.Rejected(packageVerdict.rule)
+            return listOf(Outcome.Rejected(packageVerdict.rule))
         }
-        if (asEmail) return handleEmailNotification(fields, appLabel, settings, ownPackageName)
+        if (asEmail) return listOf(handleEmailNotification(fields, appLabel, settings, ownPackageName))
 
-        val resolved = NotificationResolver.resolve(fields)
-        if (resolved == null) {
+        val lines = NotificationResolver.resolveAll(fields)
+        if (lines.isEmpty()) {
             logger.write(Stage.PREFILTER, LogLevel.DEBUG, "no usable text", fields.packageName)
-            return Outcome.Unusable
+            return listOf(Outcome.Unusable)
         }
+        return lines.map { handleLine(it, fields, appLabel, settings, ownPackageName) }
+    }
+
+    /** One message out of a notification. */
+    private suspend fun handleLine(
+        resolved: NotificationResolver.Resolved,
+        fields: NotificationResolver.Fields,
+        appLabel: String?,
+        settings: Settings,
+        ownPackageName: String,
+    ): Outcome {
+        val occurredAt = if (resolved.sentAt > 0) resolved.sentAt else System.currentTimeMillis()
+        if (occurredAt < settings.freshStartAt) return Outcome.Rejected("posted before the fresh start")
+        val sourceRef = refFor(SourceType.NOTIFICATION, fields.packageName, resolved.senderKey, resolved.messageText, occurredAt, resolved.exactTime)
 
         // Into the memory before any filter: a message that is not a task is
         // still part of the conversation. Keyed like the capture would be, so
@@ -124,12 +153,12 @@ class CaptureCoordinator(
                 keep(
                     com.taskmind.data.memory.MemoryStore.Message(
                         source = com.taskmind.data.memory.MemoryStore.SOURCE_CAPTURE,
-                        ext = SourceRef.forNotification(fields.packageName, resolved.senderKey, resolved.messageText),
+                        ext = sourceRef,
                         chat = resolved.groupName ?: resolved.senderKey.ifBlank { "Unknown" },
                         isGroup = resolved.groupName != null,
                         sender = resolved.senderKey.ifBlank { "Unknown" },
                         fromMe = false,
-                        at = if (fields.postTime > 0) fields.postTime else System.currentTimeMillis(),
+                        at = occurredAt,
                         body = resolved.messageText.take(8000),
                     ),
                 )
@@ -159,7 +188,7 @@ class CaptureCoordinator(
                 // A summary that resolved to one MessagingStyle entry names a
                 // single sender and message, so it is a real message rather
                 // than a roll-up banner.
-                hasResolvedMessage = resolved.textSource == "EXTRA_MESSAGES.last" &&
+                hasResolvedMessage = resolved.textSource.startsWith("EXTRA_MESSAGES") &&
                     resolved.senderKey.isNotBlank(),
                 isOngoing = fields.isOngoing,
                 isMediaStyle = fields.isMediaStyle,
@@ -179,7 +208,7 @@ class CaptureCoordinator(
                         sender = resolved.senderKey,
                         myNames = settings.ownNames,
                         isGroup = false,
-                        now = if (fields.postTime > 0) fields.postTime else System.currentTimeMillis(),
+                        now = occurredAt,
                     ) != null
                 }.getOrDefault(false),
             ),
@@ -202,16 +231,10 @@ class CaptureCoordinator(
             // closed, with its reason - so it can be found on the "Not yet
             // tasks" screen and read on request. Nothing reads it otherwise.
             if (com.taskmind.core.CaptureNotes.keepsSkip(verdict.rule)) {
-                runCatching { keepSkipped(fields, resolved, appLabel, verdict.rule) }
+                runCatching { keepSkipped(fields, resolved, appLabel, verdict.rule, sourceRef, occurredAt) }
             }
             return Outcome.Rejected(verdict.rule)
         }
-
-        val sourceRef = SourceRef.forNotification(
-            packageName = fields.packageName,
-            senderKey = resolved.senderKey,
-            messageText = resolved.messageText,
-        )
 
         val existing = rawCaptureDao.bySourceRef(SourceType.NOTIFICATION.name, sourceRef)
         if (existing != null) {
@@ -220,7 +243,6 @@ class CaptureCoordinator(
         }
 
         val id = UUID.randomUUID().toString()
-        val occurredAt = if (fields.postTime > 0) fields.postTime else System.currentTimeMillis()
         val label = buildString {
             append(resolved.senderKey.ifBlank { "Unknown" })
             resolved.groupName?.let { append(" in ").append(it) }
@@ -259,14 +281,33 @@ class CaptureCoordinator(
         return Outcome.Captured(id, sourceRef)
     }
 
+    /**
+     * The key a message is stored under: its words, or its words and the time
+     * when the same words were sent again after the last one was stored
+     * ("any update?" on Monday and again on Tuesday are two messages).
+     */
+    private suspend fun refFor(
+        type: SourceType,
+        packageName: String,
+        sender: String,
+        text: String,
+        sentAt: Long,
+        exactTime: Boolean,
+    ): String {
+        val base = SourceRef.forNotification(packageName, sender, text)
+        val last = rawCaptureDao.latestOfWords(type.name, base, SourceRef.repeatsEnd(base)) ?: return base
+        return if (SourceRef.isRepeat(sentAt, exactTime, last.occurredAt)) SourceRef.repeatOf(base, sentAt) else last.sourceRef ?: base
+    }
+
     /** A skipped message, stored closed with the rule that skipped it (v1.41). */
     private suspend fun keepSkipped(
         fields: NotificationResolver.Fields,
         resolved: NotificationResolver.Resolved,
         appLabel: String?,
         rule: String,
+        sourceRef: String,
+        occurredAt: Long,
     ) {
-        val sourceRef = SourceRef.forNotification(fields.packageName, resolved.senderKey, resolved.messageText)
         if (rawCaptureDao.bySourceRef(SourceType.NOTIFICATION.name, sourceRef) != null) return
         val label = buildString {
             append(resolved.senderKey.ifBlank { "Unknown" })
@@ -283,7 +324,7 @@ class CaptureCoordinator(
                 sourceLabel = label,
                 rawText = resolved.messageText,
                 capturedAt = now,
-                occurredAt = if (fields.postTime > 0) fields.postTime else now,
+                occurredAt = occurredAt,
                 state = CaptureState.REJECTED,
                 lastError = com.taskmind.core.CaptureNotes.skipped(rule),
                 contextLabel = contextLabel(resolved),
@@ -330,6 +371,9 @@ class CaptureCoordinator(
                 "email rejected: ${verdict.rule}",
                 "pkg=${fields.packageName} sender=${mail.sender} subject=${mail.subject.take(120)}",
             )
+            if (com.taskmind.core.CaptureNotes.keepsSkip(verdict.rule)) {
+                runCatching { keepSkippedMail(fields, mail, appLabel, verdict.rule) }
+            }
             return Outcome.Rejected(verdict.rule)
         }
 
@@ -358,6 +402,34 @@ class CaptureCoordinator(
         }
         logger.write(Stage.CAPTURE, LogLevel.INFO, "captured email from ${mail.sender}", "via=$channel subject=${mail.subject.take(160)}")
         return Outcome.Captured(id, sourceRef)
+    }
+
+    /** A mail the filter skipped, stored closed with its reason, like [keepSkipped]. */
+    private suspend fun keepSkippedMail(
+        fields: NotificationResolver.Fields,
+        mail: EmailApps.Notified,
+        appLabel: String?,
+        rule: String,
+    ) {
+        val text = EmailApps.captureText(mail)
+        val sourceRef = SourceRef.forNotification(fields.packageName, mail.sender, text)
+        if (rawCaptureDao.bySourceRef(SourceType.EMAIL.name, sourceRef) != null) return
+        val now = System.currentTimeMillis()
+        rawCaptureDao.insert(
+            RawCaptureEntity(
+                id = UUID.randomUUID().toString(),
+                sourceType = SourceType.EMAIL,
+                sourceRef = sourceRef,
+                sourceApp = fields.packageName,
+                sourceLabel = "${mail.sender} - ${EmailApps.label(fields.packageName) ?: appLabel ?: "Email"}",
+                rawText = text,
+                capturedAt = now,
+                occurredAt = if (fields.postTime > 0) fields.postTime else now,
+                state = CaptureState.REJECTED,
+                lastError = com.taskmind.core.CaptureNotes.skipped(rule),
+                contextLabel = EmailText.contextLabel(mail.sender, null, mail.subject, sent = false),
+            ),
+        )
     }
 
     /**

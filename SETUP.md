@@ -55,6 +55,10 @@ column for them in the database, so this cannot start happening by accident.
    for the task tables, so a task made or ticked off in the PM app or the web page
    reaches the phone in seconds. Optional: without it the phone still syncs on
    its timer (every 10 minutes by default) and on **Sync now**.
+11. And `supabase/schema_v9.sql` — edits made in two places at once. The phone and a
+   browser can change different parts of the same task before they sync, and both
+   changes are kept. **Skip this one if you use the PM Workspace app** in the same
+   project: its own update already contains it. Needs phone version 1.48.
 
 You should see "Success. No rows returned" each time. If you get an error, fix
 it and run the whole file again — every statement in all of these files is safe to

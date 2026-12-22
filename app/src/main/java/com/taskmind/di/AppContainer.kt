@@ -323,6 +323,7 @@ class AppContainer(context: Context) {
             transcriberProvider = { transcriber() },
             logger = logger,
             hasAsrKey = { secretStore.hasAsrKey() },
+            runtimeStateStore = runtimeStateStore,
         )
     }
 

@@ -21,10 +21,25 @@ object CaptureNotes {
 
     /**
      * Filter rules whose messages are kept, so a skipped one can be read on
-     * request. Only rules that can hide a real task; codes, bank and
-     * delivery alerts, system notices and muted groups are not kept.
+     * request (v1.48: everything the filter judged by its words or its
+     * sender). One-time codes and bank alerts are not kept - they are never a
+     * task and should not be stored - and neither are system notices and the
+     * groups the user muted.
      */
-    val KEPT_SKIPS = listOf("group message not addressed to you", "text shorter than")
+    val KEPT_SKIPS = listOf(
+        "group message not addressed to you",
+        "text shorter than",
+        "transactional pattern: delivery",
+        "promotional content",
+        "DLT sender header",
+        "automated sender name",
+    )
+
+    /** Skipped because a machine sent it, rather than a person: shown after the people's messages. */
+    fun isMachine(note: String?): Boolean {
+        val rule = note?.removePrefix(SKIPPED) ?: return false
+        return KEPT_SKIPS.drop(2).any { rule.startsWith(it) }
+    }
 
     fun keepsSkip(rule: String): Boolean = KEPT_SKIPS.any { rule.startsWith(it) }
 
@@ -49,6 +64,10 @@ object CaptureNotes {
         return when {
             body.startsWith("group message not addressed to you") -> "A group message that did not name you"
             body.startsWith("text shorter than") -> "Too short to read"
+            body.startsWith("transactional pattern: delivery") -> "Looked like a delivery update"
+            body.startsWith("promotional content") -> "Looked like an advert"
+            body.startsWith("DLT sender header") -> "An automatic SMS from a company"
+            body.startsWith("automated sender name") -> "Sent by an automatic sender"
             else -> body.trim().replaceFirstChar { it.uppercase() }
         }
     }

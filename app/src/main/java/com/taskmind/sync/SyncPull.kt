@@ -104,12 +104,22 @@ class SyncPull(
             val id = row.str("id") ?: continue
             val title = row.str("title")?.takeIf { it.isNotBlank() } ?: continue
 
+            // The other app allows longer titles than the intake funnel does
+            // (v1.48). Too long is shortened here, with the whole of it in the
+            // notes, rather than refused - which used to lose the task, since
+            // its queue row was removed all the same.
+            val short = com.taskmind.core.TaskTitle.fit(title, com.taskmind.intake.IntakeFunnel.MAX_TITLE_CHARS)
             val result = container.taskRepository.createManualTask(
-                title = title,
-                notes = row.str("notes"),
+                title = short,
+                notes = if (short == title) row.str("notes") else listOfNotNull(title, row.str("notes")).joinToString("\n\n"),
                 dueAt = row.millis("due_at"),
                 priority = row.priority("priority"),
             )
+            if (result is com.taskmind.intake.IntakeResult.Invalid || result is com.taskmind.intake.IntakeResult.Discarded) {
+                // Not made, so its row stays: the task is still in the app that sent it.
+                container.logger.write(Stage.SYSTEM, LogLevel.WARN, "web sync: could not add a task from the browser", "${result.summary}: $title")
+                continue
+            }
             made++
             // Tell the server which queue row this task came from on the next
             // push (schema_v7.sql), so whatever queued it - the PM Workspace
@@ -233,8 +243,18 @@ class SyncPull(
                 continue
             }
 
-            // Last write wins, honestly: whichever side edited later. Without
-            // this the browser would always win simply by being applied second.
+            // Which fields the browser changed, and what they were (schema_v9.sql):
+            // then only those are taken, and an edit made here to another
+            // field stands (v1.48).
+            val merge = WebMerge.of(row)
+            if (merge != null) {
+                if (applyMerged(local, row, merge)) applied++ else skipped++
+                continue
+            }
+
+            // Without them, last write wins, honestly: whichever side edited
+            // later. Without this the browser would always win simply by being
+            // applied second.
             if (local.updatedAt > editedMillis) {
                 skipped++
                 continue
@@ -248,6 +268,64 @@ class SyncPull(
             container.logger.write(Stage.SYSTEM, LogLevel.INFO, "web sync: applied $applied browser edit(s)")
         }
         return SupabaseApi.Outcome.Ok(applied to skipped)
+    }
+
+    /**
+     * Takes the fields the browser changed and leaves the rest: a due date
+     * set in PM and a title typed here, before either had heard of the other,
+     * both survive. A field changed in both places goes to the later edit.
+     */
+    private suspend fun applyMerged(local: com.taskmind.data.db.entity.TaskEntity, row: JsonObject, merge: WebMerge): Boolean {
+        val repo = container.taskRepository
+        val id = local.id
+        val at = local.updatedAt
+        var touched = false
+
+        if (merge.take("status", local.status.name, at)) {
+            val wanted = row.str("status")?.let { name -> runCatching { TaskStatus.valueOf(name) }.getOrNull() }
+            if (wanted != null && wanted != local.status) {
+                when (wanted) {
+                    TaskStatus.COMPLETED -> repo.complete(id)
+                    TaskStatus.ACTIVE -> repo.reopen(id)
+                    TaskStatus.ARCHIVED -> repo.archive(id)
+                    TaskStatus.DELETED -> repo.delete(id)
+                }
+                touched = true
+            }
+        }
+
+        val current = repo.byId(id) ?: return true
+        val waitingTag = com.taskmind.core.WaitingOn.TAG
+        fun plain(tags: List<String>) = tags.filterNot { it.equals(waitingTag, ignoreCase = true) }
+        val wasWaiting = current.tags.any { it.equals(waitingTag, ignoreCase = true) }
+        val tags = merge.tags(plain(current.tags), plain(row.strings("tags").orEmpty()))
+        val edited = current.copy(
+            title = if (merge.take("title", current.title, at)) row.str("title") ?: current.title else current.title,
+            notes = if (merge.take("notes", current.notes, at)) row.str("notes") else current.notes,
+            dueAt = if (merge.takeTime("due_at", current.dueAt, at)) row.millis("due_at") else current.dueAt,
+            reminderAt = if (merge.takeTime("reminder_at", current.reminderAt, at)) row.millis("reminder_at") else current.reminderAt,
+            priority = if (merge.take("priority", current.priority.name, at)) row.priority("priority", current.priority) else current.priority,
+            area = if (withToday && merge.take("area", current.area, at)) row.str("area") else current.area,
+            plannedFor = if (withToday && merge.take("planned_for", current.plannedFor, at)) row.str("planned_for")?.take(10) else current.plannedFor,
+            inbox = if (withToday && merge.take("inbox", current.inbox.toString(), at)) row.bool("inbox") ?: current.inbox else current.inbox,
+            projectId = if (merge.take("matter_id", current.projectId, at)) matterFor(row, current.projectId) else current.projectId,
+            tags = if (wasWaiting) tags + waitingTag else tags,
+        )
+        if (edited.copy(tags = emptyList()) != current.copy(tags = emptyList()) || edited.tags.toSet() != current.tags.toSet()) {
+            val now = System.currentTimeMillis()
+            tags.forEach { container.database.tagDao().insert(com.taskmind.data.db.entity.TagEntity(it, now)) }
+            repo.update(edited)
+            touched = true
+        }
+
+        // Mine / Theirs, through the repository so the title is reworded for whoever owes it.
+        merge.tagChange(waitingTag, row.strings("tags").orEmpty())?.let { wantWaiting ->
+            if (wantWaiting != wasWaiting) {
+                repo.setOwner(id, mine = !wantWaiting)
+                touched = true
+            }
+        }
+        return touched
     }
 
     /** Status first, through the repository, then the plain fields. */

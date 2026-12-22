@@ -226,6 +226,9 @@ function Dashboard({ email }: { email: string }) {
   );
   const active = useMemo(() => allActive.filter((t) => t.inbox !== true), [allActive]);
 
+  // One number for "to decide", here and on the phone: new tasks and the unsure ones.
+  const toDecide = inbox.length + reviews.filter((r) => !r.web_decision).length;
+
   const lastSync = useMemo(() => {
     const stamps = [...tasks, ...reviews].map((r) => r.synced_at).filter(Boolean);
     return stamps.length ? stamps.reduce((a, b) => (a > b ? a : b)) : null;
@@ -251,7 +254,7 @@ function Dashboard({ email }: { email: string }) {
             >
               <span className="tab-pill">
                 <Icon d={t.icon} />
-                {t.id === "today" && inbox.length > 0 && <span className="badge-dot">{inbox.length}</span>}
+                {t.id === "today" && toDecide > 0 && <span className="badge-dot">{toDecide}</span>}
               </span>
               <span className="tab-label">{t.label}</span>
             </button>
@@ -426,6 +429,11 @@ function TodayView({
   }, [active, today]);
   const stale = !lastSync || Date.now() - new Date(lastSync).getTime() > 6 * 60 * 60 * 1000;
   const decide = allDecide ? inbox : inbox.slice(0, 1);
+  const undecided = reviews.filter((r) => !r.web_decision);
+  const decided = reviews.filter((r) => r.web_decision);
+  const maybes = allDecide ? undecided : undecided.slice(0, inbox.length ? 1 : 3);
+  const count = inbox.length + undecided.length;
+  const hidden = count - decide.length - maybes.length;
 
   return (
     <>
@@ -436,23 +444,26 @@ function TodayView({
         {stale && " - open TaskMind on the phone to sync"}
       </button>
 
-      {inbox.length > 0 && (
+      {count > 0 && (
         <Section
           title="To decide"
-          note={inbox.length === 1 ? "1 new" : `${inbox.length} new`}
+          note={`${count}`}
           action={
-            inbox.length > 1 && (
+            (allDecide || hidden > 0) && (
               <button className="link" onClick={() => setAllDecide((v) => !v)}>
-                {allDecide ? "Show one" : "See all"}
+                {allDecide ? "Show less" : "See all"}
               </button>
             )
           }
         >
-          <div className={allDecide ? "decide-list" : "decide-stack"} data-behind={Math.min(inbox.length - 1, 2)}>
+          {inbox.length > 0 && <div className={allDecide ? "decide-list" : "decide-stack"} data-behind={Math.min(inbox.length - 1, 2)}>
             {decide.map((t) => (
               <DecideCard key={t.id} task={t} mutate={mutate} onOpenPerson={onOpenPerson} />
             ))}
-          </div>
+          </div>}
+          {maybes.map((item) => (
+            <MaybeCard key={item.id} item={item} mutate={mutate} />
+          ))}
         </Section>
       )}
 
@@ -480,20 +491,12 @@ function TodayView({
         </Section>
       )}
 
-      {reviews.length > 0 && (
-        <Section title="Maybes" note={`${reviews.length}`}>
-          <p className="quiet">Things the phone was not sure were tasks. Approving creates the task on your phone.</p>
+      {queued.length + decided.length > 0 && (
+        <Section title="Waiting for your phone" note={`${queued.length + decided.length}`}>
           <div className="list">
-            {reviews.map((item) => (
+            {decided.map((item) => (
               <ReviewRow key={item.id} item={item} mutate={mutate} />
             ))}
-          </div>
-        </Section>
-      )}
-
-      {queued.length > 0 && (
-        <Section title="Waiting for your phone" note={`${queued.length}`}>
-          <div className="list">
             {queued.map((q) => (
               <div className="row static" key={q.id}>
                 <span className="body">
@@ -548,6 +551,33 @@ function DecideCard({ task, mutate, onOpenPerson }: { task: Task; mutate: Mutate
           {theirs ? "Mine" : "Theirs"}
         </button>
         <button className="btn quiet" onClick={() => void mutate(() => patchTask(task.id, { status: "DELETED" }))}>
+          Not a task
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/** Something the phone was not sure is a task, with the words it came from. */
+function MaybeCard({ item, mutate }: { item: ReviewItem; mutate: Mutate }) {
+  return (
+    <article className="decide" style={{ marginTop: 12 }}>
+      <div className="decide-from">
+        <strong>Is this a task?</strong>
+        <span>{[item.source_label, relative(item.occurred_at)].filter(Boolean).join(" · ")}</span>
+      </div>
+      <h3>{item.title}</h3>
+      {item.evidence && <p className="said">&ldquo;{item.evidence}&rdquo;</p>}
+      {item.due_at && (
+        <div className="pills">
+          <span className={isOverdue(item.due_at) ? "pill danger" : "pill"}>Due {due(item.due_at).toLowerCase()}</span>
+        </div>
+      )}
+      <div className="decide-actions">
+        <button className="btn strong" onClick={() => void mutate(() => decideReview(item.id, "APPROVED"))}>
+          Add to list
+        </button>
+        <button className="btn quiet" onClick={() => void mutate(() => decideReview(item.id, "REJECTED"))}>
           Not a task
         </button>
       </div>

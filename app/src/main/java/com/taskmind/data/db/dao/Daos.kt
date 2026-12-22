@@ -45,6 +45,13 @@ interface RawCaptureDao {
     @Query("SELECT * FROM raw_captures WHERE sourceType = :sourceType AND sourceRef = :sourceRef LIMIT 1")
     suspend fun bySourceRef(sourceType: String, sourceRef: String): RawCaptureEntity?
 
+    /**
+     * The newest message with these words from this sender: its plain key, or
+     * the key of a repeat, which sorts between [base] and [end] (see SourceRef).
+     */
+    @Query("SELECT * FROM raw_captures WHERE sourceType = :sourceType AND sourceRef >= :base AND sourceRef < :end ORDER BY occurredAt DESC LIMIT 1")
+    suspend fun latestOfWords(sourceType: String, base: String, end: String): RawCaptureEntity?
+
     @Query("SELECT * FROM raw_captures WHERE audioPath = :audioPath LIMIT 1")
     suspend fun byAudioPath(audioPath: String): RawCaptureEntity?
 

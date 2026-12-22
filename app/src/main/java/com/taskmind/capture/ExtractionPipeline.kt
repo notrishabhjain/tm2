@@ -8,6 +8,7 @@ import com.taskmind.ai.ExtractedTask
 import com.taskmind.ai.MessageInput
 import com.taskmind.ai.TaskExtractor
 import com.taskmind.ai.TranscriptInput
+import com.taskmind.ai.VerifyInput
 import com.taskmind.core.Backoff
 import com.taskmind.core.Areas
 import com.taskmind.core.Burst
@@ -150,11 +151,7 @@ class ExtractionPipeline(
         // take it back.
         val claimed = mutableListOf<String>()
         if (capture.sourceType == SourceType.NOTIFICATION) {
-            val fingerprint = SourceRef.fingerprint(
-                packageName = capture.sourceApp.orEmpty(),
-                senderKey = capture.contextLabel.orEmpty(),
-                messageText = rawText,
-            )
+            val fingerprint = SourceRef.readKey(capture.sourceApp, capture.contextLabel, rawText, capture.sourceRef)
             val sevenDaysAgo = now - SEVEN_DAYS
             if (fingerprintDao.seenSince(fingerprint, sevenDaysAgo) > 0) {
                 rawCaptureDao.setStateNote(capture.id, CaptureState.REJECTED, com.taskmind.core.CaptureNotes.DUPLICATE + "the same message was read in the last seven days")
@@ -169,7 +166,7 @@ class ExtractionPipeline(
         // The rest of the burst joins this message. A sibling already seen
         // (a re-delivered notification) is dropped rather than read twice.
         val joined = siblings.filter { s ->
-            val fp = SourceRef.fingerprint(s.sourceApp.orEmpty(), s.contextLabel.orEmpty(), s.rawText.orEmpty())
+            val fp = SourceRef.readKey(s.sourceApp, s.contextLabel, s.rawText, s.sourceRef)
             if (fingerprintDao.seenSince(fp, now - SEVEN_DAYS) > 0) {
                 rawCaptureDao.setState(s.id, CaptureState.REJECTED)
                 firstReads?.let { port -> port.pending(listOf(s.id)).forEach { port.withdraw(it, "the message was already read") } }
@@ -303,15 +300,14 @@ class ExtractionPipeline(
         logger.write(
             Stage.EXTRACT,
             LogLevel.INFO,
-            "extraction: isTask=${extraction.isTask}",
+            "extraction: ${extraction.tasks.size} task(s)",
             "tokens=${extraction.tokens ?: "?"} reasoning=${extraction.reasoning?.take(300)}",
         )
 
-        val marked = extraction.done?.let { markDone(capture, it, text, block, context.sender) } ?: 0
+        val marked = extraction.done.sumOf { markDone(capture, it, text, block, context.sender) }
         val reads = firstReads?.pending(burstIds).orEmpty()
 
-        val task = extraction.task
-        if (!extraction.isTask || task == null) {
+        if (extraction.tasks.isEmpty()) {
             withdrawAll(reads, NO_TASK_FOUND)
             if (marked > 0) {
                 rawCaptureDao.setState(capture.id, CaptureState.DONE)
@@ -322,13 +318,13 @@ class ExtractionPipeline(
             return Outcome.Done(0, 0, if (marked > 0) 0 else 1, marked)
         }
 
-        val (fresh, updated) = applyUpdates(capture, listOf(task), text, block, context.sender)
+        val (fresh, updated) = applyUpdates(capture, extraction.tasks, text, block, context.sender)
         if (fresh.isEmpty()) {
             withdrawAll(reads, "the AI read it as news about a task you already have")
             rawCaptureDao.setState(capture.id, CaptureState.DONE)
             return Outcome.Done(0, 0, 0, updated + marked)
         }
-        val candidates = verifyAndCorrect(fresh, text, verifyPass, now, todayKey, capture.sourceApp)
+        val candidates = verifyAndCorrect(fresh, text, verifyPass, capture, todayKey, block, context.sender)
         val (remaining, confirmed) = reconcile(reads, candidates, text, capture, block)
         val outcome = submitAll(capture, remaining, text, context.label(capture.sourceLabel), block, priority)
         return outcome.withUpdated(updated + marked + confirmed, capture)
@@ -462,7 +458,7 @@ class ExtractionPipeline(
             return Outcome.Done(0, 0, 0, updated + marked)
         }
 
-        val candidates = verifyAndCorrect(fresh, transcript, verifyPass, now, todayKey, capture.sourceApp)
+        val candidates = verifyAndCorrect(fresh, transcript, verifyPass, capture, todayKey, block, label)
         return submitAll(capture, candidates, transcript, label, block, priority).withUpdated(updated + marked, capture)
     }
 
@@ -520,7 +516,7 @@ class ExtractionPipeline(
             rawCaptureDao.setState(capture.id, CaptureState.DONE)
             return Outcome.Done(0, 0, 0, updated + marked)
         }
-        val candidates = verifyAndCorrect(fresh, text, settings.verifyPass, now, todayKey, capture.sourceApp)
+        val candidates = verifyAndCorrect(fresh, text, settings.verifyPass, capture, todayKey, block, meta.sender)
             .map { t -> if (t.notes.isNullOrBlank() && meta.subject != null) t.copy(notes = "Email: ${meta.subject}") else t }
         val label = capture.sourceLabel ?: "${meta.sender} - $channel"
         return submitAll(capture, candidates, text, label, block).withUpdated(updated + marked, capture)
@@ -537,15 +533,27 @@ class ExtractionPipeline(
         tasks: List<ExtractedTask>,
         source: String,
         verifyPass: Boolean,
-        now: Long,
+        capture: RawCaptureEntity,
         todayKey: String,
-        packageName: String?,
+        block: ChatContext.Block,
+        /** Who sent it, so the reviewer can tell an ask from a promise. */
+        from: String,
     ): List<ExtractedTask> {
         if (!verifyPass || tasks.isEmpty()) return tasks
 
         val settings = settingsRepository.current()
-        val result = extractor.verify(source, tasks, settings.ownNames)
-        settingsRepository.recordLlmCall(todayKey, packageName)
+        val result = extractor.verify(
+            VerifyInput(
+                source = source,
+                candidates = tasks,
+                userNames = settings.ownNames,
+                occurredAt = capture.occurredAt,
+                from = from,
+                context = ChatContext.render(block),
+                rawCaptureId = capture.id,
+            ),
+        )
+        settingsRepository.recordLlmCall(todayKey, capture.sourceApp)
 
         val verdicts = when (result) {
             is AiResult.Ok -> result.value
@@ -571,7 +579,10 @@ class ExtractionPipeline(
                 }
                 verdict.isFix -> task.copy(
                     title = verdict.title?.takeIf { it.isNotBlank() } ?: task.title,
-                    dueDateRaw = verdict.dueDate ?: task.dueDateRaw,
+                    dueDateRaw = if (verdict.clearDueDate) null else verdict.dueDate ?: task.dueDateRaw,
+                    // A corrected quote is taken only when the source really
+                    // holds it, so a review can repair one but not invent one.
+                    evidence = verdict.evidence?.takeIf { grounded(it, source, capture.sourceType) } ?: task.evidence,
                     assignedToMe = verdict.owner?.let { it == "user" } ?: task.assignedToMe,
                 )
                 // v1.38: the reviewer may only have corrected who does it.
@@ -916,7 +927,7 @@ class ExtractionPipeline(
             val text = c.rawText?.takeIf { it.isNotBlank() } ?: continue
             if (rawCaptureDao.countReadTwins(c.id, c.sourceApp, c.contextLabel, text) > 0) continue
             runCatching {
-                fingerprintDao.deleteByHash(SourceRef.fingerprint(c.sourceApp.orEmpty(), c.contextLabel.orEmpty(), text))
+                fingerprintDao.deleteByHash(SourceRef.readKey(c.sourceApp, c.contextLabel, text, c.sourceRef))
             }
             rawCaptureDao.requeue(c.id)
             revived++
