@@ -296,7 +296,7 @@ class CaptureCoordinator(
     ): String {
         val base = SourceRef.forNotification(packageName, sender, text)
         val last = rawCaptureDao.latestOfWords(type.name, base, SourceRef.repeatsEnd(base)) ?: return base
-        return if (SourceRef.isRepeat(sentAt, exactTime, last.occurredAt)) SourceRef.repeatOf(base, sentAt) else last.sourceRef
+        return if (SourceRef.isRepeat(sentAt, exactTime, last.occurredAt)) SourceRef.repeatOf(base, sentAt) else last.sourceRef ?: base
     }
 
     /** A skipped message, stored closed with the rule that skipped it (v1.41). */
