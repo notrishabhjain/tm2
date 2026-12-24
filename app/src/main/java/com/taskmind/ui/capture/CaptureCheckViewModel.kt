@@ -239,12 +239,15 @@ class CaptureCheckViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun RawCaptureEntity.toItem(reason: String) = Item(
         id = id,
-        who = sourceLabel?.substringBeforeLast(" - ")?.ifBlank { null }
-            ?: when (sourceType) {
-                SourceType.CALL -> "A call"
-                SourceType.EMAIL -> "An email"
-                else -> "A message"
-            },
+        who = when {
+            com.taskmind.core.ChatContext.isMine(contextLabel) -> "You to " + (sourceLabel?.substringBeforeLast(" - ")?.ifBlank { null } ?: "someone")
+            else -> sourceLabel?.substringBeforeLast(" - ")?.ifBlank { null }
+                ?: when (sourceType) {
+                    SourceType.CALL -> "A call"
+                    SourceType.EMAIL -> "An email"
+                    else -> "A message"
+                }
+        },
         text = rawText?.trim()?.ifBlank { null } ?: partialText?.trim().orEmpty(),
         at = occurredAt,
         reason = reason,

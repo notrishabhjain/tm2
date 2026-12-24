@@ -2,7 +2,10 @@ package com.taskmind.sync
 
 import kotlinx.coroutines.sync.withLock
 
+import com.taskmind.contacts.ContactLookup
+import com.taskmind.core.DateResolver
 import com.taskmind.core.LogLevel
+import com.taskmind.core.Normalize
 import com.taskmind.core.Stage
 import com.taskmind.core.Standing
 import com.taskmind.core.TaskStatus
@@ -20,6 +23,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
+import java.util.UUID
 
 /**
  * Keeps the phone and the web mirror in step, in both directions.
@@ -38,6 +42,9 @@ import java.time.Instant
  * sensitive half of this app's data and they do not leave the device. The
  * server has no column for them, so a mistake here cannot quietly start
  * sending them.
+ *
+ * Since v1.50, also the people those tasks came from: the name already in the
+ * task's label, and the number the phone's contacts have for it.
  *
  * Also left behind: `sourceRef`, `rawCaptureId` and `titleKey`. They are
  * internal plumbing, they identify a message or a call, and nothing on the web
@@ -117,7 +124,7 @@ class SyncEngine(
         // The policies let only this account's rows go. A table an older
         // schema never made (a 404) has nothing in it to erase.
         if (store.wipePending()) {
-            for (table in listOf("twin_questions", "web_new_tasks", "review_items", "tasks", "matters")) {
+            for (table in listOf("twin_questions", "web_new_tasks", "review_items", "tasks", "matters", "people")) {
                 val out = api.deleteNotIn(state.projectUrl, secrets.anonKey, token, table, emptyList())
                 if (out is SupabaseApi.Outcome.Failed && !out.message.startsWith("HTTP 404")) {
                     return@withContext fail("Could not erase the web copy: ${out.message}", out.retryable)
@@ -272,6 +279,10 @@ class SyncEngine(
             if (taskDelete is SupabaseApi.Outcome.Failed) return@withContext fail(taskDelete.message, taskDelete.retryable)
         }
 
+        // ---- people -------------------------------------------------------
+
+        pushPeople(state, token, allTasks)?.let { return@withContext fail(it.message, it.retryable) }
+
         // ---- review items -------------------------------------------------
         //
         // Pending only, and the server is made to match exactly: anything it
@@ -280,9 +291,19 @@ class SyncEngine(
 
         val pending = container.database.reviewItemDao().observePending().first()
 
+        // Whose promise a maybe is (schema_v10.sql, v1.50). Asked only when
+        // there is one to say, and left out when the server has no place for it.
+        val withTags = pending.any { it.tags.isNotEmpty() } &&
+            when (val probe = api.select(state.projectUrl, secrets.anonKey, token, "review_items", "tags=is.null", 1)) {
+                is SupabaseApi.Outcome.Ok -> true
+                is SupabaseApi.Outcome.Failed ->
+                    if (probe.message.startsWith("HTTP 400") && probe.message.contains("does not exist")) false
+                    else return@withContext fail(probe.message, probe.retryable)
+            }
+
         val reviewPush = api.upsert(
             state.projectUrl, secrets.anonKey, token, "review_items",
-            JsonArray(pending.map(::reviewJson)),
+            JsonArray(pending.map { reviewJson(it, withTags) }),
         )
         if (reviewPush is SupabaseApi.Outcome.Failed) return@withContext fail(reviewPush.message, reviewPush.retryable)
 
@@ -309,6 +330,54 @@ class SyncEngine(
         container.logger.write(Stage.SYSTEM, LogLevel.INFO, "Web sync: $summary")
 
         Result.Pushed(changed.size, pending.size, pulled)
+    }
+
+    /**
+     * The people your tasks came from, with the number your contacts have for
+     * them (schema_v10.sql, v1.50), so a follow-up can be opened in WhatsApp
+     * from the browser. Only names already on a task that is sent anyway;
+     * nobody else from the contacts.
+     *
+     * Looked at again when the names change, and once a day for a number that
+     * did. Null when all is well, or when the server has no place for them.
+     */
+    private suspend fun pushPeople(state: SyncStore.State, token: String, tasks: List<TaskEntity>): SupabaseApi.Outcome.Failed? {
+        val names = LinkedHashMap<String, String>()
+        for (task in tasks.sortedByDescending { it.createdAt }) {
+            if (names.size >= MAX_PEOPLE) break
+            val name = AutoTagger.parseLabel(task.sourceType, task.sourceLabel).person ?: continue
+            names.putIfAbsent(name.lowercase(), name)
+        }
+        val now = System.currentTimeMillis()
+        val signature = Normalize.sha256Hex(
+            listOf(state.projectUrl, state.email, DateResolver.dayKey(now)).plus(names.keys.sorted()).joinToString("\n"),
+        )
+        if (signature == store.peopleSignature()) return null
+
+        when (val probe = api.select(state.projectUrl, secrets.anonKey, token, "people", "id=is.null", 1)) {
+            is SupabaseApi.Outcome.Ok -> Unit
+            is SupabaseApi.Outcome.Failed -> return probe.takeUnless { it.message.startsWith("HTTP 404") }
+        }
+        val rows = names.map { (key, name) ->
+            // Made from the account too: ids are unique across accounts.
+            val id = UUID.nameUUIDFromBytes("${state.email.lowercase()}|$key".toByteArray()).toString()
+            JsonObject(
+                mapOf(
+                    "id" to JsonPrimitive(id),
+                    "name" to JsonPrimitive(name),
+                    "phone" to str(ContactLookup.numberFor(container.context, name)),
+                    "updated_at" to JsonPrimitive(isoString(now)),
+                ),
+            )
+        }
+        val push = api.upsert(state.projectUrl, secrets.anonKey, token, "people", JsonArray(rows))
+        if (push is SupabaseApi.Outcome.Failed) return push
+        val prune = api.deleteNotIn(
+            state.projectUrl, secrets.anonKey, token, "people", rows.map { (it["id"] as JsonPrimitive).content },
+        )
+        if (prune is SupabaseApi.Outcome.Failed) return prune
+        store.setPeopleSignature(signature)
+        return null
     }
 
     /**
@@ -408,8 +477,8 @@ class SyncEngine(
         ),
     )
 
-    private fun reviewJson(item: ReviewItemEntity): JsonObject = JsonObject(
-        mapOf(
+    private fun reviewJson(item: ReviewItemEntity, withTags: Boolean): JsonObject = JsonObject(
+        (if (withTags) mapOf("tags" to JsonArray(item.tags.map { JsonPrimitive(it) })) else emptyMap()) + mapOf(
             "id" to JsonPrimitive(item.id),
             "title" to JsonPrimitive(item.title),
             "notes" to str(item.notes),
@@ -431,6 +500,9 @@ class SyncEngine(
     private companion object {
         /** Ids per request, to keep its address a sane length. */
         const val DELETE_BATCH = 100
+
+        /** People sent, the ones from the newest tasks first. */
+        const val MAX_PEOPLE = 300
     }
 
     private fun str(value: String?): JsonElement =

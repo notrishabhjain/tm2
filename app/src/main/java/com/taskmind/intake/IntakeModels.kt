@@ -117,6 +117,8 @@ data class ReviewProposal(
     val occurredAt: Long,
     val createdAt: Long,
     val area: String? = null,
+    /** Carried to the task if it is kept (v1.50): whose promise it is. */
+    val tags: List<String> = emptyList(),
     /**
      * Kept but not asked about (v1.41): stored already dismissed, so it waits
      * under Inbox, Dropped, where it can be put back, instead of vanishing.

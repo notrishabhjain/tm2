@@ -307,7 +307,7 @@ private fun CaptureRow(
     onOpenPerson: (String) -> Unit,
     actions: (@Composable () -> Unit)? = null,
 ) {
-    val person = item.who.substringBefore(" in ").takeIf { it.isNotBlank() && it != "A message" && it != "A call" && it != "An email" }
+    val person = item.who.removePrefix("You to ").substringBefore(" in ").takeIf { it.isNotBlank() && it != "A message" && it != "A call" && it != "An email" }
     Surface(
         shape = RoundedCornerShape(Radius.card),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,

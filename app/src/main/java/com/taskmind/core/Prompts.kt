@@ -105,6 +105,11 @@ not repeat the same ask twice.
 WHO MUST ACT. "assignedToMe": true when the user must do it. When the sender promises the user
 something, or the user is only waiting, it is false, and the title says who is awaited.
 
+A MESSAGE THE USER WROTE. "message YOU sent to ..." means the user wrote it. Then a task is what
+THEY said they would do ("I'll send the deck by Friday", "kal tak bhej dunga"): assignedToMe
+true, titled as their own action ("Send the deck to Priya"). Skip what is already done, "will let
+you know", small talk, and anything they will do within the chat itself ("I'll call you in 5").
+
 When the message is prefixed with "Rules the user approved:", follow them. They come from
 what the user kept and dropped, and they outrank your own judgement of what matters - but
 never STEP 1: a rule cannot make somebody else's task the user's.
@@ -251,6 +256,9 @@ WhatsApp group "Vendor Coordination" from "Amit": "Priya main aaj shaam tak invo
 
 [Mon 7 July 2025, 2:00 PM] WhatsApp from "Abhishek": "main kal tak confirm kar deta hoon FARPS wali request ka"
 {"reasoning":"A ONE-TO-ONE chat, so the promise is made to the user. Abhishek commits, not the user - but the user may need to chase it if it does not arrive. Waiting on Abhishek, a maybe. In a group this would be two other people talking, and nothing at all.","tasks":[{"title":"Check Abhishek confirmed the FARPS request","evidence":"kal tak confirm kar deta hoon FARPS wali request ka","priority":"MEDIUM","dueDate":"2025-07-08T18:00:00+05:30","assignedToMe":false,"notes":"He said he would confirm by tomorrow","updates":null,"matter":null,"area":null,"confidence":0.55}],"done":[]}
+
+[Mon 7 July 2025, 2:00 PM] WhatsApp message YOU sent to "Neha": "sure, main Friday tak revised deck bhej dunga"
+{"reasoning":"The user wrote it: they promise Neha the revised deck by Friday. Concrete and theirs to do.","tasks":[{"title":"Send the revised deck to Neha","evidence":"main Friday tak revised deck bhej dunga","priority":"MEDIUM","dueDate":"2025-07-11T18:00:00+05:30","assignedToMe":true,"notes":null,"updates":null,"matter":null,"area":null,"confidence":0.9}],"done":[]}
 
 [Mon 7 July 2025, 2:00 PM] You are known as: Rishabh, RJ
 WhatsApp from "Neha": "Rishabh are you joining the call at 4?"
@@ -434,6 +442,7 @@ Return ONLY this JSON, no markdown:
       "priority": "URGENT|HIGH|MEDIUM|LOW",
       "dueDate": "<ISO 8601 with +05:30, resolved from the call date, or null>",
       "assignedToMe": <true only if the USER must act; false if the other person must>,
+      "promised": <true when the USER said they would do it; false when they were only asked>,
       "notes": "<one short line for what the title cannot carry, or null>",
       "updates": "<T number of the open task this is, or null>",
       "matter": "<M number, a new 2-4 word matter name, or null>",
@@ -534,6 +543,7 @@ Return ONLY this JSON, no markdown:
       "priority": "URGENT|HIGH|MEDIUM|LOW",
       "dueDate": "<ISO 8601 with +05:30, or null>",
       "assignedToMe": <true if the user must act, false if someone else promised>,
+      "promised": <true only when the user wrote the email and says they will do it>,
       "notes": "<one short line for what the title cannot carry, or null>",
       "updates": "<T number, or null>",
       "matter": "<M number, a new 2-4 word name, or null>",
@@ -635,6 +645,8 @@ times a day from a busy group, and it is the single thing the user most wants st
 A candidate marked "owner=other" is a WAITING-ON task: something the other person promised
 or was asked to do, kept so the user can chase it. Do not drop it for belonging to somebody
 else - that is the point of it. Keep it if they really committed or were really asked.
+When "Said by" is the user, the source is the user's own message, and "I" in it is the user:
+what they say they will do is their task. Keep it.
 If a candidate's owner is wrong - marked "owner=user" when the source shows the other person
 must do it, or the other way round - keep or fix it and give the right "owner".
 
@@ -667,9 +679,14 @@ One verdict for every candidate, in order.
         rules: String = "",
         /** The user's areas, for filing the task (Work, Home...). */
         areas: List<String> = emptyList(),
+        /** The user wrote it; [senderKey] is who it was to (v1.50). */
+        mine: Boolean = false,
     ): String {
         val time = DateResolver.formatForPrompt(occurredAtMillis)
-        val where = if (groupName.isNullOrBlank()) {
+        val where = if (mine) {
+            // Said here as well as in the system prompt, which the user may have rewritten.
+            OWN_MESSAGE + "$appLabel message YOU sent to \"$senderKey\"" + (if (groupName.isNullOrBlank()) "" else " in the group \"$groupName\"")
+        } else if (groupName.isNullOrBlank()) {
             "$appLabel from \"$senderKey\""
         } else {
             "$appLabel group \"$groupName\" from \"$senderKey\""
@@ -742,6 +759,12 @@ One verdict for every candidate, in order.
             append(email.trim())
         }
     }
+
+    private const val OWN_MESSAGE =
+        "(The user wrote this message. A task here is something THE USER says they will do; \"I\" is the user.)\n"
+
+    /** Who said it, for the second check, when the user wrote the message themselves. */
+    fun saidByUser(to: String): String = "the user, to $to"
 
     /** Longest "About me" sent with a prompt; past this it is cut, not dropped. */
     const val MAX_ABOUT_ME = 1500

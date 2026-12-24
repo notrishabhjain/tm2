@@ -38,4 +38,9 @@ class ExtractionReplyTest {
         assertEquals("kal tak", v[1].evidence)
         assertTrue(!v[2].clearDueDate && v[2].dueDate == null)
     }
+
+    @Test fun `a promise is said, never assumed`() {
+        val m = ok(ExtractionReply.message("""{"reasoning":"r","tasks":[{"title":"A","evidence":"a","promised":true},{"title":"B","evidence":"b"}],"done":[]}""", null))
+        assertEquals(listOf(true, false), m.tasks.map { it.promised })
+    }
 }

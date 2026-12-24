@@ -66,6 +66,37 @@ object QuickRead {
             .maxByOrNull { it.confidence }
     }
 
+    /**
+     * Whether [text], written by the user, promises something: "I'll send it
+     * Friday", "kal tak bhej dunga" (v1.50). Only decides which of the user's
+     * own messages are worth the model's time; the model decides the rest.
+     */
+    fun isOwnPromise(text: String): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.length < MIN_CHARS || trimmed.length > MAX_CHARS) return false
+        if (WHOLE_MESSAGE_SKIP.containsMatchIn(normalise(trimmed))) return false
+        return segments(trimmed).any { segment ->
+            val lower = normalise(segment)
+            !SKIP.containsMatchIn(lower) && (
+                PROMISE_HI.containsMatchIn(lower) ||
+                    PROMISE_EN.findAll(lower).any { m ->
+                        val next = lower.substring(m.range.last + 1).split(' ', ',', '.').filter { it.isNotBlank() }
+                            .dropWhile { it in PROMISE_FILLER }
+                        next.size >= 2 && next.first() in VERB_WORDS
+                    }
+                )
+        }
+    }
+
+    /** Whether [text] asks somebody for something, whoever it is aimed at. */
+    fun asksSomething(text: String): Boolean {
+        val lower = normalise(text)
+        if (SKIP.containsMatchIn(lower)) return false
+        return REQUEST_FORMS.containsMatchIn(lower) || (POLITE.containsMatchIn(lower) && VERBS.containsMatchIn(lower))
+    }
+
+    fun soundsUrgent(text: String): Boolean = URGENT.containsMatchIn(normalise(text))
+
     // ---------------------------------------------------------------- reading
 
     private fun readSegment(
@@ -333,6 +364,9 @@ object QuickRead {
         "(?<![\\p{L}\\p{N}])(?:i['’]ll|i will|i shall|i['’]m going to|i am going to|we['’]ll|we will|will)\\s+(?:be\\s+)?",
         RegexOption.IGNORE_CASE,
     )
+
+    /** Words between "I'll" and what is promised. */
+    private val PROMISE_FILLER = setOf("just", "also", "definitely", "surely", "then", "now", "try", "to", "quickly", "certainly")
 
     /** Hinglish and Hindi promises: "bhej dunga", "kar deta hu", "भेज दूंगा". */
     private val PROMISE_HI = phrases(

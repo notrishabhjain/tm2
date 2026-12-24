@@ -276,6 +276,7 @@ class IntakeFunnel(
                     occurredAt = candidate.occurredAt,
                     createdAt = now,
                     area = candidate.area,
+                    tags = candidate.tags,
                     dismissed = true,
                 ),
             )
@@ -323,6 +324,7 @@ class IntakeFunnel(
             occurredAt = candidate.occurredAt,
             createdAt = now,
             area = candidate.area,
+            tags = candidate.tags,
         )
         reviewSink.propose(proposal)
         markCapture(candidate)

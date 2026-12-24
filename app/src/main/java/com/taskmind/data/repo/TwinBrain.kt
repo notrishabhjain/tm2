@@ -193,7 +193,8 @@ class TwinBrain(private val container: AppContainer) {
                 }
                 SourceType.NOTIFICATION -> {
                     val chat = ChatContext.parseLabel(c.contextLabel)
-                    Recall.Item(c.occurredAt, chat.sender + (chat.group?.let { " in $it" } ?: ""), text)
+                    val who = if (ChatContext.isMine(c.contextLabel)) "You to ${chat.sender}" else chat.sender
+                    Recall.Item(c.occurredAt, who + (chat.group?.let { " in $it" } ?: ""), text)
                 }
                 SourceType.CALL, SourceType.CLIPBOARD -> Recall.Item(c.occurredAt, c.sourceLabel ?: "A call", text)
                 else -> null

@@ -230,6 +230,13 @@ class MemoryStore(context: Context) {
         arrayOf(SOURCE_WHATSAPP, chat, since.toString()),
     )
 
+    /** What the user wrote in any chat since [since], oldest first, from WhatsApp's backup (v1.50). */
+    fun mineSince(since: Long, limit: Int): List<Message> = messages(
+        "SELECT source, ext, chat, is_group, sender, from_me, at, body FROM messages " +
+            "WHERE source = ? AND from_me = 1 AND at > ? ORDER BY at ASC LIMIT " + limit.coerceIn(1, 5000),
+        arrayOf(SOURCE_WHATSAPP, since.toString()),
+    )
+
     /**
      * Messages kept live from notifications (v1.37.1) that the backup now has
      * too - the same words in the same chat within ten minutes - are removed,

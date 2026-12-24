@@ -183,10 +183,16 @@ object DailyBrief {
         } else {
             0
         }
+        val missed = if (kind == Brief.Kind.EVENING) {
+            runCatching { container.missedMessages.find().size }.getOrDefault(0)
+        } else {
+            0
+        }
         val inbox = all.count { it.inbox && it.status == TaskStatus.ACTIVE }
         val message = Brief.compose(
             kind, items, now, meetings, maybes, picks.map { (t, why) -> Brief.Pick(t.title, why) },
             inbox = if (kind == Brief.Kind.MORNING) inbox else 0,
+            missed = missed,
         )
         if (message == null) {
             container.logger.write(Stage.SYSTEM, LogLevel.DEBUG, "${kind.name.lowercase()} brief: nothing to say")

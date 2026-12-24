@@ -176,6 +176,7 @@ fun TaskMindNavHost(
             }
             route == "status" -> navController.navigate(Routes.STATUS) { launchSingleTop = true }
             route == "review" -> navController.navigate(Routes.REVIEW) { launchSingleTop = true }
+            route == Routes.MISSED -> navController.navigate(Routes.MISSED) { launchSingleTop = true }
             route == "tasks" -> navController.navigate(Routes.TASKS) { launchSingleTop = true }
             // Not a second copy of the task already open: tapping its
             // notification again used to stack one, and back then showed the
@@ -305,6 +306,16 @@ fun TaskMindNavHost(
             )
         }
 
+        // Did I miss anything? (v1.50): opened by the evening notification and the Inbox.
+        composable(Routes.MISSED) { entry ->
+            val vm: com.taskmind.ui.capture.MissedViewModel = viewModel(factory = AppViewModels.factory)
+            com.taskmind.ui.capture.MissedScreen(
+                viewModel = vm,
+                onBack = { navController.goBack(entry) },
+                onOpenAll = { navController.navigate(Routes.NOT_YET) { launchSingleTop = true } },
+            )
+        }
+
         // People (v1.39): who you owe, who owes you, your priority people.
         composable(Routes.PEOPLE) {
             val tasksVm: TaskListViewModel = viewModel(factory = AppViewModels.factory)
@@ -344,6 +355,7 @@ fun TaskMindNavHost(
                 onBack = { navController.goBack(entry) },
                 onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
                 onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
+                onOpenMissed = { navController.navigate(Routes.MISSED) { launchSingleTop = true } },
             )
         }
 
@@ -547,6 +559,7 @@ fun TaskMindNavHost(
         when {
             startRoute == "status" -> navController.navigate(Routes.STATUS)
             startRoute == "review" -> navController.navigate(Routes.REVIEW) { launchSingleTop = true }
+            startRoute == Routes.MISSED -> navController.navigate(Routes.MISSED) { launchSingleTop = true }
             startRoute != null && startRoute.startsWith(MainActivity.ROUTE_TWIN) ->
                 navController.navigate(Routes.twin()) { launchSingleTop = true }
             // A task notification or the widget opens one task. Matched by

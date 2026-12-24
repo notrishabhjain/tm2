@@ -95,6 +95,7 @@ class RoomIntakePorts(
         occurredAt = occurredAt,
         createdAt = createdAt,
         area = area,
+        tags = tags,
         state = if (dismissed) com.taskmind.core.ReviewState.DISMISSED else com.taskmind.core.ReviewState.PENDING,
     )
 }

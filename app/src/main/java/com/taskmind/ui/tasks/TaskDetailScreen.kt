@@ -220,7 +220,8 @@ fun TaskDetailScreen(
                         },
                     )
                 }
-                task.tags.filter { it != FollowUp.MAYBE_DONE_TAG }.forEach { MetaChip("#$it") }
+                if (FollowUp.PROMISED_TAG in task.tags) MetaChip("You promised this")
+                task.tags.filter { it != FollowUp.MAYBE_DONE_TAG && it != FollowUp.PROMISED_TAG }.forEach { MetaChip("#$it") }
             }
 
             // -- whose move (v1.39) -----------------------------------------
