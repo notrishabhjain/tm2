@@ -692,15 +692,6 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun bulkPriority(priority: Priority) {
-        val ids = filters.value.selection.toList()
-        if (ids.isEmpty()) return
-        viewModelScope.launch {
-            container.taskRepository.bulkSetPriority(ids, priority)
-            clearSelection()
-        }
-    }
-
     private fun offerUndo(message: String, action: suspend () -> Unit) {
         _undo.value = UndoAction(message) {
             action()

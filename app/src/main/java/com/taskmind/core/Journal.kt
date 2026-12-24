@@ -115,21 +115,6 @@ object Journal {
         }
     }
 
-    /** The fields that differ, by name: what a change changed. */
-    fun changedFields(before: Snapshot, after: Snapshot): List<String> = buildList {
-        if (before.title != after.title) add("title")
-        if (before.dueAt != after.dueAt) add("due")
-        if (before.reminderAt != after.reminderAt) add("reminder")
-        if (before.priority != after.priority) add("priority")
-        if (before.status != after.status) add("status")
-        if (before.area != after.area) add("area")
-        if (before.plannedFor != after.plannedFor) add("day")
-        if (before.inbox != after.inbox) add("inbox")
-        if (before.notes != after.notes) add("notes")
-        if (before.tags != after.tags) add("tags")
-        if (before.projectId != after.projectId) add("matter")
-    }
-
     // --------------------------------------------------------------- JSON
 
     private val json = Json { ignoreUnknownKeys = true }

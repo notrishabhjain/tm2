@@ -1,6 +1,3 @@
-import java.io.FileInputStream
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -11,41 +8,8 @@ plugins {
 
 // versionCode / versionName are the contract the self-updater (spec S19) checks
 // against update.json. Bump both together.
-val appVersionCode = 57
-val appVersionName = "1.48.0"
-
-/**
- * Release signing.
- *
- * Preference order:
- *  1. A keystore decoded from the KEYSTORE_BASE64 repository secret by CI,
- *     handed to Gradle through TASKMIND_KEYSTORE_FILE + friends.
- *  2. The checked-in fallback keystore (ci/taskmind-release.jks).
- *
- * Either way the signing identity is stable across builds, which is what
- * self-update requires. Debug signing would make every update fail silently.
- */
-fun resolveSigning(): Map<String, String>? {
-    val envFile = System.getenv("TASKMIND_KEYSTORE_FILE")
-    if (!envFile.isNullOrBlank() && File(envFile).exists()) {
-        return mapOf(
-            "file" to envFile,
-            "storePassword" to (System.getenv("TASKMIND_KEYSTORE_PASSWORD") ?: ""),
-            "keyAlias" to (System.getenv("TASKMIND_KEY_ALIAS") ?: ""),
-            "keyPassword" to (System.getenv("TASKMIND_KEY_PASSWORD") ?: ""),
-        )
-    }
-    val fallback = rootProject.file("ci/taskmind-release.jks")
-    if (fallback.exists()) {
-        return mapOf(
-            "file" to fallback.absolutePath,
-            "storePassword" to (project.findProperty("taskmind.fallbackStorePassword") as String? ?: ""),
-            "keyAlias" to (project.findProperty("taskmind.fallbackKeyAlias") as String? ?: ""),
-            "keyPassword" to (project.findProperty("taskmind.fallbackKeyPassword") as String? ?: ""),
-        )
-    }
-    return null
-}
+val appVersionCode = 58
+val appVersionName = "1.49.0"
 
 android {
     namespace = "com.taskmind"
@@ -70,26 +34,26 @@ android {
         buildConfigField("int", "APP_VERSION_CODE", "$appVersionCode")
     }
 
-    val signing = resolveSigning()
     signingConfigs {
-        if (signing != null) {
-            create("release") {
-                storeFile = File(signing.getValue("file"))
-                storePassword = signing.getValue("storePassword")
-                keyAlias = signing.getValue("keyAlias")
-                keyPassword = signing.getValue("keyPassword")
-            }
+        // The old, public key. The build workflow then signs again with the
+        // private one, which Gradle never sees: ci/README.md.
+        create("release") {
+            storeFile = rootProject.file("ci/taskmind-release.jks")
+            storePassword = "taskmind"
+            keyAlias = "taskmind"
+            keyPassword = "taskmind"
         }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (signing != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            // v1.49: library code and pictures the app never uses are left out.
+            // The app's own code is kept whole and nothing is renamed or
+            // rewritten, so a crash report still reads like the source.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
         }
         debug {
             applicationIdSuffix = ""

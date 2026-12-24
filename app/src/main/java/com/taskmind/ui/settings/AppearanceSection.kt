@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.design.Space

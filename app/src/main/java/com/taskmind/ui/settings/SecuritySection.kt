@@ -17,6 +17,7 @@ import com.taskmind.security.AppLock
 import com.taskmind.sync.SyncSecrets
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.widget.TasksWidget
 
 /**
  * The lock, the screenshot block, and one honest warning.
@@ -33,19 +34,10 @@ fun SecuritySection() {
     var hide by remember(context) { mutableStateOf(AppLock.hideContent(context)) }
     val unavailable = remember(context) { AppLock.unavailableReason(context) }
 
-    // Read once. Touching these is what opens the keystore, and the answer
-    // cannot change without the app restarting.
-    val plainFallback = remember(context) {
-        runCatching {
-            // Touching either store is what opens it, so this is also what
-            // sets the flag. Both are asked, because either one falling back
-            // is worth saying out loud.
-            val container = AppContainer.get(context)
-            container.secretStore.hasLlmKey()
-            val sync = SyncSecrets(context)
-            sync.signedIn()
-            container.secretStore.usingPlainFallback || sync.usingPlainFallback
-        }.getOrDefault(false)
+    // Read once: asking opens the keystore, and the answer cannot change
+    // without the app restarting.
+    val memoryOnly = remember(context) {
+        runCatching { AppContainer.get(context).secretStore.memoryOnly || SyncSecrets(context).memoryOnly }.getOrDefault(false)
     }
 
     SectionCard(
@@ -59,10 +51,13 @@ fun SecuritySection() {
             onCheckedChange = { on ->
                 lock = on
                 AppLock.setEnabled(context, on)
+                // The widget hides its tasks while the app is locked.
+                TasksWidget.refresh(context)
                 if (on) AppLock.lockNow()
             },
             description = unavailable
-                ?: "Asked when you open TaskMind, and again after a minute away from it.",
+                ?: "Asked when you open TaskMind, and again after a minute away from it. " +
+                    "The home-screen widget then shows no tasks.",
         )
 
         Spacer(Modifier.height(12.dp))
@@ -92,19 +87,17 @@ fun SecuritySection() {
         )
     }
 
-    if (plainFallback) {
+    if (memoryOnly) {
         SectionCard(
-            title = "Your keys are not in secure storage",
+            title = "Your keys cannot be saved on this phone",
             subtitle = "This needs a moment of your attention.",
         ) {
             Text(
-                "TaskMind normally keeps your API keys and your web sign-in in storage locked to " +
-                    "this phone's hardware keystore. On this device that store could not be opened — " +
-                    "which usually means the app was restored from a backup of another phone — so it " +
-                    "fell back to an ordinary file. Android still keeps that file away from other " +
-                    "apps, but it is not hardware-protected.\n\n" +
-                    "Reinstalling TaskMind and entering your keys again will put them back in the " +
-                    "secure store.",
+                "TaskMind keeps your API keys and your web sign-in in storage locked to this phone's " +
+                    "secure hardware. That storage could not be opened, so they are held only until " +
+                    "Android closes the app, and you will be asked for them again.\n\n" +
+                    "Restarting the phone often fixes this. If it does not, export a backup under " +
+                    "Your data, reinstall TaskMind and enter your keys once more.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )

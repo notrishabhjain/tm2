@@ -91,9 +91,6 @@ interface RawCaptureDao {
     )
     suspend fun nextDueAfter(state: CaptureState, now: Long): Long?
 
-    @Query("SELECT state, COUNT(*) as count FROM raw_captures GROUP BY state")
-    fun observeStateCounts(): Flow<List<CaptureStateCount>>
-
     @Query("UPDATE raw_captures SET state = :state WHERE id = :id")
     suspend fun setState(id: String, state: CaptureState)
 
@@ -329,8 +326,6 @@ interface RawCaptureDao {
     suspend fun audioPaths(): List<String>
 }
 
-data class CaptureStateCount(val state: CaptureState, val count: Int)
-
 @Dao
 interface ReviewItemDao {
 
@@ -425,26 +420,8 @@ interface CallRecordDao {
     @Query("SELECT * FROM call_records WHERE summary IS NOT NULL AND startTime >= :from AND startTime < :to ORDER BY startTime DESC LIMIT :limit")
     suspend fun summarizedBetween(from: Long, to: Long, limit: Int): List<CallRecordEntity>
 
-    /**
-     * Failure mode 4: `durationSeconds >= :minDuration` is FALSE for NULL in
-     * SQL, so every call with an unknown duration was silently skipped. The
-     * NULL branch is explicit and unit-tested.
-     */
-    @Query(
-        """
-        SELECT * FROM call_records
-        WHERE state = :state
-          AND (durationSeconds IS NULL OR durationSeconds >= :minDuration)
-        ORDER BY startTime ASC
-        """,
-    )
-    suspend fun pendingWithMinDuration(state: CallState, minDuration: Long): List<CallRecordEntity>
-
     @Query("SELECT * FROM call_records WHERE state = :state ORDER BY startTime ASC")
     suspend fun byState(state: CallState): List<CallRecordEntity>
-
-    @Query("SELECT MAX(startTime) FROM call_records")
-    suspend fun latestStartTime(): Long?
 
     @Query("UPDATE call_records SET state = :state, updatedAt = :now WHERE id = :id")
     suspend fun setState(id: String, state: CallState, now: Long)
@@ -592,9 +569,6 @@ interface InferenceCallDao {
 
     @Query("SELECT * FROM inference_calls WHERE rawCaptureId = :rawCaptureId ORDER BY id ASC")
     suspend fun forCapture(rawCaptureId: String): List<InferenceCallEntity>
-
-    @Query("SELECT COUNT(*) FROM inference_calls WHERE ok = 0 AND startedAt > :since")
-    suspend fun failuresSince(since: Long): Int
 
     @Query("SELECT COUNT(*) FROM inference_calls")
     suspend fun total(): Int

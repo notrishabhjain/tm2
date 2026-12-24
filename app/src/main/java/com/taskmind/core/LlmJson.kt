@@ -8,9 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Parsing model output.
@@ -175,9 +173,6 @@ object LlmJson {
         }
         return Reply(content, reasoning?.takeIf { it.isNotBlank() }, finish)
     }
-
-    /** Pulls `choices[0].message.content` out of an OpenAI-compatible reply. */
-    fun chatContent(body: String): String? = chatReply(body)?.content
 
     fun usageTokens(body: String): Int? {
         val obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return null

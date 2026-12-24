@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import com.taskmind.core.SwipeDecision
 import com.taskmind.prefs.UiPreferences.SwipeAction
 import com.taskmind.ui.design.Radius

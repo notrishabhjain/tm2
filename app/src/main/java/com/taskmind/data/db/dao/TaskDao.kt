@@ -60,9 +60,6 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE parentTaskId = :parentId AND status != 'DELETED' ORDER BY sortOrder ASC")
     fun observeSubTasks(parentId: String): Flow<List<TaskEntity>>
 
-    @Query("SELECT COUNT(*) FROM tasks WHERE status = :status")
-    fun countByStatus(status: TaskStatus): Flow<Int>
-
     @Query("SELECT * FROM tasks WHERE rawCaptureId = :rawCaptureId")
     suspend fun byRawCapture(rawCaptureId: String): List<TaskEntity>
 
@@ -71,9 +68,6 @@ interface TaskDao {
 
     @Query("UPDATE tasks SET status = :status, completedAt = :completedAt, updatedAt = :now WHERE id IN (:ids)")
     suspend fun setStatusBulk(ids: List<String>, status: TaskStatus, completedAt: Long?, now: Long)
-
-    @Query("UPDATE tasks SET priority = :priority, updatedAt = :now WHERE id IN (:ids)")
-    suspend fun setPriorityBulk(ids: List<String>, priority: String, now: Long)
 
     @Query("UPDATE tasks SET reminderAt = :reminderAt, updatedAt = :now WHERE id = :id")
     suspend fun setReminder(id: String, reminderAt: Long?, now: Long)
@@ -98,8 +92,11 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE status = 'DELETED' AND updatedAt > :since")
     suspend fun deletedSince(since: Long): List<TaskEntity>
 
-    @Query("SELECT id FROM tasks WHERE status = 'DELETED'")
-    suspend fun deletedIds(): List<String>
+    @Query("SELECT id FROM tasks WHERE status = 'DELETED' AND updatedAt <= :through")
+    suspend fun deletedIds(through: Long): List<String>
+
+    @Query("SELECT COUNT(*) FROM tasks WHERE status = 'DELETED'")
+    fun observeDeletedCount(): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM tasks")
     suspend fun total(): Int

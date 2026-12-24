@@ -21,7 +21,7 @@ class ReasoningReplyTest {
     @Test fun `content null is no answer, not the text null`() {
         val r = LlmJson.chatReply(reply(""""content":null"""))!!
         assertNull(r.content)
-        assertNull(LlmJson.chatContent(reply(""""content":null""")))
+        assertNull(LlmJson.chatReply(reply(""""content":null"""))?.content)
     }
 
     @Test fun `a thinking model that ran out of room reports why`() {
@@ -32,8 +32,8 @@ class ReasoningReplyTest {
     }
 
     @Test fun `an empty or blank answer is no answer`() {
-        assertNull(LlmJson.chatContent(reply(""""content":"""")))
-        assertNull(LlmJson.chatContent(reply(""""content":"   \n"""")))
+        assertNull(LlmJson.chatReply(reply(""""content":""""))?.content)
+        assertNull(LlmJson.chatReply(reply(""""content":"   \n""""))?.content)
     }
 
     @Test fun `a real answer is returned and the thinking is kept apart`() {
@@ -48,7 +48,7 @@ class ReasoningReplyTest {
     }
 
     @Test fun `thinking prose is never taken for the answer`() {
-        assertNull(LlmJson.chatContent(reply(""""content":null,"reasoning":"The user wants JSON like {\"isTask\": ...} so I will""")))
+        assertNull(LlmJson.chatReply(reply(""""content":null,"reasoning":"The user wants JSON like {\"isTask\": ...} so I will"""))?.content)
     }
 
     @Test fun `a body that is not a chat reply is null`() {

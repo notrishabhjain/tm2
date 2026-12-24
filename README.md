@@ -234,7 +234,7 @@ from before comes back: notifications still in the shade and calls already in th
 call log are not read again. Your phone's own call recordings stay in its
 recorder folder unless "Delete a recording once it is transcribed" is on. The
 gentler button next to it, **Erase messages and transcripts, keep tasks**, does
-what it says.
+what it says, after keeping a safety copy of the tasks inside the app.
 
 **The user manual** lives in [`docs/USER_MANUAL.md`](docs/USER_MANUAL.md) and is
 attached to every release as `TaskMind-User-Manual.md`.

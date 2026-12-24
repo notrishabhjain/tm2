@@ -393,11 +393,6 @@ class AppContainer(context: Context) {
         }.getOrElse { packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() } }
     }
 
-    fun isPackageInstalled(packageName: String): Boolean = runCatching {
-        appContext.packageManager.getPackageInfo(packageName, 0)
-        true
-    }.getOrElse { false }
-
     val packageManager: PackageManager get() = appContext.packageManager
 
     /** Application context, for the few call sites that must schedule work. */

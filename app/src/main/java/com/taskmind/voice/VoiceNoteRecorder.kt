@@ -23,8 +23,6 @@ class VoiceNoteRecorder(private val context: Context) {
     private var target: File? = null
     private var startedAt = 0L
 
-    val isRecording: Boolean get() = recorder != null
-
     /**
      * Begins recording into a fresh file in the cache directory.
      *

@@ -172,9 +172,6 @@ data class Settings(
      */
     val updateManifestUrl: String = DEFAULT_UPDATE_MANIFEST_URL,
     val autoCheckUpdates: Boolean = true,
-
-    // -- ui ----------------------------------------------------------------
-    val logLevelFilter: String = "INFO",
 ) {
     fun funnelConfig(): FunnelConfig = FunnelConfig(
         autoCreateThreshold = autoCreateThreshold,

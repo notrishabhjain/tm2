@@ -303,8 +303,6 @@ class TaskRepository(
         taskDao.setStatus(id, TaskStatus.ARCHIVED, null, System.currentTimeMillis())
     }
 
-    suspend fun unarchive(id: String) = reopen(id)
-
     /** Soft delete: recoverable until the user empties it (spec 16). */
     suspend fun delete(id: String) {
         val now = System.currentTimeMillis()
@@ -330,10 +328,6 @@ class TaskRepository(
         taskDao.setStatusBulk(ids, status, if (status == TaskStatus.COMPLETED) now else null, now)
     }
 
-    suspend fun bulkSetPriority(ids: List<String>, priority: Priority) {
-        taskDao.setPriorityBulk(ids, priority.name, System.currentTimeMillis())
-    }
-
     suspend fun setReminder(id: String, reminderAt: Long?) {
         taskDao.setReminder(id, reminderAt, System.currentTimeMillis())
     }
@@ -343,13 +337,18 @@ class TaskRepository(
     }
 
     /**
-     * Empties the soft-delete bin. `allForExport` deliberately excludes DELETED
-     * rows, so this needs its own query - filtering that list for deleted tasks
-     * would always have found nothing.
+     * Removes dropped tasks for good and returns how many went (v1.49).
+     *
+     * [toldThrough] is how far the web and PM have been told about drops, or
+     * null when nothing is synced. A task dropped after that stays until the
+     * next sync has passed it on: removing it now would leave the others
+     * showing it as open for ever.
      */
-    suspend fun purgeDeleted() {
-        val deleted = taskDao.deletedIds()
-        if (deleted.isNotEmpty()) taskDao.hardDelete(deleted)
+    suspend fun purgeDeleted(toldThrough: Long?): Int {
+        val ids = taskDao.deletedIds(toldThrough ?: Long.MAX_VALUE)
+        // In batches: SQLite takes a limited number of values in one statement.
+        ids.chunked(500).forEach { taskDao.hardDelete(it) }
+        return ids.size
     }
 
     // ------------------------------------------------------------ projects
@@ -358,12 +357,6 @@ class TaskRepository(
         val id = UUID.randomUUID().toString()
         projectDao.upsert(ProjectEntity(id = id, name = name.trim(), createdAt = System.currentTimeMillis()))
         return id
-    }
-
-    suspend fun deleteProject(id: String) = projectDao.delete(id)
-
-    suspend fun createTag(name: String) {
-        tagDao.insert(TagEntity(name.trim(), System.currentTimeMillis()))
     }
 
     // -------------------------------------------------------- review inbox

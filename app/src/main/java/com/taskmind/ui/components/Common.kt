@@ -1,6 +1,5 @@
 package com.taskmind.ui.components
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,15 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.taskmind.core.DateResolver
 import com.taskmind.core.SmartReminder
-import com.taskmind.core.Priority
-import com.taskmind.ui.theme.PriorityStyle
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -189,18 +185,6 @@ fun SliderRow(
 }
 
 @Composable
-fun PriorityDot(priority: Priority, modifier: Modifier = Modifier) {
-    val dark = isSystemInDarkTheme()
-    Surface(
-        modifier = modifier
-            .size(10.dp)
-            .semantics { contentDescription = "${PriorityStyle.label(priority)} priority" },
-        shape = CircleShape,
-        color = PriorityStyle.color(priority, dark),
-    ) {}
-}
-
-@Composable
 fun StatusPill(text: String, ok: Boolean, modifier: Modifier = Modifier) {
     val color = if (ok) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
     val onColor = if (ok) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
@@ -275,5 +259,3 @@ object DateFormats {
         millis != null && millis < now
 }
 
-/** Hides purely decorative rows from screen readers. */
-fun Modifier.decorative(): Modifier = this.clearAndSetSemantics {}

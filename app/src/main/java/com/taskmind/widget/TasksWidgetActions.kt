@@ -6,10 +6,7 @@ import android.content.Context
 import android.content.Intent
 import com.taskmind.MainActivity
 import com.taskmind.Routes
-import com.taskmind.core.LogLevel
-import com.taskmind.core.Stage
 import com.taskmind.di.AppContainer
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -75,7 +72,7 @@ class TasksWidgetActions : BroadcastReceiver() {
                 runBlocking { AppContainer.get(app).taskRepository.complete(taskId) }
                 TasksWidget.redrawAll(app)
             } catch (t: Throwable) {
-                log(app, "widget could not complete a task", t)
+                TasksWidget.log(app, "widget could not complete a task", t)
             } finally {
                 pending.finish()
             }
@@ -88,7 +85,7 @@ class TasksWidgetActions : BroadcastReceiver() {
             try {
                 TasksWidget.redrawAll(app)
             } catch (t: Throwable) {
-                log(app, "widget could not read tasks", t)
+                TasksWidget.log(app, "widget could not read tasks", t)
             } finally {
                 pending.finish()
             }
@@ -112,16 +109,7 @@ class TasksWidgetActions : BroadcastReceiver() {
             .putExtra(MainActivity.EXTRA_ROUTE, route ?: Routes.TASKS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         runCatching { app.startActivity(intent) }
-            .onFailure { log(app, "widget could not open a task", it) }
-    }
-
-    private fun log(context: Context, message: String, t: Throwable) {
-        runCatching {
-            val container = AppContainer.get(context)
-            container.applicationScope.launch {
-                container.logger.write(Stage.SYSTEM, LogLevel.WARN, message, t.toString())
-            }
-        }
+            .onFailure { TasksWidget.log(app, "widget could not open a task", it) }
     }
 
     companion object {

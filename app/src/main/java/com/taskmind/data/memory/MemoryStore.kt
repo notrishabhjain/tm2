@@ -270,11 +270,6 @@ class MemoryStore(context: Context) {
         arrayOf(chat, from.toString(), to.toString()),
     ).reversed()
 
-    /** How many messages came from [source]. */
-    fun countFrom(source: String): Int = helper.readableDatabase
-        .rawQuery("SELECT COUNT(*) FROM messages WHERE source = ?", arrayOf(source))
-        .use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-
     /** The chats with the most messages, for the profile sample. */
     fun busiestChats(since: Long, limit: Int): List<String> = helper.readableDatabase.rawQuery(
         "SELECT chat FROM messages WHERE at >= ? AND from_me = 1 GROUP BY chat ORDER BY COUNT(*) DESC LIMIT " + limit.coerceIn(1, 200),

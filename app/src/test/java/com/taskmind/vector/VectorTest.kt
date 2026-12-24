@@ -17,8 +17,12 @@ class VectorTest {
     @Test
     fun `packing keeps a vector within a percent`() {
         val v = unit(0.3f, -0.1f, 0.05f, 0.9f, -0.2f, 0f)
-        val back = Vectors.unpack(Vectors.pack(v))
-        v.indices.forEach { assertEquals(v[it], back[it], 0.01f) }
+        val index = Vectors.Index.of(listOf(1L to Vectors.pack(v)), v.size)
+        // Asked for one dimension at a time, the score is that dimension's value.
+        v.indices.forEach { d ->
+            val only = FloatArray(v.size) { if (it == d) 1f else 0f }
+            assertEquals(v[d], index.top(only, 1).single().second, 0.01f)
+        }
     }
 
     @Test

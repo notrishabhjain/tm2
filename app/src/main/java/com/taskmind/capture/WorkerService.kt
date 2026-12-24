@@ -141,11 +141,5 @@ class WorkerService : Service() {
             }
         }
 
-        suspend fun hasBudget(container: AppContainer): Boolean {
-            val usage = container.settingsRepository.fgsUsage()
-            val today = DateResolver.dayKey(System.currentTimeMillis())
-            if (usage.dayKey != today) return true
-            return usage.dataSyncSeconds < DAILY_BUDGET_SECONDS - RESERVE_SECONDS
-        }
     }
 }

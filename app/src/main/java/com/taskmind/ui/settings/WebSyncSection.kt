@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.di.AppContainer
 import com.taskmind.sync.SupabaseApi
-import com.taskmind.sync.SyncAuth
 import com.taskmind.sync.SyncEngine
 import com.taskmind.sync.SyncSecrets
 import com.taskmind.sync.SyncStore

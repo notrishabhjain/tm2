@@ -21,13 +21,12 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Spec 16 - export and import as JSON and CSV, local backup and restore, and
+ * Spec 16 - export and import as JSON, local backup and restore, and
  * "erase captured content" which keeps the tasks. (Erasing everything,
  * tasks included, is [FreshStart].)
  *
- * Spec 17.4 / failure mode 6 also leans on this: the corruption-recovery path
- * salvages tasks to a timestamped JSON file before anything destructive is even
- * considered.
+ * Before an import, and before captured content is erased, a safety copy of the
+ * tasks is kept inside the app ([saveSafetyCopy]).
  */
 class BackupRepository(
     private val context: Context,
@@ -81,32 +80,6 @@ class BackupRepository(
             ExportBundle.serializer(),
             ExportBundle(exportedAt = System.currentTimeMillis(), tasks = tasks),
         )
-    }
-
-    suspend fun exportCsv(): String = withContext(Dispatchers.IO) {
-        val tasks = database.taskDao().allForExport()
-        buildString {
-            append("id,title,notes,dueAt,priority,status,tags,sourceType,sourceLabel,evidence,confidence,createdAt\n")
-            for (t in tasks) {
-                append(
-                    listOf(
-                        t.id,
-                        t.title,
-                        t.notes.orEmpty(),
-                        t.dueAt?.toString().orEmpty(),
-                        t.priority.name,
-                        t.status.name,
-                        t.tags.joinToString(";"),
-                        t.sourceType.name,
-                        t.sourceLabel.orEmpty(),
-                        t.evidence.orEmpty(),
-                        t.confidence?.toString().orEmpty(),
-                        t.createdAt.toString(),
-                    ).joinToString(",") { escapeCsv(it) },
-                )
-                append('\n')
-            }
-        }
     }
 
     /**
@@ -181,19 +154,34 @@ class BackupRepository(
         }.getOrNull()
     }
 
+    /** A copy of the tasks this app made by itself, and when. */
+    data class SafetyCopy(val file: File, val at: Long)
+
+    private val safetyDir = File(context.filesDir, "salvage")
+
     /**
-     * Failure mode 6: salvage before anything destructive. Writes every task to
-     * a timestamped JSON file inside app storage and returns its path.
+     * Failure mode 6: a copy of every task inside the app's own storage, made
+     * before anything that cannot be undone. The last few are kept. False
+     * means the copy could not be made, and the caller should stop.
      */
-    suspend fun salvageTasks(): String? = withContext(Dispatchers.IO) {
+    suspend fun saveSafetyCopy(): Boolean = withContext(Dispatchers.IO) {
         runCatching {
+            safetyDir.mkdirs()
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-            val dir = File(context.filesDir, "salvage").apply { mkdirs() }
-            val file = File(dir, "tasks-$stamp.json")
-            file.writeText(exportJson())
-            logger.write(Stage.SYSTEM, LogLevel.INFO, "salvaged tasks", file.absolutePath)
-            file.absolutePath
-        }.getOrNull()
+            val file = File(safetyDir, "tasks-$stamp.json")
+            val part = File(safetyDir, "$stamp.part")
+            part.writeText(exportJson())
+            check(part.renameTo(file)) { "could not rename the copy" }
+            copies().drop(KEEP_COPIES).forEach { it.delete() }
+        }.onFailure { logger.write(Stage.SYSTEM, LogLevel.ERROR, "could not make a safety copy", it.toString()) }.isSuccess
+    }
+
+    /** Newest first; the names are timestamps. */
+    private fun copies(): List<File> =
+        safetyDir.listFiles { f -> f.name.startsWith("tasks-") && f.name.endsWith(".json") }.orEmpty().sortedByDescending { it.name }
+
+    suspend fun latestSafetyCopy(): SafetyCopy? = withContext(Dispatchers.IO) {
+        copies().firstOrNull()?.let { SafetyCopy(it, it.lastModified()) }
     }
 
     /**
@@ -254,9 +242,7 @@ class BackupRepository(
         updatedAt = updatedAt,
     )
 
-    private fun escapeCsv(value: String): String {
-        val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n')
-        val escaped = value.replace("\"", "\"\"")
-        return if (needsQuotes) "\"$escaped\"" else escaped
+    private companion object {
+        const val KEEP_COPIES = 3
     }
 }

@@ -36,7 +36,6 @@ class UiPreferences(private val context: Context) {
     private object K {
         val swipeRight = stringPreferencesKey("swipe_right")
         val swipeLeft = stringPreferencesKey("swipe_left")
-        val ongoingReminder = booleanPreferencesKey("ongoing_reminder")
         val morningBrief = booleanPreferencesKey("morning_brief")
         val eveningBrief = booleanPreferencesKey("evening_brief")
         val weeklyReview = booleanPreferencesKey("weekly_review")
@@ -50,7 +49,6 @@ class UiPreferences(private val context: Context) {
          *  should not depend on catching a snackbar in time. Archive used to
          *  be the default; a stored "ARCHIVE" now falls back to this. */
         val swipeLeft: SwipeAction = SwipeAction.SNOOZE,
-        val ongoingReminder: Boolean = false,
         /** 9:00 - today, late, waiting on. On by default: it is the twin
          *  speaking first, and it stays silent when there is nothing to say. */
         val morningBrief: Boolean = true,
@@ -69,7 +67,6 @@ class UiPreferences(private val context: Context) {
             State(
                 swipeRight = p[K.swipeRight].toAction(SwipeAction.COMPLETE),
                 swipeLeft = p[K.swipeLeft].toAction(SwipeAction.SNOOZE),
-                ongoingReminder = p[K.ongoingReminder] ?: false,
                 morningBrief = p[K.morningBrief] ?: true,
                 eveningBrief = p[K.eveningBrief] ?: true,
                 weeklyReview = p[K.weeklyReview] ?: true,
@@ -101,10 +98,6 @@ class UiPreferences(private val context: Context) {
 
     suspend fun setEveningBrief(enabled: Boolean) {
         context.uiDataStore.edit { it[K.eveningBrief] = enabled }
-    }
-
-    suspend fun setOngoingReminder(enabled: Boolean) {
-        context.uiDataStore.edit { it[K.ongoingReminder] = enabled }
     }
 
     /** An unknown name falls back rather than crashing - a stored value can
