@@ -20,7 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * who applies the ones they want with a tap; applied changes are logged in
  * [Journal] and can be undone.
  *
- * Tasks are numbered rather than sent with their ids, as in [AskPrompt]: the
+ * Tasks are numbered rather than sent with their ids, as elsewhere: the
  * model points back at them cheaply, and the ids never leave the phone.
  *
  * Pure: the prompt, and reading the answer back, are tested without a model.

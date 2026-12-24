@@ -1,6 +1,7 @@
 package com.taskmind.data.repo
 
 import android.util.Log
+import com.taskmind.BuildConfig
 import com.taskmind.core.LogLevel
 import com.taskmind.data.db.dao.ActivityLogDao
 import com.taskmind.data.db.entity.ActivityLogEntity
@@ -32,9 +33,10 @@ class ActivityLogger(
     }
 
     suspend fun write(stage: String, level: LogLevel, message: String, detail: String? = null) {
-        // Mirrored to logcat when a machine happens to be attached; the database
-        // is the copy that matters.
-        Log.println(level.toAndroidPriority(), TAG, "[$stage] $message${detail?.let { " | $it" }.orEmpty()}")
+        // Debug builds only: a message can quote what somebody wrote, and the
+        // phone's system log is not the place for that. The database is the
+        // copy that matters.
+        if (BuildConfig.DEBUG) Log.println(level.toAndroidPriority(), TAG, "[$stage] $message")
         runCatching {
             dao.insert(
                 ActivityLogEntity(

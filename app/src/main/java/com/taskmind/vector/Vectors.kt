@@ -24,12 +24,6 @@ object Vectors {
         return buffer.array()
     }
 
-    fun unpack(bytes: ByteArray): FloatArray {
-        val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        val scale = buffer.getFloat()
-        return FloatArray(bytes.size - 4) { buffer.get() * scale }
-    }
-
     /**
      * Many packed vectors laid end to end, searched as one. [ids] says which
      * stored stretch each one is.

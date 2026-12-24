@@ -4,6 +4,7 @@ import android.content.Context
 import com.taskmind.core.TaskStatus
 import com.taskmind.data.db.entity.TaskEntity
 import com.taskmind.di.AppContainer
+import com.taskmind.security.AppLock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -41,13 +42,14 @@ object WidgetData {
     }
 
     /** Everything one render needs, from a single read of the task table. */
-    data class Snapshot(val tasks: List<TaskEntity>, val counts: Counts)
+    data class Snapshot(val tasks: List<TaskEntity>, val counts: Counts, val locked: Boolean = false)
 
     /**
      * One read, not two. The counts are derived from the same list the rows
      * are drawn from, so the header can never disagree with what is below it.
      */
     fun snapshot(context: Context): Snapshot {
+        if (AppLock.enabled(context)) return Snapshot(emptyList(), Counts(0, 0, 0, 0), locked = true)
         val tasks = pendingTasks(context)
         return Snapshot(tasks, counts(context, tasks))
     }
@@ -79,6 +81,8 @@ object WidgetData {
      * widget slices it for display.
      */
     fun pendingTasks(context: Context): List<TaskEntity> = runCatching {
+        // A locked app keeps its words off the home screen too (v1.49).
+        if (AppLock.enabled(context)) return emptyList()
         val today = com.taskmind.core.DateResolver.dayKey(System.currentTimeMillis())
         runBlocking {
             AppContainer.get(context).database.taskDao().observeAll().first()

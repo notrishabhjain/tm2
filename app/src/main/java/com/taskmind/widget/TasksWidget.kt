@@ -16,8 +16,6 @@ import com.taskmind.core.LogLevel
 import com.taskmind.core.Stage
 import com.taskmind.data.db.entity.TaskEntity
 import com.taskmind.di.AppContainer
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 /**
  * The home-screen widget: what is pending, without opening anything.
@@ -115,15 +113,6 @@ class TasksWidget : AppWidgetProvider() {
         runCatching { manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list) }
     }
 
-    private fun log(context: Context, message: String, t: Throwable) {
-        runCatching {
-            val container = AppContainer.get(context)
-            container.applicationScope.launch {
-                container.logger.write(Stage.SYSTEM, LogLevel.WARN, message, t.toString())
-            }
-        }
-    }
-
     /**
      * Unreachable while [onReceive] intercepts the update broadcast; kept as
      * the correct behaviour for any direct caller.
@@ -167,7 +156,11 @@ class TasksWidget : AppWidgetProvider() {
         val counts = snapshot.counts
         val all = snapshot.tasks
 
-        views.setTextViewText(R.id.widget_summary, counts.summary)
+        views.setTextViewText(R.id.widget_summary, if (snapshot.locked) "Locked" else counts.summary)
+        views.setTextViewText(
+            R.id.widget_empty,
+            context.getString(if (snapshot.locked) R.string.widget_locked else R.string.widget_empty),
+        )
 
         if (counts.awaitingApproval > 0) {
             views.setTextViewText(R.id.widget_review_badge, "${counts.awaitingApproval} in Inbox")
@@ -371,6 +364,13 @@ class TasksWidget : AppWidgetProvider() {
     }
 
     companion object {
+        /** A failure in the widget, said in the activity log. Shared with [TasksWidgetActions]. */
+        internal fun log(context: Context, message: String, t: Throwable) {
+            runCatching {
+                AppContainer.get(context).logger.post(Stage.SYSTEM, LogLevel.WARN, message, t.toString())
+            }
+        }
+
         const val ACTION_REFRESH = "com.taskmind.action.WIDGET_REFRESH"
 
         const val EXTRA_TASK_ID = "task_id"

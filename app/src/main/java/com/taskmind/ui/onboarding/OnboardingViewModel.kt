@@ -96,11 +96,6 @@ class OnboardingViewModel(private val container: AppContainer) : ViewModel() {
         if (index > 0) _state.value = _state.value.copy(step = steps[index - 1])
     }
 
-    fun goTo(step: OnboardingStep) {
-        _state.value = _state.value.copy(step = step)
-        refresh()
-    }
-
     /**
      * Spec 18.7: check whether call recording appears to be enabled by looking
      * for any file in the known paths, and say so plainly if none is found.

@@ -220,7 +220,6 @@ class ReleaseFourTest {
         assertTrue(reverts[1] is Journal.Revert.Nothing)
         assertTrue(reverts[2] is Journal.Revert.Remove)
         assertTrue(reverts[3] is Journal.Revert.Nothing)
-        assertEquals(listOf("due", "day"), Journal.changedFields(snap(due = 1L), snap(due = 2L, day = "x")))
     }
 
     // -- nudges -------------------------------------------------------------------

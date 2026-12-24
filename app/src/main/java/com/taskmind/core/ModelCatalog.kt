@@ -96,8 +96,4 @@ object ModelCatalog {
                 .thenBy { it.id },
         )
 
-    fun forTranscription(models: List<Model>): List<Model> =
-        models.sortedWith(
-            compareBy<Model> { if (it.kind == Kind.TRANSCRIPTION) 0 else 1 }.thenBy { it.id },
-        )
 }

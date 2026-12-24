@@ -84,8 +84,6 @@ class SettingsRepository(private val context: Context) {
         val updateManifestUrl = stringPreferencesKey("update_manifest_url")
         val autoCheckUpdates = booleanPreferencesKey("auto_check_updates")
 
-        val logLevelFilter = stringPreferencesKey("log_level_filter")
-
         // -- daily budget accounting (spec 9) ------------------------------
         val budgetDayKey = stringPreferencesKey("budget_day_key")
         val llmCallsToday = intPreferencesKey("llm_calls_today")
@@ -163,7 +161,6 @@ class SettingsRepository(private val context: Context) {
             // choice to have no updates.
             updateManifestUrl = this[K.updateManifestUrl]?.takeIf { it.isNotBlank() } ?: d.updateManifestUrl,
             autoCheckUpdates = this[K.autoCheckUpdates] ?: d.autoCheckUpdates,
-            logLevelFilter = this[K.logLevelFilter] ?: d.logLevelFilter,
         )
     }
 
@@ -189,9 +186,6 @@ class SettingsRepository(private val context: Context) {
         it[K.asrLanguage] = language.trim()
     }
 
-    suspend fun setAllowedPackages(packages: Set<String>) = edit { it[K.allowedPackages] = packages }
-
-    /** Trimmed and de-duplicated here so the matcher never has to. */
     /** The user's own words about their work, fed to every capture prompt. */
     suspend fun setAboutMe(text: String) = edit { it[K.aboutMe] = text.trim().take(Prompts.MAX_ABOUT_ME) }
 
@@ -296,7 +290,6 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDeleteRecordings(value: Boolean) = edit { it[K.deleteRecordings] = value }
     suspend fun setUpdateManifestUrl(url: String) = edit { it[K.updateManifestUrl] = url.trim() }
     suspend fun setAutoCheckUpdates(value: Boolean) = edit { it[K.autoCheckUpdates] = value }
-    suspend fun setLogLevelFilter(level: String) = edit { it[K.logLevelFilter] = level }
 
     /** Spec 14.2: a "reset to defaults" button that actually resets. */
     suspend fun resetQualityDefaults() = edit {

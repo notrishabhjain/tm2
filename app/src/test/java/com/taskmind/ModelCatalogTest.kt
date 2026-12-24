@@ -136,10 +136,4 @@ class ModelCatalogTest {
         assertTrue(sorted.first().usableForExtraction)
         assertFalse(sorted.last().usableForExtraction)
     }
-
-    @Test
-    fun `transcription sorting surfaces the speech model`() {
-        val models = enabledOnTheAffectedAccount.map { ModelCatalog.Model(it, ModelCatalog.classify(it)) }
-        assertEquals("whisper-large-v3-turbo", ModelCatalog.forTranscription(models).first().id)
-    }
 }

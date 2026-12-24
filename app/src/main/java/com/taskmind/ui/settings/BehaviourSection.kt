@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.taskmind.data.settings.TwinStore
+import com.taskmind.di.AppContainer
 import com.taskmind.prefs.UiPreferences
 import com.taskmind.reminders.CalendarToday
 import com.taskmind.reminders.DailyBrief
@@ -30,7 +32,6 @@ import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.widget.TasksWidget
 import com.taskmind.widget.WidgetPaging
-import com.taskmind.work.Scheduler
 import kotlinx.coroutines.launch
 
 /**
@@ -46,6 +47,7 @@ fun BehaviourSection() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { UiPreferences(context) }
+    val twinStore = remember(context) { AppContainer.get(context).twinStore }
     val state by prefs.state.collectAsStateWithLifecycle(initialValue = UiPreferences.State())
     // Asked for only when the switch is turned on, and the switch only turns
     // on if it is granted.
@@ -113,6 +115,18 @@ fun BehaviourSection() {
                 }
             },
             description = "What got done, what has been open longest, and who asks the most.",
+        )
+        val twin by twinStore.state.collectAsStateWithLifecycle(initialValue = TwinStore.State())
+        LabeledSwitch(
+            label = "Remind me to chase people",
+            checked = twin.chaseNotifications,
+            onCheckedChange = { on ->
+                scope.launch {
+                    twinStore.setChaseNotifications(on)
+                    DailyBrief.schedule(context)
+                }
+            },
+            description = "Late morning, when a promise someone made you is late or getting old.",
         )
         LabeledSwitch(
             label = "Today's meetings in the morning brief",

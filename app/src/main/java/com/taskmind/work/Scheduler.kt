@@ -18,7 +18,6 @@ import com.taskmind.capture.ReminderReceiver
 import com.taskmind.capture.WatchdogReceiver
 import com.taskmind.di.AppContainer
 import com.taskmind.email.EmailWorker
-import com.taskmind.reminders.OngoingReminderWorker
 import com.taskmind.sync.SyncWorker
 import java.util.concurrent.TimeUnit
 

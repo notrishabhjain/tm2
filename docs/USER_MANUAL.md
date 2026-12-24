@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 22, 2026 · @RJ · For TaskMind 1.48.0
+Dec 24, 2026 · @RJ · For TaskMind 1.49.0
 
 ## Welcome
 
@@ -726,7 +726,7 @@ Set your own reminder on the task screen under **When**, with **Remind me**. A s
 
 Each new-task notification shows where it was heard (WhatsApp, Call, Email) and when. Two or more bundle under one line, *3 new tasks*, that lists them; each still has its own buttons when you expand the bundle. A task you settle in the app, from Done to Drop, takes its notification with it, so the shade only holds what is still waiting for you.
 
-The brief, the wrap-up and the weekly review are switched on or off in **Settings, Reminders and look**. Android's own notification settings for TaskMind control sound and vibration per kind. From 1.38 each kind has its own category there: **Tasks captured**, **Priority tasks**, **Reminders** (with meeting prep), **Follow-ups** (who to chase, and "anything you agreed?" after a call or meeting), **Caller briefing**, **Daily brief** and **App updates**.
+The brief, the wrap-up, the weekly review and the 11:30 chase reminder (**Remind me to chase people**) are switched on or off in **Settings, Reminders and look**. Android's own notification settings for TaskMind control sound and vibration per kind. From 1.38 each kind has its own category there: **Tasks captured**, **Priority tasks**, **Reminders** (with meeting prep), **Follow-ups** (who to chase, and "anything you agreed?" after a call or meeting), **Caller briefing**, **Daily brief** and **App updates**.
 
 ### The home-screen widget
 
@@ -1001,6 +1001,7 @@ In **Settings, Privacy and security, Keeping and deleting**:
 - **Clear unanswered review items after** 3, 7 (default), 14 or 30 days, or never. Cleared maybes move to Dropped, where you can still bring one back.
 - **Erase everything** empties TaskMind in one tap, tasks included: a fresh start (see Starting over, below).
 - **Erase messages and transcripts, keep tasks** removes every stored message, transcript and log line now. Tasks stay, each with its quote and source.
+- **Delete dropped tasks for good** (from 1.49, shown when there are any) removes the tasks you dropped or deleted. Until then they can be put back; afterwards they cannot. If the web page or PM Workspace is connected, one dropped since the last sync waits for the next one, so that it closes there too.
 
 The Twin's **Search my messages** can only find what is still kept, so a 7-day setting means a 7-day memory.
 
@@ -1020,11 +1021,13 @@ Nothing from before comes back: notifications still in the shade and calls alrea
 - **Require unlock** asks for your fingerprint, face or screen lock when you open TaskMind, and again after a minute away.
 - **Hide from screenshots and app switcher** blanks TaskMind in the recent-apps view and in screenshots. It is always on while the lock is on.
 
+While **Require unlock** is on, the home-screen widget shows *Locked* in place of your tasks (from 1.49).
+
 The lock protects against someone picking up your unlocked phone. Your data is already protected by the phone's own encryption.
 
 ### Keys and passwords
 
-Your AI keys, the web sign-in and your mailbox app password are stored encrypted, locked to this phone. If the phone cannot offer that storage, a card on the same page says so and explains what to do. **Clear both API keys** under **Settings, Advanced, AI providers** removes the AI keys.
+Your AI keys, the web sign-in and your mailbox app password are stored encrypted, locked to this phone. If the phone cannot offer that storage, TaskMind keeps them only until Android closes the app, never in an ordinary file, and a card on the same page says so and explains what to do. **Clear both API keys** under **Settings, Advanced, AI providers** removes the AI keys.
 
 ### Backing up and moving phones
 
@@ -1032,6 +1035,7 @@ Under **Your data**:
 
 - **Export a backup** makes one file with all your tasks and lets you save or send it (Drive, email, Files).
 - **Restore from a backup** reads that file back. Tasks already on the phone are skipped, so restoring twice does no harm.
+- **Put back tasks from the safety copy** (from 1.49) appears once there is one. TaskMind makes a copy of your tasks inside the app before each restore and before **Erase messages and transcripts, keep tasks**, and keeps the last three. Only tasks missing now are added. **Erase everything** removes these copies too.
 
 The backup holds tasks only, not settings, keys or captured messages. On a new phone, install TaskMind, go through setup, enter your keys again, then restore.
 

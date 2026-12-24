@@ -9,8 +9,9 @@ on:
       - 'v*'
   workflow_dispatch:
 
+# Building and testing only read. The release job alone may write.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -175,6 +176,7 @@ jobs:
     outputs:
       version_name: ${{ steps.version.outputs.version_name }}
       version_code: ${{ steps.version.outputs.version_code }}
+      sha256: ${{ steps.stage.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -196,31 +198,39 @@ jobs:
           echo "version_code=$VC" >> "$GITHUB_OUTPUT"
           echo "TaskMind $VN ($VC)"
 
-      # Preferred signing path: a keystore held in repository secrets.
-      # If KEYSTORE_BASE64 is not set, app/build.gradle.kts falls back to the
-      # checked-in ci/taskmind-release.jks so that a repo with no secrets
-      # configured still produces an installable, self-updatable APK.
-      - name: Decode keystore from secrets
-        id: keystore
+      # Signed here with the old key in ci/, which is public. The next step
+      # moves it to the private one. See ci/README.md.
+      - name: Assemble release
+        run: ./gradlew assembleRelease --stacktrace --console=plain
+
+      # The APK carries both keys and the signed record that the second
+      # replaces the first (ci/signing-lineage.bin), so a phone that has the
+      # old one takes the update without an uninstall, and afterwards refuses
+      # anything signed with the old key alone.
+      - name: Sign with the private key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "using_secret=true" >> "$GITHUB_OUTPUT"
-            echo "Signing with keystore from repository secrets."
-          else
-            echo "using_secret=false" >> "$GITHUB_OUTPUT"
-            echo "KEYSTORE_BASE64 not set - falling back to ci/taskmind-release.jks."
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::KEYSTORE_BASE64 is not set, so this APK is signed with the public key only. See ci/README.md."
+            exit 0
           fi
-
-      - name: Assemble release
-        env:
-          TASKMIND_KEYSTORE_FILE: ${{ steps.keystore.outputs.using_secret == 'true' && format('{0}/release.jks', runner.temp) || '' }}
-          TASKMIND_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          TASKMIND_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          TASKMIND_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --stacktrace --console=plain
+          KEY="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$KEY"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEY"
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
+          "$BT/apksigner" sign --min-sdk-version 29 --rotation-min-sdk-version 28 \
+            --v4-signing-enabled false \
+            --lineage ci/signing-lineage.bin \
+            --ks ci/taskmind-release.jks --ks-key-alias taskmind --ks-pass pass:taskmind --key-pass pass:taskmind \
+            --next-signer --ks "$KEY" --ks-key-alias taskmind --ks-pass env:KEYSTORE_PASSWORD \
+            "$APK"
+          "$BT/apksigner" verify --print-certs --min-sdk-version 29 "$APK" | tee certs.txt
+          grep -q 7dd00acae613761a2623dc631c879ffb57a9ac0163ff397c53d46248fbcc83a9 certs.txt
+          echo "Signed with the private key." | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Stage APK and update manifest
         id: stage
@@ -231,6 +241,7 @@ jobs:
           test -n "$APK"
           cp "$APK" dist/taskmind.apk
           SHA=$(sha256sum dist/taskmind.apk | cut -d' ' -f1)
+          echo "APK size: $(du -m dist/taskmind.apk | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY"
           VN="${{ steps.version.outputs.version_name }}"
           VC="${{ steps.version.outputs.version_code }}"
           cat > dist/update.json <<EOF
@@ -265,19 +276,35 @@ jobs:
             dist/taskmind.apk
             dist/update.json
             dist/TaskMind-User-Manual.md
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 90
 
-      # Publishing a Release on every main build is what makes the APK
-      # downloadable on a phone with two taps, and it is the URL the in-app
-      # self-updater (spec S19) points at by default.
+  # Publishing a Release on every main build is what makes the APK
+  # downloadable on a phone with two taps, and it is the URL the in-app
+  # self-updater (spec S19) points at by default. A job of its own, so the
+  # permission to write to the repository is never held while code is built.
+  release:
+    name: Publish release
+    needs: build
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the APK built above
+        uses: actions/download-artifact@v4
+        with:
+          name: taskmind-apk-${{ needs.build.outputs.version_name }}
+          path: dist
+
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          TAG="v${{ steps.version.outputs.version_name }}"
+          TAG="v${{ needs.build.outputs.version_name }}"
           FILES=(dist/taskmind.apk dist/update.json)
           if [ -f dist/TaskMind-User-Manual.md ]; then FILES+=(dist/TaskMind-User-Manual.md); fi
           if gh release view "$TAG" >/dev/null 2>&1; then
@@ -289,5 +316,5 @@ jobs:
 
           Install \`taskmind.apk\` on the device (allow installs from unknown sources).
           The user manual is attached as \`TaskMind-User-Manual.md\`.
-          SHA-256: \`${{ steps.stage.outputs.sha256 }}\`"
+          SHA-256: \`${{ needs.build.outputs.sha256 }}\`"
           fi

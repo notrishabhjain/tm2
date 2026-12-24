@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.taskmind.core.DateResolver
 import com.taskmind.core.Recurrence
 import com.taskmind.core.Routines
 import com.taskmind.core.SmartReminder

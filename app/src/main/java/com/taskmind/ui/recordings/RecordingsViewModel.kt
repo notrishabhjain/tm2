@@ -3,7 +3,6 @@ package com.taskmind.ui.recordings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.taskmind.capture.CaptureCoordinator
-import com.taskmind.capture.RecordingFinder
 import com.taskmind.core.CaptureState
 import com.taskmind.core.LogLevel
 import com.taskmind.core.Stage
@@ -28,11 +27,6 @@ data class RecordingRow(
 ) {
     /** Roughly, at the ~16 kB/s a phone dialer records at. */
     val approximateMinutes: Int get() = (sizeBytes / (16_000L * 60)).toInt().coerceAtLeast(1)
-
-    val alreadyHandled: Boolean
-        get() = existingState == CaptureState.DONE ||
-            existingState == CaptureState.PENDING_TRANSCRIPTION ||
-            existingState == CaptureState.PENDING_EXTRACTION
 }
 
 data class RecordingsUiState(

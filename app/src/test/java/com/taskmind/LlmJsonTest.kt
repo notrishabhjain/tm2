@@ -75,14 +75,14 @@ class LlmJsonTest {
             {"id":"x","choices":[{"index":0,"message":{"role":"assistant","content":"{\"isTask\":true}"}}],
              "usage":{"total_tokens":412}}
         """.trimIndent()
-        assertEquals("""{"isTask":true}""", LlmJson.chatContent(body))
+        assertEquals("""{"isTask":true}""", LlmJson.chatReply(body)?.content)
         assertEquals(412, LlmJson.usageTokens(body))
     }
 
     @Test
     fun `content delivered as parts is joined`() {
         val body = """{"choices":[{"message":{"content":[{"text":"{\"isTask\""},{"text":":false}"}]}}]}"""
-        assertEquals("""{"isTask":false}""", LlmJson.chatContent(body))
+        assertEquals("""{"isTask":false}""", LlmJson.chatReply(body)?.content)
     }
 
     @Test

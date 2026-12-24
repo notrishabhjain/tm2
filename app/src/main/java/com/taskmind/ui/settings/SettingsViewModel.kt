@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -487,7 +488,6 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { onReady(container.backupRepository.exportJson()) }
     }
 
-
     fun writeTo(uri: Uri, content: String) {
         viewModelScope.launch {
             val ok = container.backupRepository.writeToUri(uri, content)
@@ -499,13 +499,53 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             _ui.value = _ui.value.copy(busy = true)
             val text = container.backupRepository.readFromUri(uri)
-            val message = if (text == null) {
-                "Could not read that file."
-            } else {
-                val result = container.backupRepository.importJson(text)
-                result.error ?: "Imported ${result.created} task(s); skipped ${result.skipped} duplicate(s)."
-            }
-            _ui.value = _ui.value.copy(busy = false, message = message)
+            val message = if (text == null) "Could not read that file." else importAfterCopy(text)
+            _ui.update { it.copy(busy = false, message = message) }
+        }
+    }
+
+    private suspend fun importAfterCopy(text: String): String {
+        if (!container.backupRepository.saveSafetyCopy()) return NO_COPY
+        val result = container.backupRepository.importJson(text)
+        refreshSafetyCopy()
+        return result.error ?: "Added ${result.created} task(s); ${result.skipped} were already here."
+    }
+
+    /** When the newest safety copy was made, for the "Your data" card. */
+    val safetyCopyAt = MutableStateFlow<Long?>(null)
+
+    fun refreshSafetyCopy() {
+        viewModelScope.launch { safetyCopyAt.value = container.backupRepository.latestSafetyCopy()?.at }
+    }
+
+    /** Puts back tasks from the safety copy that are missing now. Nothing is overwritten. */
+    fun restoreSafetyCopy() {
+        viewModelScope.launch {
+            _ui.update { it.copy(busy = true) }
+            val message = runCatching {
+                val copy = container.backupRepository.latestSafetyCopy() ?: return@runCatching "There is no safety copy."
+                val result = container.backupRepository.importJson(kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { copy.file.readText() })
+                result.error ?: "Put back ${result.created} task(s); ${result.skipped} were already here."
+            }.getOrElse { "Could not read the safety copy." }
+            _ui.update { it.copy(busy = false, message = message) }
+        }
+    }
+
+    /** How many dropped tasks can still be put back. */
+    val droppedTasks = container.database.taskDao().observeDeletedCount()
+
+    fun purgeDropped() {
+        _ui.update { it.copy(busy = true) }
+        container.applicationScope.launch {
+            val message = runCatching {
+                val sync = com.taskmind.sync.SyncStore(container.context).current()
+                val told = if (sync.configured) sync.pushedThrough else null
+                val before = container.database.taskDao().observeDeletedCount().first()
+                val gone = container.taskRepository.purgeDeleted(told)
+                val left = before - gone
+                "Deleted $gone task(s) for good." + if (left > 0) " $left will go after the next sync." else ""
+            }.getOrElse { "Could not delete them: ${it.message ?: it.javaClass.simpleName}" }
+            _ui.update { it.copy(busy = false, message = message) }
         }
     }
 
@@ -518,6 +558,11 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun eraseCapturedContent() {
         _ui.update { it.copy(busy = true) }
         container.applicationScope.launch {
+            if (!container.backupRepository.saveSafetyCopy()) {
+                _ui.update { it.copy(busy = false, message = NO_COPY) }
+                return@launch
+            }
+            refreshSafetyCopy()
             val message = runCatching {
                 val settings = container.settingsRepository.current()
                 container.backupRepository.eraseCapturedContent(deleteRecordings = settings.deleteRecordingsAfterTranscription)
@@ -547,5 +592,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun clearMessage() {
         _ui.value = _ui.value.copy(message = null)
+    }
+
+    private companion object {
+        const val NO_COPY = "Could not make a safety copy first, so nothing was changed. Is the phone out of space?"
     }
 }

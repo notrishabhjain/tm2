@@ -202,8 +202,6 @@ class SelfUpdater(
         false
     }
 
-    fun canInstallPackages(): Boolean = context.packageManager.canRequestPackageInstalls()
-
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
@@ -217,7 +215,4 @@ class SelfUpdater(
         return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
 
-    /** Exposed so the settings screen can show the key fingerprint if asked. */
-    fun manifestUrlHint(): String =
-        "https://github.com/<owner>/<repo>/releases/latest/download/update.json"
 }
