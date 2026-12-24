@@ -114,7 +114,7 @@ class ExtractionPipeline(
         val cooldown = runtimeStateStore.current().llmCooldown
         if (cooldown.activeAt(now)) {
             return Outcome.Parked(
-                "provider rate limited - waiting ${formatDuration(cooldown.remainingMillis(now))}" +
+                "provider rate limited - waiting ${backlog.formatDuration(cooldown.remainingMillis(now))}" +
                     if (cooldown.reason.isNotBlank()) " (${cooldown.reason})" else "",
             )
         }

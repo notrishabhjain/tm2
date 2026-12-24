@@ -239,7 +239,7 @@ class ExtractionBacklog(
     private fun configFingerprint(settings: com.taskmind.data.settings.Settings): String =
         "${settings.llmBaseUrl.trim().trimEnd('/')}|${settings.llmModel.trim()}"
 
-    private fun formatDuration(millis: Long): String {
+    fun formatDuration(millis: Long): String {
         val totalMinutes = millis / 60_000
         return when {
             totalMinutes < 1 -> "${(millis / 1000).coerceAtLeast(1)}s"
