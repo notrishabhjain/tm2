@@ -163,6 +163,8 @@ data class ReviewItemEntity(
     val createdAt: Long,
     /** The area the model suggested, carried to the task if it is kept. */
     val area: String? = null,
+    /** "waiting-on" or "promised" (v1.50): whose promise it is, carried to the task if it is kept. */
+    val tags: List<String> = emptyList(),
 )
 
 @Entity(

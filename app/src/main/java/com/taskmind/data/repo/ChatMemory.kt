@@ -62,7 +62,8 @@ class ChatMemory(
                 excludeId = capture.id,
                 limit = RECENT_SCAN,
             )
-                .filter { ChatContext.sameChat(chat, ChatContext.parseLabel(it.contextLabel)) }
+                // The user's own messages come from myReplies below, under their own name.
+                .filter { !ChatContext.isMine(it.contextLabel) && ChatContext.sameChat(chat, ChatContext.parseLabel(it.contextLabel)) }
                 .mapNotNull { c ->
                     val text = c.rawText?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     ChatContext.Line(c.occurredAt, ChatContext.parseLabel(c.contextLabel).sender, text)
@@ -168,10 +169,12 @@ class ChatMemory(
         quote: String?,
         at: Long,
         projectId: String?,
+        /** The user promised it in this message (v1.50): the task says so from now on. */
+        promised: Boolean = false,
     ): List<String>? {
         val task = taskDao.byId(taskId)?.takeIf { it.status == TaskStatus.ACTIVE } ?: return null
         val now = System.currentTimeMillis()
-        val patch = FollowUp.update(task.current(), newDueAt, priority, who, quote, at, now)
+        val patch = FollowUp.update(task.current(), newDueAt, priority, who, quote, at, now).promising(promised)
         val project = projectId ?: task.projectId
         val changes = patch.changes + if (project != task.projectId) listOf("matter") else emptyList()
         if (changes.isEmpty()) return emptyList()

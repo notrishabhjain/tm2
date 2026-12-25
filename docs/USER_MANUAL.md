@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 24, 2026 · @RJ · For TaskMind 1.49.0
+Dec 24, 2026 · @RJ · For TaskMind 1.50.0
 
 ## Welcome
 
@@ -188,6 +188,16 @@ Nothing TaskMind reads is thrown away without a trace. **Not yet tasks** (from t
 
 Your name or a person's badge opens their page here, as everywhere.
 
+### Did I miss anything? (from 1.50)
+
+The list above is everything. **Did I miss anything?** is the short version: at most twelve messages from the last day that were read, made no task, and look as if they might have been one, because they ask for something, promise something, carry your name or come from a priority chat. The likeliest is first.
+
+- **Add** puts it on your list, with a title made from the message.
+- **Not a task** takes it off this list; it is not offered again.
+- **None of these** clears the rest. Leaving them alone is fine too.
+
+The evening notification says how many there are and has a **Did I miss anything?** button. You can also open the list any time from the bottom of the Inbox. Picking them is done on the phone, without the AI.
+
 ## The Inbox
 
 The Inbox is where everything TaskMind captures waits for one decision from you. From 1.39 the newest one is at the top of **Today** as **To decide**, so most days you never open the Inbox itself; **See all** there opens it. From 1.48 it has two tabs: **To decide**, with everything that needs a yes or no in one list and one count (new tasks first, then the ones TaskMind was not sure of), and **Dropped**. PM Workspace shows the same list.
@@ -360,7 +370,7 @@ At most five tasks make the Focus picks. A task that has sat untouched for weeks
 | 9:00 | **Morning brief**: your top three, today's meetings, what is due, what is late, who you are waiting on, how many are in the Inbox | Tap **Plan my day**, or open the Inbox |
 | 11:30 | **Waiting on people**, when someone's promise has aged | **Draft a nudge** |
 | Before and after meetings | Prep notes; then *Anything you agreed?* | Read the prep; say what was agreed |
-| 18:30 | **Evening wrap-up and digest**: what is still open from today and today's list, and how many maybes wait | **Move all to tomorrow**, and **Look at N maybes** |
+| 18:30 | **Evening wrap-up and digest**: what is still open from today and today's list, how many maybes wait, and how many messages may have been missed | **Move all to tomorrow**, **Look at N maybes**, and **Did I miss anything?** |
 | Sunday 18:00 | **Weekly review**: what got done, what has been open longest, who asks the most, stale tasks, rule ideas | Five minutes of tidying |
 
 Turn each one on or off in **Settings, Reminders and look**. A brief with nothing to say is not sent.
@@ -442,7 +452,7 @@ At the bottom of the Twin tab, **Search my messages when I ask** decides whether
 
 ### Your WhatsApp history
 
-TaskMind can read every WhatsApp chat at once, both sides, from WhatsApp's own backup. The messages go into a long-term memory on the phone that the Twin searches when you ask a question. Nothing is sent anywhere by the import, and it creates no tasks.
+TaskMind can read every WhatsApp chat at once, both sides, from WhatsApp's own backup. The messages go into a long-term memory on the phone that the Twin searches when you ask a question. The import itself sends nothing anywhere. Afterwards, only what you wrote in the last three days that sounds like a promise is read for tasks (see *Your own promises*).
 
 1. In WhatsApp, open **Settings, Chats, Chat backup**.
 2. Tap **End-to-end encrypted backup**, then **Turn on**. If it is already on with a password, turn it off and on again.
@@ -454,13 +464,21 @@ A large backup takes a few minutes. When it finishes the card shows how many mes
 
 **Today's messages too.** Every WhatsApp message a notification shows goes into the same memory the moment it arrives, task or not, so search, person pages, briefings and the Twin know today's conversation and not only what the last backup held. When the next backup brings in the same message, the live copy is dropped so it is not found twice. If the card says the automatic refresh cannot find the backup, allow **All files access** on Health.
 
-The history is memory, not a task source: it is what the Twin, search, person pages and briefings answer from. Tasks come from messages as they arrive (notifications, and your replies if that is on), never from old history. If the backup is not found, allow **All files access** on Health or use **Choose the file**.
+The history is memory: it is what the Twin, search, person pages and briefings answer from. Tasks come from messages as they arrive and from your own recent promises, never from old history. If the backup is not found, allow **All files access** on Health or use **Choose the file**.
 
 The memory is kept until you erase it: both erase buttons under Keeping and deleting empty it. Messages captured live also move into it when their keeping period ends, so the Twin no longer forgets after 30 days.
 
 ### Your own replies
 
 Your own WhatsApp messages reach TaskMind through the nightly backup (see Your WhatsApp history), so when a message is read your recent replies in that chat sit next to it: "Can you send the PO?" followed by your "Sure, by 5" becomes a task due at 5. (Version 1.35 read them live with an accessibility permission; that was removed in 1.37 because banking apps refuse to work while such a permission is on. If you had turned it on, Android switches it off with the update.)
+
+### Your own promises (from 1.50)
+
+"I'll send it Friday", typed by you, is a task too, but no notification ever shows it. After each nightly backup TaskMind looks through what you wrote in the last three days, on the phone, and sends only the messages that sound like a promise to your AI provider to be read like any other. What it finds waits under **To decide** with the person's name, and says **You promised this** on the task.
+
+This needs your WhatsApp history connected (above). Because it comes from the nightly backup, a promise you type today usually arrives tomorrow morning; **Read again** after a backup brings it at once. What you promise in a call or by email is caught as those are read.
+
+If you use PM Workspace, a promise you keep appears there under **Commitments**: yours as something you owe, theirs as something owed to you.
 
 ### Search by meaning
 
@@ -901,6 +919,7 @@ The web page is a private copy of your task list that you can open on a laptop. 
 | Task titles, dates, priority, notes and tags | The full text of your messages and email |
 | Area, today's list and whether a task is still in the Inbox | Call recordings and transcripts |
 | Matters, with their one-line summary | About you, and your AI keys |
+| From 1.50, the names of the people your tasks came from, with the number your contacts have for them, so a follow-up can open in WhatsApp | Anyone else in your contacts |
 | Who or what a task came from, and the short quoted words | Anything you have not turned into a task |
 
 There is no place in the web database for full message text or transcripts, so they cannot be sent by accident.
@@ -910,7 +929,7 @@ There is no place in the web database for full message text or transcripts, so t
 `SETUP.md` in the TaskMind repository has every click. In short:
 
 1. **Supabase.** Create a free project. For India, pick the Mumbai region (ap-south-1).
-2. **The database.** In Supabase's SQL Editor, paste and run each file from the repository's `supabase` folder in order: `schema.sql`, then `schema_v2.sql` to `schema_v9.sql` (skip the last one if you use PM Workspace: it brings its own). Each run should say *Success. No rows returned*. Running a file twice does no harm.
+2. **The database.** In Supabase's SQL Editor, paste and run each file from the repository's `supabase` folder in order: `schema.sql`, then `schema_v2.sql` to `schema_v10.sql` (skip the last two if you use PM Workspace: it brings its own). Each run should say *Success. No rows returned*. Running a file twice does no harm.
 3. **Your login.** Authentication, Users, Add user, Create new user. Tick **Auto Confirm User**. The phone and the browser both sign in with this one account.
 4. **Two values.** From Project Settings, API, copy the **Project URL** and the **anon** (publishable) key. Never use the `service_role` key anywhere.
 5. **The page.** On Vercel, import the repository from GitHub, set **Root Directory** to `web`, and add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` with the two values. Tick Production, Preview and Development for both, then **Deploy**.
@@ -982,12 +1001,13 @@ TaskMind keeps your data on the phone and sends only what a job needs, only to s
 | Your AI provider, only when you tap **Send and draft** in About you | A sample of messages you wrote (about 9,000 characters, numbers, emails and links masked), shown to you first | Once per draft |
 | Your AI provider, when you draft a nudge or reply | The task, the person's quoted words and, if your history is imported, up to ten of your own recent messages to them (masked) | Each draft |
 | Your AI provider, once your WhatsApp history is imported | Your own replies from the same stretch of a chat, as part of the context when a message from that chat is read; and, for priority chats, messages from the backup that no notification showed | Each time something is read |
+| Your AI provider, once your WhatsApp history is imported (from 1.50) | Messages you wrote in the last three days that sound like a promise, at most 40 a night | After each nightly backup is read |
 | Your Supabase project (the web page), when you ask the Twin there | The question, the answer, the titles of the tasks it names, and up to 8 message snippets it used (each at most 280 characters, with numbers, emails and links masked). Deleted after 30 days, or with **Delete** on the page | Each web question |
 | Your backup AI provider, if you set one (OpenRouter by default) | The same text, but only for a call the main provider could not answer | When the main provider fails |
 | The same provider | Your question with your tasks, today's meetings and, if Search my messages is on, a few short snippets of your own messages | Each Twin question, plan or nudge draft |
 | Your transcription provider (Sarvam unless you changed it) | Call recordings | After each call worth reading |
 | Your mail server | Your sign-in only. TaskMind reads mail and never sends, moves or marks it. | On each mailbox check |
-| Supabase (only if you set up the web page) | Task fields and the short quoted words | When a task changes, and on the check timer |
+| Supabase (only if you set up the web page) | Task fields and the short quoted words; from 1.50 also the names of people your tasks came from and the phone number your contacts have for them | When a task changes, and on the check timer; people once a day |
 | GitHub | A request for the latest version number | Once a day on Wi-Fi |
 
 Screenshots are read on the phone; the picture itself is never uploaded. Free tiers of some AI providers may train on what you send, so check your provider's terms.
@@ -1180,6 +1200,7 @@ The backup holds tasks only, so redo any settings you had changed. For whoever m
 | Fix a wrong task | Open it and tap **Not mine**, or edit it |
 | Undo something TaskMind did | Twin, **What TaskMind changed**, **Undo** |
 | Get back something you dropped | Inbox, **Dropped**, put it back |
+| Check nothing slipped through | Inbox, bottom of the list, **Did I miss anything?** |
 | Find an old conversation | Ask the Twin, with **Search my messages when I ask** on |
 | Check it is working | Settings, Advanced, **Health and diagnostics** |
 | Change what the swipes do | Settings, Reminders and look, **Swipe on a task** |

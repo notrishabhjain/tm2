@@ -99,7 +99,7 @@ class TaskRepository(
                 } else {
                     com.taskmind.core.Ownership.waitingTitle(task.title, person)
                 },
-                tags = if (mine) others else others + com.taskmind.core.WaitingOn.TAG,
+                tags = if (mine) others else others - com.taskmind.core.FollowUp.PROMISED_TAG + com.taskmind.core.WaitingOn.TAG,
                 notes = com.taskmind.core.Ownership.settledNotes(task.notes),
                 inbox = false,
             ),
@@ -420,6 +420,7 @@ class TaskRepository(
                 occurredAt = item.occurredAt,
                 reminderAt = reminderAt,
                 area = item.area,
+                tags = item.tags,
                 inbox = waitForYes,
                 silent = true,
             ),

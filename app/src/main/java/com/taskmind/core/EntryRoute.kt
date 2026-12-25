@@ -8,7 +8,7 @@ package com.taskmind.core
  */
 object EntryRoute {
 
-    private val EXACT = setOf("tasks", "status", "review", "new", "dump", "twin", "twin|plan", "twin|week")
+    private val EXACT = setOf("tasks", "status", "review", "new", "dump", "twin", "twin|plan", "twin|week", "missed")
     private val TASK = Regex("""(task/|twin\|nudge:)[A-Za-z0-9_-]{1,64}""")
     private const val DUMP = "dump|"
     private const val PERSON = "person/"

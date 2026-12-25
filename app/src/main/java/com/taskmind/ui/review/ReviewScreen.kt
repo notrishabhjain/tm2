@@ -82,6 +82,8 @@ fun ReviewScreen(
     onOpenTask: (String) -> Unit = {},
     /** v1.41: the person a card came from opens their page. */
     onOpenPerson: (String) -> Unit = {},
+    /** v1.50: messages that were not made tasks and may have been. */
+    onOpenMissed: () -> Unit = {},
 ) {
     val pending by viewModel.items.collectAsStateWithLifecycle()
     val dismissed by viewModel.dismissed.collectAsStateWithLifecycle()
@@ -181,8 +183,9 @@ fun ReviewScreen(
                         "decision each. Got something on your mind? Use Brain dump.",
                     icon = Icons.Outlined.Inbox,
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     FilledTonalButton(onClick = { dumping = true }) { Text("Brain dump") }
+                    TextButton(onClick = onOpenMissed) { Text("Did I miss anything?") }
                 }
                 return@Column
             }
@@ -243,6 +246,11 @@ fun ReviewScreen(
                             onDismiss = { viewModel.dismiss(item) },
                             onRestore = { viewModel.restore(item) },
                         )
+                    }
+                }
+                if (!showingDismissed) {
+                    item(key = "missed") {
+                        TextButton(onClick = onOpenMissed, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Did I miss anything?") }
                     }
                 }
             }

@@ -237,6 +237,8 @@ class ExtractionPipeline(
     /** Other unread messages of the same chat, within the burst window. */
     private suspend fun burstOf(capture: RawCaptureEntity): List<RawCaptureEntity> {
         val app = capture.sourceApp ?: return emptyList()
+        // Something the user wrote is read on its own, never as a line of theirs.
+        if (ChatContext.isMine(capture.contextLabel)) return emptyList()
         val chat = ChatContext.parseLabel(capture.contextLabel)
         return rawCaptureDao.pendingFromApp(
             app = app,
@@ -245,7 +247,7 @@ class ExtractionPipeline(
             to = capture.occurredAt + Burst.WINDOW_MILLIS,
             excludeId = capture.id,
             limit = Burst.MAX_LINES * 3,
-        ).filter { !it.rawText.isNullOrBlank() && ChatContext.sameChat(chat, ChatContext.parseLabel(it.contextLabel)) }
+        ).filter { !it.rawText.isNullOrBlank() && !ChatContext.isMine(it.contextLabel) && ChatContext.sameChat(chat, ChatContext.parseLabel(it.contextLabel)) }
             .takeLast(Burst.MAX_LINES - 1)
     }
 
@@ -268,7 +270,10 @@ class ExtractionPipeline(
         burstIds: List<String>,
     ): Outcome {
         val context = parseContext(capture.contextLabel)
-        val priority = com.taskmind.core.PriorityChats.matches(settingsRepository.current().priorityChats, context.sender, context.group)
+        // The user's own message (v1.50): whatever is theirs to do in it, they promised.
+        val mine = ChatContext.isMine(capture.contextLabel)
+        val priority = !mine && com.taskmind.core.PriorityChats.matches(settingsRepository.current().priorityChats, context.sender, context.group)
+        val from = if (mine) "You" else context.sender
         val input = MessageInput(
             appLabel = appLabelFor(capture.sourceApp),
             senderKey = context.sender,
@@ -282,6 +287,7 @@ class ExtractionPipeline(
             context = ChatContext.render(block),
             rules = if (priority) com.taskmind.core.PriorityChats.withRule(rules()) else rules(),
             areas = settingsRepository.current().areas,
+            mine = mine,
         )
 
         logger.write(
@@ -294,7 +300,9 @@ class ExtractionPipeline(
         settingsRepository.recordLlmCall(todayKey, capture.sourceApp)
 
         val extraction = when (result) {
-            is AiResult.Ok -> result.value
+            is AiResult.Ok -> result.value.let { read ->
+                if (mine) read.copy(tasks = read.tasks.map { it.copy(promised = it.assignedToMe) }) else read
+            }
             else -> return backlog.failure(capture, result, now)
         }
 
@@ -305,7 +313,7 @@ class ExtractionPipeline(
             "tokens=${extraction.tokens ?: "?"} reasoning=${extraction.reasoning?.take(300)}",
         )
 
-        val marked = extraction.done.sumOf { markDone(capture, it, text, block, context.sender) }
+        val marked = extraction.done.sumOf { markDone(capture, it, text, block, from) }
         val reads = firstReads?.pending(burstIds).orEmpty()
 
         if (extraction.tasks.isEmpty()) {
@@ -319,13 +327,15 @@ class ExtractionPipeline(
             return Outcome.Done(0, 0, if (marked > 0) 0 else 1, marked)
         }
 
-        val (fresh, updated) = applyUpdates(capture, extraction.tasks, text, block, context.sender)
+        val (fresh, updated) = applyUpdates(capture, extraction.tasks, text, block, from)
         if (fresh.isEmpty()) {
             withdrawAll(reads, "the AI read it as news about a task you already have")
             rawCaptureDao.setState(capture.id, CaptureState.DONE)
             return Outcome.Done(0, 0, 0, updated + marked)
         }
-        val candidates = verifyAndCorrect(fresh, text, verifyPass, capture, todayKey, block, context.sender)
+        val candidates = verifyAndCorrect(
+            fresh, text, verifyPass, capture, todayKey, block, if (mine) com.taskmind.core.Prompts.saidByUser(context.sender) else context.sender,
+        )
         val (remaining, confirmed) = reconcile(reads, candidates, text, capture, block)
         val outcome = submitAll(capture, remaining, text, context.label(capture.sourceLabel), block, priority)
         return outcome.withUpdated(updated + marked + confirmed, capture)
@@ -616,7 +626,11 @@ class ExtractionPipeline(
         val otherSide = AutoTagger.parseLabel(capture.sourceType, capture.sourceLabel)
             .takeIf { it.group == null }?.person
         for (task in tasks) {
-            val tags = if (task.assignedToMe) emptyList() else listOf(WAITING_ON_TAG)
+            val tags = when {
+                !task.assignedToMe -> listOf(WAITING_ON_TAG)
+                task.promised -> listOf(com.taskmind.core.FollowUp.PROMISED_TAG)
+                else -> emptyList()
+            }
             val matter = ChatContext.resolveMatter(task.matterRef, block)
             val candidate = TaskCandidate(
                 title = if (task.assignedToMe) task.title else com.taskmind.core.Ownership.waitingTitle(task.title, otherSide),
@@ -718,7 +732,10 @@ class ExtractionPipeline(
             }
             val due = task.dueDateRaw?.let { DateResolver.resolve(it, capture.occurredAt).dueAt }
             val projectId = (ChatContext.resolveMatter(task.matterRef, block) as? ChatContext.MatterChoice.Existing)?.id
-            val changes = memory.applyUpdate(id, due, task.priority, who, task.evidence, capture.occurredAt, projectId)
+            val changes = memory.applyUpdate(
+                id, due, task.priority, who, task.evidence, capture.occurredAt, projectId,
+                promised = task.promised && task.assignedToMe,
+            )
             if (changes == null) {
                 // The task was finished or deleted in the meantime: treat as new.
                 return@filter true

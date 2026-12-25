@@ -113,6 +113,8 @@ class RetentionWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     /** A capture as the long-term memory keeps it, or null when it has no words. */
     private fun remembered(capture: com.taskmind.data.db.entity.RawCaptureEntity): com.taskmind.data.memory.MemoryStore.Message? {
+        // The user's own promises were read from this memory in the first place (v1.50).
+        if (com.taskmind.core.ChatContext.isMine(capture.contextLabel)) return null
         val text = capture.rawText?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val chat = if (capture.sourceType == com.taskmind.core.SourceType.NOTIFICATION) {
             com.taskmind.core.ChatContext.parseLabel(capture.contextLabel)

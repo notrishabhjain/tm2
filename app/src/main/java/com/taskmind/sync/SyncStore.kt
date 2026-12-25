@@ -82,6 +82,9 @@ class SyncStore(private val context: Context) {
          */
         val originsPending = stringSetPreferencesKey("origins_pending")
 
+        /** What the people last sent looked like, so an unchanged list is not sent again. */
+        val peopleSignature = stringPreferencesKey("people_signature")
+
         val lastAttemptAt = longPreferencesKey("last_attempt_at")
         val lastSuccessAt = longPreferencesKey("last_success_at")
         val lastResult = stringPreferencesKey("last_result")
@@ -197,6 +200,12 @@ class SyncStore(private val context: Context) {
             if (present) it[K.pushedThrough] = 0L
         }
         return present
+    }
+
+    suspend fun peopleSignature(): String = context.syncDataStore.data.first()[K.peopleSignature].orEmpty()
+
+    suspend fun setPeopleSignature(value: String) {
+        context.syncDataStore.edit { it[K.peopleSignature] = value }
     }
 
     /** Whether a previous run already found, and filled, the Today columns. */

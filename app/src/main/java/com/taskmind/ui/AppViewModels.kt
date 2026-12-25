@@ -54,5 +54,6 @@ object AppViewModels {
         initializer { BrainDumpViewModel(container()) }
         initializer { com.taskmind.ui.chats.ChatsViewModel(container()) }
         initializer { com.taskmind.ui.capture.CaptureCheckViewModel(container()) }
+        initializer { com.taskmind.ui.capture.MissedViewModel(container()) }
     }
 }

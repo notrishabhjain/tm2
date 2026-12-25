@@ -91,6 +91,7 @@ object ExtractionReply {
             notes = t.str("notes"),
             confidence = t.dbl("confidence"),
             assignedToMe = t.bool("assignedToMe") ?: true,
+            promised = t.bool("promised") ?: false,
             updatesRef = t.ref("updates"),
             matterRef = t.ref("matter"),
             areaRef = t.ref("area"),

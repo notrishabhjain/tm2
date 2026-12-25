@@ -357,6 +357,10 @@ class AppContainer(context: Context) {
     /** Drafts About you from the user's own chats, after they see what is sent (v1.32). */
     val profileDrafter: com.taskmind.data.repo.ProfileDrafter by lazy { com.taskmind.data.repo.ProfileDrafter(this) }
 
+    /** What the user promised people on WhatsApp, and what they may have missed (v1.50). */
+    val ownPromises: com.taskmind.capture.OwnPromises by lazy { com.taskmind.capture.OwnPromises(this) }
+    val missedMessages: com.taskmind.capture.MissedMessages by lazy { com.taskmind.capture.MissedMessages(this) }
+
     /** Reads priority chats' messages from the backup that no notification showed (v1.37). */
     val priorityCatchUp: com.taskmind.capture.PriorityCatchUp by lazy { com.taskmind.capture.PriorityCatchUp(this) }
 

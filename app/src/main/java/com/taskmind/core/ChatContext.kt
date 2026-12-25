@@ -183,6 +183,12 @@ object ChatContext {
         return Chat(sender.ifBlank { "Unknown" }, group)
     }
 
+    /** Whether the user wrote the captured message themselves (v1.50, see OwnPromises). */
+    fun isMine(raw: String?): Boolean = raw?.split('|')?.contains(MINE) == true
+
+    /** The part of a capture's label that says so. */
+    const val MINE = "mine=true"
+
     /** Whether two captures are the same conversation: the same group, or the same one-to-one sender. */
     fun sameChat(a: Chat, b: Chat): Boolean = when {
         a.group != null || b.group != null -> a.group != null && a.group.equals(b.group, ignoreCase = true)

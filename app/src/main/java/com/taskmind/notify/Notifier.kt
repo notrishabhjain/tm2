@@ -438,13 +438,18 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         val id = if (kind == Brief.Kind.MORNING) ID_BRIEF_MORNING else ID_BRIEF_EVENING
         val style = NotificationCompat.InboxStyle().setBigContentTitle(message.title)
         message.lines.forEach { style.addLine(it) }
+        // With maybes waiting, the tap goes where the decision is.
+        val tap = when {
+            message.maybes > 0 -> ROUTE_REVIEW
+            message.missed > 0 && message.slipped == 0 -> ROUTE_MISSED
+            else -> ROUTE_TASKS
+        }
         val builder = NotificationCompat.Builder(context, CHANNEL_BRIEF)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
             .setContentTitle(if (kind == Brief.Kind.MORNING) "Your day" else "Before you stop")
             .setContentText(message.title)
             .setStyle(style)
-            // With maybes waiting, the tap goes where the decision is.
-            .setContentIntent(contentIntent(if (message.maybes > 0) ROUTE_REVIEW else ROUTE_TASKS))
+            .setContentIntent(contentIntent(tap))
             .setAutoCancel(true)
         if (kind == Brief.Kind.EVENING && message.slipped > 0) {
             val intent = Intent(context, TaskActionReceiver::class.java)
@@ -461,6 +466,11 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         if (kind == Brief.Kind.EVENING && message.maybes > 0) {
             builder.addAction(
                 NotificationCompat.Action(R.drawable.ic_stat_taskmind, "Look at ${message.maybes} maybes", contentIntent(ROUTE_REVIEW)),
+            )
+        }
+        if (kind == Brief.Kind.EVENING && message.missed > 0) {
+            builder.addAction(
+                NotificationCompat.Action(R.drawable.ic_stat_taskmind, "Did I miss anything?", contentIntent(ROUTE_MISSED)),
             )
         }
         if (kind == Brief.Kind.MORNING) {
@@ -668,6 +678,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         const val ROUTE_TASKS = "tasks"
         const val ROUTE_STATUS = "status"
         const val ROUTE_REVIEW = "review"
+        const val ROUTE_MISSED = "missed"
         const val ROUTE_TASK_DETAIL = "task"
 
         /** The task sound plays at most once in this long; the notifications themselves are never held back. */

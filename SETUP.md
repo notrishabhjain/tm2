@@ -59,6 +59,10 @@ column for them in the database, so this cannot start happening by accident.
    browser can change different parts of the same task before they sync, and both
    changes are kept. **Skip this one if you use the PM Workspace app** in the same
    project: its own update already contains it. Needs phone version 1.48.
+12. And `supabase/schema_v10.sql` — the names and numbers of the people your tasks
+   came from, and whose promise a maybe is. **Skip this one too if you use PM
+   Workspace.** Optional: the phone (1.50 or later) sends them only once there is
+   a place for them.
 
 You should see "Success. No rows returned" each time. If you get an error, fix
 it and run the whole file again — every statement in all of these files is safe to
@@ -252,6 +256,7 @@ phone picks it up.
 In Supabase, **SQL Editor**, run:
 
 ```sql
+drop table if exists public.people;
 drop table if exists public.web_new_tasks;
 drop table if exists public.tasks;
 drop table if exists public.review_items;

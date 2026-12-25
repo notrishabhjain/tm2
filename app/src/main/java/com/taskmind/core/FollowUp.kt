@@ -21,6 +21,9 @@ object FollowUp {
     /** The tag a task gets when someone's message suggests it is already done. */
     const val MAYBE_DONE_TAG = "maybe-done"
 
+    /** The tag of a task the user said they would do: PM lists it under what they owe (v1.50). */
+    const val PROMISED_TAG = "promised"
+
     /** Longest quote kept in a follow-up note. The evidence span is short anyway. */
     private const val MAX_QUOTE = 160
 
@@ -45,7 +48,15 @@ object FollowUp {
         val reminderAt: Long?,
         /** What changed, for the activity log. Empty when nothing did. */
         val changes: List<String>,
-    )
+    ) {
+        /** The same patch, marked as something the user promised (not one they are waiting for). */
+        fun promising(promised: Boolean): Patch =
+            if (!promised || PROMISED_TAG in tags || tags.any { it.equals(WaitingOn.TAG, ignoreCase = true) }) {
+                this
+            } else {
+                copy(tags = tags + PROMISED_TAG, changes = changes + "promised")
+            }
+    }
 
     /**
      * A message that adds to an open task. [newDueAt] is the resolved due date

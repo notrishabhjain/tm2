@@ -29,6 +29,9 @@ object Routes {
     /** v1.41: messages that did not become tasks, and why. */
     const val NOT_YET = "not_yet"
 
+    /** v1.50: the few of those that may have been tasks after all. */
+    const val MISSED = "missed"
+
     fun list(view: String? = null) = if (view == null) "list" else "list?view=" + android.net.Uri.encode(view)
 
     fun person(name: String) = "person/" + android.net.Uri.encode(name)

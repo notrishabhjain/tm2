@@ -53,6 +53,8 @@ data class MessageInput(
     /** The rules the user approved, rendered. */
     val rules: String = "",
     val areas: List<String> = emptyList(),
+    /** The user wrote it, to [senderKey] (v1.50): read for what they promised. */
+    val mine: Boolean = false,
 )
 
 data class TranscriptInput(
@@ -96,6 +98,8 @@ data class ExtractedTask(
     val notes: String?,
     val confidence: Double?,
     val assignedToMe: Boolean = true,
+    /** The user said they would do it, rather than only being asked (v1.50). */
+    val promised: Boolean = false,
     /** "T2": the open task this is about, rather than a new one. */
     val updatesRef: String? = null,
     /** "M1", a new matter name, or null. */
@@ -181,6 +185,7 @@ class CloudTaskExtractor(
             context = input.context,
             rules = input.rules,
             areas = input.areas,
+            mine = input.mine,
         )
         val result = llm.complete(
             config = config,

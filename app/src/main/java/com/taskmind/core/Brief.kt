@@ -38,6 +38,8 @@ object Brief {
         val slipped: Int,
         /** Maybe-tasks waiting in the digest. Evening only. */
         val maybes: Int = 0,
+        /** Messages that were not made tasks and may be worth a look. Evening only. */
+        val missed: Int = 0,
     )
 
     private const val MAX_LINES = 5
@@ -68,10 +70,12 @@ object Brief {
         picks: List<Pick> = emptyList(),
         /** Captured tasks waiting in the Inbox for a decision. */
         inbox: Int = 0,
+        /** Messages read today that may have been tasks (see [Missed]). Evening only. */
+        missed: Int = 0,
     ): Message? =
         when (kind) {
             Kind.MORNING -> morning(active, now, meetings, picks.take(PICKS), inbox)
-            Kind.EVENING -> evening(active, now, maybes)
+            Kind.EVENING -> evening(active, now, maybes, missed)
         }
 
     private fun morning(active: List<Item>, now: Long, meetings: List<Meeting>, picks: List<Pick>, inbox: Int): Message? {
@@ -118,7 +122,7 @@ object Brief {
      * here: one evening notification says what is still open AND how many
      * maybes are worth a look, instead of two notifications half an hour apart.
      */
-    private fun evening(active: List<Item>, now: Long, maybes: Int): Message? {
+    private fun evening(active: List<Item>, now: Long, maybes: Int, missed: Int): Message? {
         val endOfToday = DateResolver.endOfDay(now)
         // Everything due by the end of today that is still open: whatever was
         // due earlier today and the backlog from before. Waiting-on tasks are
@@ -128,14 +132,16 @@ object Brief {
         // slipped as surely as a deadline did.
         val slipped = active.filter { !it.waitingOn && ((it.dueAt != null && it.dueAt <= endOfToday) || it.plannedToday) }
             .sortedBy { it.dueAt ?: Long.MAX_VALUE }
-        if (slipped.isEmpty() && maybes == 0) return null
+        if (slipped.isEmpty() && maybes == 0 && missed == 0) return null
         val title = listOfNotNull(
             slipped.size.takeIf { it > 0 }?.let { if (it == 1) "1 thing still open" else "$it things still open" },
             maybes.takeIf { it > 0 }?.let { if (it == 1) "1 maybe to look at" else "$it maybes to look at" },
+            missed.takeIf { it > 0 }?.let { if (it == 1) "1 message you may have missed" else "$it messages you may have missed" },
         ).joinToString(", ")
         val lines = slipped.take(MAX_LINES).map { it.title } +
-            listOfNotNull(maybes.takeIf { it > 0 }?.let { "Digest: $it possible tasks - keep or drop" })
-        return Message(title, lines, slipped = slipped.size, maybes = maybes)
+            listOfNotNull(maybes.takeIf { it > 0 }?.let { "Digest: $it possible tasks - keep or drop" }) +
+            listOfNotNull(missed.takeIf { it > 0 }?.let { "Did I miss anything? $it to check" })
+        return Message(title, lines, slipped = slipped.size, maybes = maybes, missed = missed)
     }
 
     private fun line(item: Item): String {

@@ -134,6 +134,8 @@ class WhatsAppBackupImport(private val container: AppContainer) {
             container.applicationScope.launch { container.semanticIndex.run() }
             // Priority chats' messages that no notification showed (v1.37).
             container.applicationScope.launch { runCatching { container.priorityCatchUp.run() } }
+            // And what the user promised in their own messages (v1.50).
+            container.applicationScope.launch { runCatching { container.ownPromises.run() } }
             container.logger.write(
                 Stage.CAPTURE,
                 LogLevel.INFO,
