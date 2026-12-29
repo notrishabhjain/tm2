@@ -10,6 +10,7 @@ import TwinPanel from "./TwinPanel";
 import { relative } from "@/lib/format";
 import { TaskForm } from "./TaskRow";
 import { NotConfigured, Login } from "./SignIn";
+import type { IconName } from "./icons";
 import { PersonContext, Icon, PageTitle } from "./parts";
 import { TodayView } from "./TodayView";
 import { PeopleView } from "./PeopleView";
@@ -43,23 +44,11 @@ export default function Page() {
  */
 type Tab = "today" | "people" | "ask" | "tasks";
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  {
-    id: "today",
-    label: "Today",
-    icon: "M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
-  },
-  {
-    id: "people",
-    label: "People",
-    icon: "M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7zM2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2.1.7 3.5 2.6 3.5 5.2",
-  },
-  {
-    id: "ask",
-    label: "Ask",
-    icon: "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z",
-  },
-  { id: "tasks", label: "Tasks", icon: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: "today", label: "Today", icon: "house" },
+  { id: "people", label: "People", icon: "users" },
+  { id: "ask", label: "Ask", icon: "sparkles" },
+  { id: "tasks", label: "Tasks", icon: "square-check" },
 ];
 
 function Dashboard({ email }: { email: string }) {
@@ -146,9 +135,9 @@ function Dashboard({ email }: { email: string }) {
 
   return (
     <PersonContext.Provider value={openPerson}>
-    <div className="shell">
-      <header className="top">
-        <span className="brand">TaskMind</span>
+    <>
+      <header className="top"><div className="bar">
+        <span className="brand"><img src="/icon.svg" alt="" width={32} height={32} />TaskMind</span>
         <nav className="tabs" aria-label="Main">
           {TABS.map((t) => (
             <button
@@ -161,8 +150,8 @@ function Dashboard({ email }: { email: string }) {
               }}
             >
               <span className="tab-pill">
-                <Icon d={t.icon} />
-                {t.id === "today" && toDecide > 0 && <span className="badge-dot">{toDecide}</span>}
+                <Icon name={t.icon} size={24} />
+                {t.id === "today" && toDecide > 0 && <span className="count" aria-label={`${toDecide} to decide`}>{toDecide}</span>}
               </span>
               <span className="tab-label">{t.label}</span>
             </button>
@@ -177,17 +166,20 @@ function Dashboard({ email }: { email: string }) {
             <div className="menu" role="menu">
               <div className="menu-who">{email}</div>
               <button role="menuitem" onClick={() => { setMenu(false); void load(); }}>
+                <Icon name="refresh-cw" />
                 Refresh
               </button>
               <button role="menuitem" onClick={() => void supabase.auth.signOut({ scope: "local" })}>
+                <Icon name="log-out" />
                 Sign out
               </button>
             </div>
           )}
         </div>
-      </header>
+      </div></header>
+      <main className="shell">
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error" role="alert"><Icon name="triangle-alert" /><span>{error}</span></div>}
 
       {adding && (
         <TaskForm
@@ -226,17 +218,16 @@ function Dashboard({ email }: { email: string }) {
 
       {!adding && tab !== "ask" && (
         <button className="fab" onClick={() => setAdding(true)}>
-          <Icon d="M12 5v14M5 12h14" />
-          New
+          <Icon name="plus" size={24} />
+          <span>New task</span>
         </button>
       )}
 
       <p className="foot">
         {lastSync ? `Phone last sent ${relative(lastSync)}. ` : ""}Changes here reach your phone on its next sync.
       </p>
-    </div>
+      </main>
+    </>
     </PersonContext.Provider>
   );
 }
-
-/* -- pieces -------------------------------------------------------------- */

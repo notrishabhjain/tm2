@@ -4,10 +4,9 @@ Draws the TaskMind mark and writes the PNG icons the web app serves.
 
 WHY THIS EXISTS RATHER THAN A CHECKED-IN BINARY NOBODY CAN EDIT
 
-The mark is a rounded square in the app's own green with a tick through it -
-the same green as the Android theme's primary, so the browser tab and the
-phone agree. It is defined once, here, in numbers you can change: adjust
-GREEN or the tick geometry, run this, and every size is regenerated
+The mark is a white tick on the plum gradient of the phone's launcher icon,
+so the browser tab and the phone agree. It is defined once, here, in numbers you can change: adjust
+PLUM or the tick geometry, run this, and every size is regenerated
 consistently.
 
 Apple's touch icon has to be a PNG - it ignores SVG - which is the only
@@ -27,7 +26,8 @@ import struct
 import zlib
 from pathlib import Path
 
-GREEN = (0x1D, 0x5D, 0x4B)   # matches LightColors.primary in the Android theme
+# Top left to bottom right, as (position, colour).
+PLUM = [(0.0, (0xB0, 0x40, 0x6F)), (0.55, (0x7A, 0x2E, 0x66)), (1.0, (0x4A, 0x1F, 0x52))]
 INK = (0xFF, 0xFF, 0xFF)
 
 SS = 4  # supersampling factor per axis
@@ -67,6 +67,15 @@ def thick_polyline(points, width):
     return inside
 
 
+def plum(at):
+    """The gradient's colour, 0 at the top left corner and 1 at the bottom right."""
+    for (a, low), (b, high) in zip(PLUM, PLUM[1:]):
+        if at <= b:
+            k = (at - a) / (b - a)
+            return tuple(low[i] * (1 - k) + high[i] * k for i in range(3))
+    return PLUM[-1][1]
+
+
 def render(size):
     """The mark at `size` px, as RGBA rows."""
     s = float(size)
@@ -100,8 +109,9 @@ def render(size):
             # Coverage of the tick WITHIN the plate, so the stroke can never
             # bleed past the rounded corners.
             t = tick_hits / plate_hits
+            ground = plum((px + py) / (2 * size))
             colour = tuple(
-                round(GREEN[i] * (1 - t) + INK[i] * t) for i in range(3)
+                round(ground[i] * (1 - t) + INK[i] * t) for i in range(3)
             )
             row += bytes((colour[0], colour[1], colour[2], round(alpha * 255)))
         rows.append(bytes(row))

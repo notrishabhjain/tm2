@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { fullDate, relative } from "@/lib/format";
+import { Icon } from "./parts";
 
 /**
  * The Twin on the web page (v1.36).
@@ -105,7 +106,7 @@ export default function TwinPanel() {
   return (
     <div className="twin">
       <form
-        className="card twin-ask"
+        className="card"
         onSubmit={(e) => {
           e.preventDefault();
           void ask(text);
@@ -130,7 +131,7 @@ export default function TwinPanel() {
             {sending ? "Sending…" : "Ask"}
           </button>
           {SUGGESTIONS.map((s) => (
-            <button key={s} type="button" className="tagchip" onClick={() => void ask(s)}>
+            <button key={s} type="button" className="chip-btn" onClick={() => void ask(s)}>
               {s}
             </button>
           ))}
@@ -141,7 +142,7 @@ export default function TwinPanel() {
         </p>
       </form>
 
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error" role="alert"><Icon name="triangle-alert" /><span>{error}</span></div>}
 
       {loaded && rows.length === 0 && (
         <div className="empty">
@@ -151,15 +152,15 @@ export default function TwinPanel() {
       )}
 
       {rows.map((r) => (
-        <div key={r.id} className="card twin-item">
+        <div key={r.id} className="card">
           <div className="twin-q">
             <span className="title">{r.question}</span>
-            <span className="chip" title={fullDate(r.asked_at)}>
+            <time dateTime={r.asked_at} title={fullDate(r.asked_at)}>
               {relative(r.asked_at)}
-            </span>
+            </time>
           </div>
-          {r.status === "asked" && <p className="twin-wait">Waiting for your phone…</p>}
-          {r.status === "answering" && <p className="twin-wait">Your phone is answering…</p>}
+          {r.status === "asked" && <p className="twin-wait"><Icon name="hourglass" />Waiting for your phone…</p>}
+          {r.status === "answering" && <p className="twin-wait"><Icon name="hourglass" />Your phone is answering…</p>}
           {r.status === "failed" && <div className="error">{r.note ?? "The phone could not answer this."}</div>}
           {r.status === "answered" && (
             <>
@@ -167,7 +168,7 @@ export default function TwinPanel() {
               {r.task_titles.length > 0 && (
                 <div className="meta">
                   {r.task_titles.map((t, i) => (
-                    <span key={i} className="chip strong">
+                    <span key={i} className="pill">
                       {t}
                     </span>
                   ))}
