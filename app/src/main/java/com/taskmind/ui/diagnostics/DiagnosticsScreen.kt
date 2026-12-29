@@ -42,6 +42,7 @@ import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import java.io.File
 
 /**
@@ -95,7 +96,7 @@ fun DiagnosticsScreen(
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(Space.edge),
         ) {
             SectionCard(title = "Run every check") {
                 Text(
@@ -104,18 +105,18 @@ fun DiagnosticsScreen(
                         "the background workers on the way. Anything it creates is deleted afterwards.",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Button(onClick = viewModel::runTests, enabled = !ui.running) {
                     Text(if (ui.running) "Running..." else "Run all tests")
                 }
                 if (ui.running) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.step))
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
 
             ui.report?.let { report ->
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 SectionCard(title = "Results - ${report.summary}") {
                     if (report.criticalFailures.isNotEmpty()) {
                         Text(
@@ -124,7 +125,7 @@ fun DiagnosticsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                     }
                     for (step in report.steps) {
                         StepRow(step)
@@ -132,7 +133,7 @@ fun DiagnosticsScreen(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             SectionCard(title = "Does task creation work?") {
                 Text(
                     "Sends ${com.taskmind.core.MessageSamples.ALL.size} sample messages - English, Hinglish and Hindi - to your own AI " +
@@ -141,19 +142,19 @@ fun DiagnosticsScreen(
                         "a prompt to see whether that helped. Nothing is left in your task list.",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Button(onClick = viewModel::runTaskCreationTest, enabled = !ui.runningTaskTest) {
                     Text(if (ui.runningTaskTest) "Running..." else "Test task creation")
                 }
                 if (ui.runningTaskTest) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.step))
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     ui.taskTestProgress?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 ui.taskReport?.let { report ->
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.step))
                     Text(report.summary, style = MaterialTheme.typography.titleSmall)
                     if (report.missed.isNotEmpty()) {
                         Text(
@@ -172,21 +173,21 @@ fun DiagnosticsScreen(
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.snug))
                     for (result in report.results) {
                         CaseRow(result)
                     }
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             SectionCard(title = "Export a diagnostic report") {
                 Text(
                     "One file with the settings, the capture queue, every recent model call with " +
                         "its reply, the recording folder survey and the activity log.",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 Text(
                     "It contains your captured message text, because a capture that produced no " +
                         "task cannot be explained without the words that failed. It never contains " +
@@ -194,7 +195,7 @@ fun DiagnosticsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 if (ui.report != null) {
                     Text(
                         "The test results above will be included.",
@@ -209,10 +210,10 @@ fun DiagnosticsScreen(
                         onCheckedChange = { includeSelfTest = it },
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 androidx.compose.foundation.layout.FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.snug),
+                    verticalArrangement = Arrangement.spacedBy(Space.snug),
                 ) {
                     Button(
                         onClick = { viewModel.exportReport(includeSelfTest, onShareFile) },
@@ -230,7 +231,7 @@ fun DiagnosticsScreen(
                     }
                 }
                 if (ui.buildingExport) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.step))
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(
                         "Reading the recording folders can take a while the first time.",
@@ -240,7 +241,7 @@ fun DiagnosticsScreen(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             SectionCard(title = "Notifications") {
                 Text(
                     "TaskMind notifies you when a task is created and when something needs a " +
@@ -248,13 +249,13 @@ fun DiagnosticsScreen(
                         "you what the system did with it.",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 PlainButton(onClick = viewModel::testNotification) {
                     Text("Send a test notification")
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             SectionCard(title = "If captures are stuck") {
                 Text(
                     "Captures blocked by a provider error retry on their own once you change the " +
@@ -263,7 +264,7 @@ fun DiagnosticsScreen(
                         "so tell it to try again.",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 PlainButton(onClick = viewModel::retryBlockedCaptures) {
                     Text("Retry blocked captures now")
                 }
@@ -274,7 +275,7 @@ fun DiagnosticsScreen(
 
 @Composable
 private fun StepRow(step: SelfTest.Step) {
-    Column(Modifier.padding(vertical = 8.dp)) {
+    Column(Modifier.padding(vertical = Space.snug)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (step.passed) "PASS" else if (step.critical) "FAIL" else "WARN",
@@ -307,7 +308,7 @@ private fun StepRow(step: SelfTest.Step) {
 
 @Composable
 private fun CaseRow(result: TaskCreationTest.Result) {
-    Column(Modifier.padding(vertical = 8.dp)) {
+    Column(Modifier.padding(vertical = Space.snug)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (result.correct) "OK  " else "BAD ",

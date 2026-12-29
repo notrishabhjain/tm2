@@ -27,6 +27,7 @@ import com.taskmind.di.AppContainer
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.design.AssistChip
 import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -69,7 +70,7 @@ fun PrioritySection(settings: Settings, viewModel: SettingsViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
                 settings.priorityChats.sortedBy { it.lowercase() }.forEach { name ->
                     AssistChip(
                         onClick = { viewModel.setPriorityChat(name, false) },
@@ -79,7 +80,7 @@ fun PrioritySection(settings: Settings, viewModel: SettingsViewModel) {
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -88,7 +89,7 @@ fun PrioritySection(settings: Settings, viewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxWidth(),
         )
         if (matches.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
                 matches.filter { m -> settings.priorityChats.none { it.equals(m.chat, ignoreCase = true) } }.forEach { m ->
                     AssistChip(
                         onClick = {

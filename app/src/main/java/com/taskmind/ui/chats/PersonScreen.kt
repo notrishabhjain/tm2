@@ -363,7 +363,7 @@ private fun ChatFacts(c: MemoryStore.ChatInfo) {
             ". Last on ${dateOf(c.last)}. The newest are below.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = Space.snug),
     )
 }
 
@@ -373,6 +373,6 @@ private fun Quiet(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = Space.snug),
     )
 }

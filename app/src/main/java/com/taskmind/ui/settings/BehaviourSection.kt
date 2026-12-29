@@ -20,7 +20,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.data.settings.TwinStore
 import com.taskmind.di.AppContainer
@@ -30,6 +29,7 @@ import com.taskmind.reminders.DailyBrief
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.Space
 import com.taskmind.widget.TasksWidget
 import com.taskmind.widget.WidgetPaging
 import kotlinx.coroutines.launch
@@ -60,15 +60,15 @@ fun BehaviourSection() {
         subtitle = "What happens when you swipe a row left or right.",
     ) {
         Text("Swipe right", style = MaterialTheme.typography.labelLarge)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         ActionChips(state.swipeRight) { scope.launch { prefs.setSwipeRight(it) } }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.edge))
         Text("Swipe left", style = MaterialTheme.typography.labelLarge)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         ActionChips(state.swipeLeft) { scope.launch { prefs.setSwipeLeft(it) } }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         Text(
             "Every one of these can be undone from the bar that appears afterwards, " +
                 "including delete.",
@@ -143,8 +143,6 @@ fun BehaviourSection() {
     }
 
     WidgetSection()
-
-    AppearanceSection()
 }
 
 /**
@@ -186,7 +184,7 @@ private fun ActionChips(
 ) {
     Row(
         Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.snug),
     ) {
         UiPreferences.SwipeAction.entries.forEach { action ->
             FilterChip(

@@ -37,6 +37,7 @@ import com.taskmind.ui.design.ButtonRow
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -113,7 +114,7 @@ fun PromptScreen(
                 SectionCard(title = kind.title, subtitle = kind.purpose) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         StatusPill(if (edited) "Edited by you" else "Default", ok = !edited)
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         Text(
                             "  ${text.length} characters",
                             style = MaterialTheme.typography.bodySmall,
@@ -124,7 +125,7 @@ fun PromptScreen(
                         // The trap this warns about is real: v1.18.0 rewrote
                         // the message prompt to stop colleagues' requests
                         // becoming tasks, and nobody with an edited copy got it.
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         Text(
                             "You are using your own version, so improvements to this prompt in app " +
                                 "updates do not reach you. Reset it to get the current built-in version.",
@@ -132,13 +133,13 @@ fun PromptScreen(
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.step))
                     Text(
                         text.lineSequence().take(4).joinToString("\n"),
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.step))
                     ButtonRow {
                         Button(onClick = { viewModel.edit(kind) }) { Text("Read and edit") }
                         PlainButton(onClick = { onShareText("${kind.title} prompt", text) }) {
@@ -195,7 +196,7 @@ private fun PromptEditor(
         ) {
             SectionCard(title = "Before you change this") {
                 Text(kind.caution, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 Text(
                     "The reply must stay valid JSON in the shape described at the bottom of the prompt. " +
                         "TaskMind discards a reply it cannot parse rather than guessing at it, so a prompt " +
@@ -206,7 +207,7 @@ private fun PromptEditor(
                 )
             }
 
-            Column(Modifier.padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(horizontal = Space.edge)) {
                 OutlinedTextField(
                     value = state.draft,
                     onValueChange = onDraftChange,
@@ -215,14 +216,14 @@ private fun PromptEditor(
                     textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     minLines = 18,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 ButtonRow {
                     Button(onClick = onSave, enabled = state.draftDiffersFromSaved) { Text("Save") }
                     PlainButton(onClick = onRevertToDefault, enabled = !state.draftIsDefault) {
                         Text("Load the default")
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 Text(
                     if (state.draftIsDefault) {
                         "This is the default text. Saving it removes your override, so future improvements " +

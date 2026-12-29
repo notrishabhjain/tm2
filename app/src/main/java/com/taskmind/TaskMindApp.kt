@@ -23,6 +23,8 @@ class TaskMindApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Before anything is drawn: every gap on every screen asks for it.
+        com.taskmind.ui.theme.ThemePrefs.load(this)
         container = AppContainer.get(this)
         container.start()
         container.logger.post(

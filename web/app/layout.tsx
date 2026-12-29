@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { LOOK_SCRIPT } from "@/lib/look";
 import "./globals.css";
 
 /**
@@ -24,14 +25,12 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeScript = `(function(){var m=matchMedia("(prefers-color-scheme: dark)"),s=function(){if(m.matches)document.documentElement.dataset.theme="dark";else delete document.documentElement.dataset.theme};s();m.addEventListener("change",s)})()`;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Follows the device's light or dark, before the first paint and when it changes. */}
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* The chosen look, before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
       </head>
       <body>{children}</body>
     </html>

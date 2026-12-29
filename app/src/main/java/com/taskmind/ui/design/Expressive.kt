@@ -52,7 +52,7 @@ fun personColors(name: String): Pair<Color, Color> {
 fun PersonBadge(name: String, size: Dp = 32.dp, modifier: Modifier = Modifier) {
     val (bg, ink) = personColors(name)
     // Sized in dp, not sp: the full name is always beside it.
-    val letters = with(LocalDensity.current) { maxOf(15f, size.value * 0.38f).dp.toSp() }
+    val letters = with(LocalDensity.current) { maxOf(13f, size.value * 0.38f).dp.toSp() }
     Box(
         modifier
             .size(size)
@@ -135,7 +135,7 @@ fun Pill(text: String, container: Color, content: Color, modifier: Modifier = Mo
         modifier = modifier
             .clip(CircleShape)
             .background(container)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = Space.step, vertical = Space.tight),
     )
 }
 

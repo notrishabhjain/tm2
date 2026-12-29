@@ -37,13 +37,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.core.CallState
 import com.taskmind.core.CaptureState
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.EmptyState
 import com.taskmind.ui.components.StatusPill
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -122,18 +122,18 @@ fun CallsScreen(
             Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = Space.snug),
+            verticalArrangement = Arrangement.spacedBy(Space.snug),
         ) {
             items(calls, key = { it.record.id }) { row ->
                 val call = row.record
                 Card(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = Space.edge),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 ) {
-                    Column(Modifier.padding(16.dp)) {
+                    Column(Modifier.padding(Space.edge)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(
@@ -155,12 +155,12 @@ fun CallsScreen(
                         }
 
                         call.summary?.let {
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(Space.snug))
                             Text(it, style = MaterialTheme.typography.bodyMedium)
                         }
 
                         row.transcript?.takeIf { it.isNotBlank() }?.let { transcript ->
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(Space.snug))
                             Text(
                                 transcript.take(400),
                                 style = MaterialTheme.typography.bodySmall,
@@ -169,12 +169,12 @@ fun CallsScreen(
                         }
 
                         row.error?.takeIf { it.isNotBlank() }?.let { error ->
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(Space.snug))
                             Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
 
                         if (call.recordingPath == null) {
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(Space.snug))
                             TextButton(onClick = { viewModel.retryDiscovery(call) }) {
                                 Text("Look for the recording again")
                             }

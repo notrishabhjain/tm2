@@ -60,6 +60,7 @@ import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 import com.taskmind.ui.tasks.Swipe
 import com.taskmind.ui.tasks.SwipeRow
@@ -140,8 +141,8 @@ fun ReviewScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = Space.edge, vertical = Space.snug),
+                horizontalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 FilterChip(
                     selected = !showingDismissed,
@@ -181,7 +182,7 @@ fun ReviewScreen(
                         "decision each. Got something on your mind? Use Brain dump.",
                     icon = Icons.Outlined.Inbox,
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.snug, Alignment.CenterHorizontally)) {
                     PlainButton(onClick = { dumping = true }) { Text("Brain dump") }
                     TextButton(onClick = onOpenMissed) { Text("Did I miss anything?") }
                 }
@@ -190,8 +191,8 @@ fun ReviewScreen(
 
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = Space.snug),
+                verticalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 if (!showingDismissed) {
                     newItems(
@@ -205,7 +206,7 @@ fun ReviewScreen(
                     if (pending.isNotEmpty()) {
                         item(key = "not-sure") {
                             Row(
-                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp),
+                                Modifier.fillMaxWidth().padding(start = Space.edge, end = Space.step),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -232,7 +233,7 @@ fun ReviewScreen(
                         } else {
                             Swipe("Dismiss", Icons.Outlined.Delete, Swipe.Tone.DESTRUCTIVE) { viewModel.dismiss(item) }
                         },
-                        inset = PaddingValues(horizontal = 16.dp),
+                        inset = PaddingValues(horizontal = Space.edge),
                         corner = com.taskmind.ui.design.Radius.card,
                     ) {
                         ReviewCard(
@@ -248,7 +249,7 @@ fun ReviewScreen(
                 }
                 if (!showingDismissed) {
                     item(key = "missed") {
-                        TextButton(onClick = onOpenMissed, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Did I miss anything?") }
+                        TextButton(onClick = onOpenMissed, modifier = Modifier.padding(horizontal = Space.snug)) { Text("Did I miss anything?") }
                     }
                 }
             }
@@ -272,7 +273,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
 ) {
         if (tasks.size > 1) {
             item(key = "keep-all") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = Space.edge), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onKeepAll) { Text("Keep all for later") }
                 }
             }
@@ -282,18 +283,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
             SwipeRow(
                 right = Swipe("Add to list", Icons.Filled.Check, Swipe.Tone.POSITIVE) { onTriage(task, TaskRepository.Triage.LATER) },
                 left = Swipe("Drop", Icons.Outlined.Delete, Swipe.Tone.DESTRUCTIVE) { onTriage(task, TaskRepository.Triage.DROP) },
-                inset = PaddingValues(horizontal = 16.dp),
+                inset = PaddingValues(horizontal = Space.edge),
                 corner = com.taskmind.ui.design.Radius.card,
             ) {
             Card(
                 onClick = { onOpen(task.id) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = Space.edge),
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(com.taskmind.ui.design.Radius.card),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
             ) {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.padding(Space.edge)) {
                     // v1.40: who said it, where and when, with their badge, as on Today.
                     val who = com.taskmind.intake.AlertCopy.from(task.sourceType, task.sourceLabel)
                     val person = who?.takeIf { !it.contains(" in ") }
@@ -303,7 +304,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
                     ) {
                         if (who != null) {
                             com.taskmind.ui.design.PersonBadge(who, size = 32.dp)
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(Space.snug))
                             Text(who, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
                         }
                         Text(
@@ -313,14 +314,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
                             maxLines = 1,
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.step))
                     Text(task.title, style = MaterialTheme.typography.titleLarge)
                     val facts = listOfNotNull(
                         task.dueAt?.let { "Due ${DateFormats.due(it).replaceFirstChar { c -> c.lowercase() }}" },
                         task.area,
                     )
                     if (facts.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         Text(
                             facts.joinToString("  \u00b7  "),
                             style = MaterialTheme.typography.bodySmall,
@@ -328,7 +329,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
                         )
                     }
                     task.evidence?.let { evidence ->
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         Text(
                             "\u201C$evidence\u201D",
                             style = MaterialTheme.typography.bodyMedium,
@@ -338,21 +339,21 @@ private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
                     }
                     val theirs = com.taskmind.core.WaitingOn.matches(task.title, task.tags)
                     if (com.taskmind.core.Ownership.isUnclear(task.notes)) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         Text(
                             if (theirs) "Not sure who does this. If it is yours, tap Mine." else "Not sure who does this. If it is theirs, tap Theirs.",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.tertiary,
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.height(Space.step))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.snug), verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = { onTriage(task, TaskRepository.Triage.TODAY) }, modifier = Modifier.weight(1f)) { Text("Today") }
                         com.taskmind.ui.design.PlainButton(onClick = { onTriage(task, TaskRepository.Triage.LATER) }, modifier = Modifier.weight(1f)) {
                             Text("Later")
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.snug), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { onOwner(task, theirs) }, modifier = Modifier.weight(1f)) { Text(if (theirs) "Mine" else "Theirs") }
                         TextButton(onClick = { onTriage(task, TaskRepository.Triage.DROP) }, modifier = Modifier.weight(1f)) { Text("Drop") }
                     }
@@ -377,12 +378,12 @@ private fun StaleBanner(count: Int, days: Int, onClear: () -> Unit) {
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = Space.edge, vertical = Space.tight),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(com.taskmind.ui.design.Radius.card),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
     ) {
         Row(
-            Modifier.padding(16.dp),
+            Modifier.padding(Space.edge),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -390,7 +391,7 @@ private fun StaleBanner(count: Int, days: Int, onClear: () -> Unit) {
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.step))
             Column(Modifier.weight(1f)) {
                 Text(
                     if (count == 1) "1 item has been waiting over $days days" else "$count items have been waiting over $days days",
@@ -404,7 +405,7 @@ private fun StaleBanner(count: Int, days: Int, onClear: () -> Unit) {
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Space.step))
             PlainButton(onClick = onClear) { Text("Clear") }
         }
     }
@@ -435,11 +436,11 @@ private fun ReviewCard(
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = Space.edge),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(com.taskmind.ui.design.Radius.card),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(Space.edge)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     item.title,
@@ -447,7 +448,7 @@ private fun ReviewCard(
                     modifier = Modifier.weight(1f),
                 )
                 item.confidence?.let {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Space.snug))
                     com.taskmind.ui.design.Pill(
                         "%.0f%% sure".format(it * 100),
                         container = if (it >= askBar) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.tertiaryContainer,
@@ -455,7 +456,7 @@ private fun ReviewCard(
                     )
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Text(
                 listOfNotNull(
                     item.sourceLabel ?: item.sourceType.name.lowercase(),
@@ -466,7 +467,7 @@ private fun ReviewCard(
             )
 
             item.evidence?.let { evidence ->
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Text(
                     "\u201C$evidence\u201D",
                     style = MaterialTheme.typography.bodyMedium,
@@ -487,7 +488,7 @@ private fun ReviewCard(
                         )
                     }
                     item.reasoning?.let { reasoning ->
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         Text(
                             "Why: $reasoning",
                             style = MaterialTheme.typography.bodySmall,
@@ -498,13 +499,13 @@ private fun ReviewCard(
                         "Captured ${DateFormats.full(item.occurredAt)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = Space.snug),
                     )
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(Space.step))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.snug), verticalAlignment = Alignment.CenterVertically) {
                 if (showingDismissed) {
                     PlainButton(onClick = onRestore, modifier = Modifier.weight(1f)) { Text("Put back") }
                 } else {
@@ -551,26 +552,26 @@ private fun EditAndAddSheet(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
+                .padding(horizontal = Space.card)
+                .padding(bottom = Space.breath),
         ) {
             Text("Edit and add", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.edge))
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
                 label = { Text("Task") },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.edge))
             WhenFields(
                 dueAt = due,
                 onDueAt = { due = it },
                 reminder = reminder,
                 onReminder = { reminder = it },
             )
-            Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.height(Space.card))
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.step)) {
                 TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Cancel") }
                 Button(
                     onClick = {

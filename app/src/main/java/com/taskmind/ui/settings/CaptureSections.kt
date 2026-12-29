@@ -10,7 +10,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.taskmind.data.settings.Settings
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
@@ -19,6 +18,7 @@ import com.taskmind.ui.design.ButtonRow
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -36,7 +36,7 @@ internal fun HowManySection(settings: Settings, viewModel: SettingsViewModel) {
         subtitle = "How sure TaskMind must be before something becomes a task.",
     ) {
         val current = AccuracyPreset.matching(settings.autoCreateThreshold, settings.reviewThreshold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
             AccuracyPreset.entries.forEach { preset ->
                 FilterChip(
                     selected = current == preset,
@@ -45,7 +45,7 @@ internal fun HowManySection(settings: Settings, viewModel: SettingsViewModel) {
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Text(
             (current ?: AccuracyPreset.BALANCED).let {
                 if (current == null) "Custom thresholds are set under Advanced → Accuracy." else it.explanation
@@ -53,7 +53,7 @@ internal fun HowManySection(settings: Settings, viewModel: SettingsViewModel) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         LabeledSwitch(
             label = "Instant first read on the phone",
             description = "A clear ask or promise becomes an Inbox task the moment the message arrives. " +
@@ -112,7 +112,7 @@ internal fun MessageAppsSection(
             checked = settings.captureNotifications,
             onCheckedChange = viewModel::setCaptureNotifications,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         Text("Apps that have sent notifications", style = MaterialTheme.typography.labelLarge)
         if (ui.seenPackages.isEmpty()) {
             Text(
@@ -163,13 +163,13 @@ internal fun CallCaptureSection(
             onCheckedChange = viewModel::setCallBriefing,
             description = "When a saved contact rings, a notification shows what you owe each other and the last thing said in your chat. Made on the phone.",
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         ButtonRow {
             Button(onClick = onOpenCalls) { Text("Recent calls") }
             PlainButton(onClick = onOpenImport) { Text("Paste a transcript") }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         SliderRow(
             label = "Ignore calls shorter than",
             value = settings.minCallDurationSeconds.toFloat(),
@@ -179,7 +179,7 @@ internal fun CallCaptureSection(
             format = { "${it.toInt()}s" },
             description = "Calls whose length the phone has not reported yet are always processed.",
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         PlainButton(onClick = onPickDirectory) { Text("Choose the call recordings folder") }
         settings.callRecordingDirUri?.let {
             Text(
@@ -189,7 +189,7 @@ internal fun CallCaptureSection(
             )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.edge))
         Text(
             if (settings.recordingCutoffMillis > 0) {
                 "Recordings made before " +
@@ -230,7 +230,7 @@ internal fun QualitySection(settings: Settings, viewModel: SettingsViewModel) {
             description = "Between the two, it waits in Inbox \u2192 Maybes. Below this, it is set aside under " +
                 "Inbox \u2192 Dropped, where you can put it back.",
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Text("Grounding tolerance", style = MaterialTheme.typography.labelLarge)
         Text(
             "TaskMind looks for the quote the model gave in the original text. If it is not found, even a " +
@@ -264,7 +264,7 @@ internal fun QualitySection(settings: Settings, viewModel: SettingsViewModel) {
             checked = settings.verifyPass,
             onCheckedChange = viewModel::setVerifyPass,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         PlainButton(onClick = viewModel::resetQualityDefaults) { Text("Reset to defaults") }
     }
 }

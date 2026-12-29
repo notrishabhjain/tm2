@@ -22,11 +22,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.taskmind.core.DateResolver
 import com.taskmind.core.SmartReminder
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 import java.time.Instant
 import java.time.ZoneOffset
@@ -61,7 +61,7 @@ fun WhenFields(
         Text("Due", style = MaterialTheme.typography.labelLarge)
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.snug),
         ) {
             val today = DateResolver.startOfDay(now)
             val tomorrow = DateResolver.nextMidnight(now)
@@ -80,10 +80,10 @@ fun WhenFields(
         }
 
         if (dueAt != null) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 val untimed = SmartReminder.isDateOnly(dueAt)
                 FilterChip(
@@ -97,7 +97,7 @@ fun WhenFields(
                     label = { Text(if (untimed) "Set a time" else DateFormats.dueLong(dueAt).substringAfter(", ")) },
                 )
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Space.tight))
             Text(
                 "Due ${DateFormats.dueLong(dueAt)}",
                 style = MaterialTheme.typography.bodySmall,
@@ -105,11 +105,11 @@ fun WhenFields(
             )
 
             if (showReminder) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.edge))
             Text("Remind me", style = MaterialTheme.typography.labelLarge)
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 SmartReminder.Choice.entries.forEach { choice ->
                     FilterChip(
@@ -119,7 +119,7 @@ fun WhenFields(
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Space.tight))
             val at = SmartReminder.resolve(reminder, dueAt, now)
             Text(
                 when {

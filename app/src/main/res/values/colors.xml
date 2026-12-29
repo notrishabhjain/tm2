@@ -15,4 +15,21 @@
     <color name="widget_accent">#A8316F</color>
     <color name="widget_overdue">#B3261E</color>
     <color name="widget_on_accent">#FFFFFF</color>
+
+    <!-- The other colour themes, from RjLook.kt: the widget picks one in WidgetLook.kt. -->
+    <color name="widget_surface_indigo">#FFFFFF</color>
+    <color name="widget_quiet_indigo">#E6E7EF</color>
+    <color name="widget_accent_indigo">#5145CD</color>
+    <color name="widget_surface_blue">#FFFFFF</color>
+    <color name="widget_quiet_blue">#E4E8EF</color>
+    <color name="widget_accent_blue">#1D5FBF</color>
+    <color name="widget_surface_teal">#FFFFFF</color>
+    <color name="widget_quiet_teal">#E1EAE9</color>
+    <color name="widget_accent_teal">#07736B</color>
+    <color name="widget_surface_green">#FFFFFF</color>
+    <color name="widget_quiet_green">#E4EAE4</color>
+    <color name="widget_accent_green">#287437</color>
+    <color name="widget_surface_graphite">#FFFFFF</color>
+    <color name="widget_quiet_graphite">#E6E8EA</color>
+    <color name="widget_accent_graphite">#4B5563</color>
 </resources>

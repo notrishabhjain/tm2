@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.taskmind.core.Areas
 import com.taskmind.core.Priority
 import com.taskmind.core.QuickAdd
@@ -35,6 +34,7 @@ import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 import com.taskmind.ui.theme.PriorityStyle
 
@@ -110,19 +110,19 @@ fun TaskEditorSheet(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
+                .padding(horizontal = Space.card)
+                .padding(bottom = Space.breath),
         ) {
             Text(heading, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             if (reading) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (status != null) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.edge))
 
             OutlinedTextField(
                 value = title,
@@ -147,7 +147,7 @@ fun TaskEditorSheet(
                     TextButton(onClick = { ignoreTyped = true }) { Text("Keep as text") }
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
 
             OutlinedTextField(
                 value = notes,
@@ -159,7 +159,7 @@ fun TaskEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.edge))
 
             if (areas.isNotEmpty() || onNewArea != null) {
                 Text("Category", style = MaterialTheme.typography.labelLarge)
@@ -167,7 +167,7 @@ fun TaskEditorSheet(
                 var newName by remember { mutableStateOf("") }
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.snug),
                 ) {
                     areas.forEach { name ->
                         FilterChip(
@@ -211,13 +211,13 @@ fun TaskEditorSheet(
                         ) { Text("Add") }
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(Space.edge))
             }
 
             Text("Priority", style = MaterialTheme.typography.labelLarge)
             androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.snug),
+                verticalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 Priority.entries.forEach { option ->
                     FilterChip(
@@ -230,7 +230,7 @@ fun TaskEditorSheet(
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.edge))
 
             WhenFields(
                 dueAt = dueAt,
@@ -241,12 +241,12 @@ fun TaskEditorSheet(
                 reminder = reminder,
                 onReminder = { reminder = it },
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.edge))
 
             Text("Repeats", style = MaterialTheme.typography.labelLarge)
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 listOf(null, "DAILY", "WEEKLY", "MONTHLY", "CUSTOM:14d").forEach { rule ->
                     FilterChip(
@@ -256,7 +256,7 @@ fun TaskEditorSheet(
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.edge))
 
             OutlinedTextField(
                 value = tagsText,
@@ -268,14 +268,14 @@ fun TaskEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Space.card))
 
             if (footer != null) {
                 footer()
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.step)) {
                 TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Cancel") }
                 Button(
                     onClick = {

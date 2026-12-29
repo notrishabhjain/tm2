@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.capture.WhatsAppBackupImport
 import com.taskmind.core.WaBackup
@@ -34,6 +33,7 @@ import com.taskmind.ui.design.ButtonRow
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -111,7 +111,7 @@ fun WhatsAppHistorySection() {
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
         }
 
         TextButton(onClick = { showSteps = !showSteps }) {
@@ -130,7 +130,7 @@ fun WhatsAppHistorySection() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
         }
 
         Text(
@@ -139,7 +139,7 @@ fun WhatsAppHistorySection() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
 
         OutlinedTextField(
             value = key,
@@ -150,7 +150,7 @@ fun WhatsAppHistorySection() {
             enabled = !working,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
 
         val ready = !working && (typed == WaBackup.KEY_HEX_LENGTH || (key.isBlank() && hasSavedKey))
         ButtonRow {
@@ -162,9 +162,9 @@ fun WhatsAppHistorySection() {
 
         when (val s = state) {
             is WhatsAppBackupImport.State.Working -> {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Text(s.step, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Space.tight))
                 val fraction = s.fraction
                 if (fraction != null) {
                     LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
@@ -178,7 +178,7 @@ fun WhatsAppHistorySection() {
                 )
             }
             is WhatsAppBackupImport.State.Done -> {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Text(
                     "Done: ${s.read} messages read from ${s.chats} chats, ${s.added} of them new.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -190,7 +190,7 @@ fun WhatsAppHistorySection() {
                 )
             }
             is WhatsAppBackupImport.State.Failed -> {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Text(s.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
             WhatsAppBackupImport.State.Idle -> Unit
@@ -227,7 +227,7 @@ fun SearchByMeaningSection() {
                 if (d is SemanticIndexDownload.Failed) {
                     Text(d.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 Button(onClick = {
                     container.applicationScope.launch {
                         index.downloadModel()
@@ -237,7 +237,7 @@ fun SearchByMeaningSection() {
             }
             is SemanticIndexDownload.Running -> {
                 Text("Downloading the model", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Space.tight))
                 LinearProgressIndicator(progress = { d.fraction }, modifier = Modifier.fillMaxWidth())
             }
             SemanticIndexDownload.Ready -> {
@@ -253,7 +253,7 @@ fun SearchByMeaningSection() {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (p.running) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(Space.tight))
                     if (total > 0) {
                         LinearProgressIndicator(progress = { (p.done.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                     } else {
@@ -265,7 +265,7 @@ fun SearchByMeaningSection() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else if (p.done < total || p.messagesLeft > 0) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.snug))
                     Button(onClick = { container.applicationScope.launch { index.run() } }) { Text("Prepare now") }
                 }
             }

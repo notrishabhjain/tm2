@@ -11,12 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.taskmind.di.AppContainer
 import com.taskmind.security.AppLock
 import com.taskmind.sync.SyncSecrets
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.Space
 import com.taskmind.widget.TasksWidget
 
 /**
@@ -60,7 +60,7 @@ fun SecuritySection() {
                     "The home-screen widget then shows no tasks.",
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         LabeledSwitch(
             label = "Hide from screenshots and app switcher",
             checked = hide || lock,
@@ -77,7 +77,7 @@ fun SecuritySection() {
             },
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         Text(
             "This protects against somebody picking up your unlocked phone. It is not disk " +
                 "encryption — your tasks are already protected by the phone's own encryption and " +

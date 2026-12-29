@@ -99,7 +99,7 @@ internal fun TaskRow(
     ) {
         Row(
             Modifier
-                .heightIn(min = 64.dp)
+                .heightIn(min = com.taskmind.ui.design.Touch.row)
                 .padding(start = Space.tight, end = Space.edge, top = Space.tight, bottom = Space.tight),
             verticalAlignment = Alignment.CenterVertically,
         ) {

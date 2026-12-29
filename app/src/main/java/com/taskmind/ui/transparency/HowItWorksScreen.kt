@@ -33,6 +33,7 @@ import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.components.StatusPill
 import com.taskmind.ui.design.ButtonRow
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 
 /**
  * Settings -> How TaskMind decides.
@@ -82,7 +83,7 @@ fun HowItWorksScreen(
                         "If you change a threshold, this page changes with it.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 ButtonRow {
                     PlainButton(onClick = onOpenPrompts) { Text("Read the prompts") }
                     PlainButton(onClick = onOpenModelCalls) { Text("See the calls") }
@@ -93,12 +94,12 @@ fun HowItWorksScreen(
                 KeyValueRow("Version", state.version)
                 KeyValueRow("Extraction model", state.llmModel)
                 KeyValueRow("Transcription model", state.asrModel)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 ButtonRow {
                     StatusPill(if (state.hasLlmKey) "Extraction key set" else "No extraction key", state.hasLlmKey)
                     StatusPill(if (state.hasAsrKey) "Transcription key set" else "No transcription key", state.hasAsrKey)
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 KeyValueRow("Tasks stored", state.storedTasks.toString())
                 KeyValueRow("Captures stored", state.storedCaptures.toString())
                 KeyValueRow("Model calls kept", state.storedModelCalls.toString())
@@ -107,7 +108,7 @@ fun HowItWorksScreen(
             state.stages.forEach { stage ->
                 SectionCard(title = stage.name, subtitle = stage.summary) {
                     stage.rules.forEachIndexed { index, rule ->
-                        if (index > 0) Spacer(Modifier.height(16.dp))
+                        if (index > 0) Spacer(Modifier.height(Space.edge))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                             Text(
                                 rule.title,
@@ -116,7 +117,7 @@ fun HowItWorksScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             rule.value?.takeIf { it.length <= SHORT_VALUE }?.let { value ->
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(Space.snug))
                                 Text(
                                     value,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -158,7 +159,7 @@ fun HowItWorksScreen(
                         "the real pipeline end to end and names the stage that failed.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 ButtonRow {
                     PlainButton(onClick = onOpenModelCalls) { Text("Model calls") }
                     PlainButton(onClick = onOpenLog) { Text("Activity log") }

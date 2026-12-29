@@ -47,6 +47,7 @@ import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -93,8 +94,8 @@ fun BrainDumpSheet(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
+                .padding(horizontal = Space.card)
+                .padding(bottom = Space.breath),
         ) {
             Text("Brain dump", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             val items = state.items
@@ -105,7 +106,7 @@ fun BrainDumpSheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 OutlinedTextField(
                     value = state.text,
                     onValueChange = vm::setText,
@@ -122,8 +123,8 @@ fun BrainDumpSheet(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.height(Space.step))
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.step), verticalAlignment = Alignment.CenterVertically) {
                     PlainButton(
                         onClick = { runCatching { dictate.launch(dictationIntent) }.onFailure { dictationFailed = true } },
                         modifier = Modifier.weight(1f),
@@ -146,7 +147,7 @@ fun BrainDumpSheet(
                 }
                 items.forEachIndexed { i, item ->
                     val on = i !in state.skipped
-                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = Space.tight)) {
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { vm.toggle(i) },
                             verticalAlignment = Alignment.CenterVertically,
@@ -167,7 +168,7 @@ fun BrainDumpSheet(
                         if (on) {
                             FlowRow(
                                 Modifier.padding(start = 48.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(Space.snug),
                             ) {
                                 FilterChip(selected = item.today, onClick = { vm.toggleToday(i) }, label = { Text("Today") })
                                 state.areas.forEach { area ->
@@ -181,9 +182,9 @@ fun BrainDumpSheet(
                         }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 val count = items.size - state.skipped.size
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.step)) {
                     TextButton(onClick = vm::backToText, modifier = Modifier.weight(1f)) { Text("Back to text") }
                     Button(
                         onClick = vm::add,

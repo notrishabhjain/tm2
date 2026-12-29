@@ -3,6 +3,7 @@ package com.taskmind.ui.design
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.taskmind.ui.theme.ThemePrefs
 
 /**
  * The measurements every screen shares.
@@ -15,6 +16,9 @@ import androidx.compose.ui.unit.dp
  * One scale, used everywhere, is most of the fix.
  */
 object Space {
+    /** The person chooses compact or roomy in Settings; a change redraws every screen. */
+    private fun fit(compact: Int, roomy: Int): Dp = (if (ThemePrefs.roomy) roomy else compact).dp
+
     /** Between a label and the thing it labels. */
     val hair: Dp = 4.dp
 
@@ -22,27 +26,30 @@ object Space {
     val seam: Dp = 1.dp
 
     /** Inside a row: icon to text, chip to chip. */
-    val tight: Dp = 4.dp
+    val tight: Dp get() = fit(4, 4)
 
     /** Between lines of related text. */
-    val snug: Dp = 8.dp
+    val snug: Dp get() = fit(6, 8)
 
     /** The default gap between siblings. */
-    val step: Dp = 12.dp
+    val step: Dp get() = fit(8, 12)
 
-    /** Screen margins, and the inside of a card. */
-    val edge: Dp = 16.dp
+    /** Screen margins. */
+    val edge: Dp get() = fit(12, 16)
+
+    /** Inside a card. */
+    val card: Dp get() = fit(14, 20)
 
     /** Between one group and the next. */
-    val section: Dp = 24.dp
+    val section: Dp get() = fit(16, 24)
 
     /** Above a section header that follows content. */
-    val breath: Dp = 32.dp
+    val breath: Dp get() = fit(24, 32)
 
     /** Clears a floating action button at the end of a list. */
     val listBottom: Dp = 96.dp
 
-    val screen = PaddingValues(horizontal = edge)
+    val screen get() = PaddingValues(horizontal = edge)
 }
 
 /**
@@ -57,13 +64,13 @@ object Radius {
     val inner: Dp = 4.dp
 
     /** Small marks and menus. */
-    val chip: Dp = 10.dp
+    val chip: Dp get() = if (ThemePrefs.roomy) 10.dp else 8.dp
 
     /** Text fields. */
-    val field: Dp = 14.dp
-    val row: Dp = 20.dp
-    val card: Dp = 28.dp
-    val sheet: Dp = 28.dp
+    val field: Dp get() = if (ThemePrefs.roomy) 14.dp else 12.dp
+    val row: Dp get() = if (ThemePrefs.roomy) 20.dp else 16.dp
+    val card: Dp get() = if (ThemePrefs.roomy) 28.dp else 20.dp
+    val sheet: Dp get() = if (ThemePrefs.roomy) 28.dp else 24.dp
 
     /** Fully round: pills, avatars, every button. */
     val pill: Dp = 100.dp
@@ -75,4 +82,10 @@ object Radius {
  */
 object Touch {
     val min: Dp = 48.dp
+
+    /** How tall a button looks. Android still keeps [min] of room to press around it. */
+    val button: Dp get() = if (ThemePrefs.roomy) 48.dp else 40.dp
+
+    /** A line of a list. */
+    val row: Dp get() = if (ThemePrefs.roomy) 64.dp else 52.dp
 }

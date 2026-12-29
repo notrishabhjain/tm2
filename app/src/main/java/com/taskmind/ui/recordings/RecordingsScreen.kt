@@ -31,12 +31,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.core.CaptureState
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -106,7 +106,7 @@ fun RecordingsScreen(
                 .padding(padding)
                 .fillMaxSize(),
         ) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(Space.edge)) {
                 SectionCard(title = "New calls transcribe themselves") {
                     Text(
                         "Every call your dialer records from now on is transcribed and read " +
@@ -114,7 +114,7 @@ fun RecordingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     if (ui.cutoffMillis > 0) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         Text(
                             "Recordings made before ${STAMP.format(Date(ui.cutoffMillis))} are ignored, " +
                                 "so an old backlog is never uploaded.",
@@ -122,7 +122,7 @@ fun RecordingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.step))
                     Text(
                         buildString {
                             append("${ui.queuedCount} in the queue")
@@ -132,7 +132,7 @@ fun RecordingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (ui.failedCount > 0) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         PlainButton(onClick = viewModel::retryFailed) {
                             Text("Retry ${ui.failedCount} failed")
                         }
@@ -146,10 +146,10 @@ fun RecordingsScreen(
             }
 
             if (ui.selected.isNotEmpty()) {
-                Column(Modifier.padding(horizontal = 16.dp)) {
+                Column(Modifier.padding(horizontal = Space.edge)) {
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.step),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Button(onClick = viewModel::transcribeSelected, enabled = !ui.queueing) {
@@ -162,7 +162,7 @@ fun RecordingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.snug))
                 }
             }
 
@@ -172,7 +172,7 @@ fun RecordingsScreen(
                     "Reading the recording folders. Only recordings made since TaskMind was set " +
                         "up are listed, so this should be quick.",
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(Space.edge),
                 )
             } else if (ui.rows.isEmpty()) {
                 Text(
@@ -182,7 +182,7 @@ fun RecordingsScreen(
                         "recording is on in your phone app, and that TaskMind has All Files Access " +
                         "or a folder chosen in Settings.",
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(Space.edge),
                 )
             } else {
                 LazyColumn(Modifier.fillMaxSize()) {
@@ -202,11 +202,11 @@ private fun RecordingItem(row: RecordingRow, onToggle: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Space.edge, vertical = Space.step),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = row.selected, onCheckedChange = { onToggle() })
-        Column(Modifier.padding(start = 8.dp)) {
+        Column(Modifier.padding(start = Space.snug)) {
             Text(row.name, style = MaterialTheme.typography.bodyMedium)
             Text(
                 buildString {

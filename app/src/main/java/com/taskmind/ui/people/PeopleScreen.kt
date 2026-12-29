@@ -154,7 +154,7 @@ private fun PersonLine(person: Standing.Person, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .heightIn(min = 64.dp)
+            .heightIn(min = com.taskmind.ui.design.Touch.row)
             .padding(horizontal = Space.step, vertical = Space.snug),
         verticalAlignment = Alignment.CenterVertically,
     ) {

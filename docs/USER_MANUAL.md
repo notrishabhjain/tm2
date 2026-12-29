@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 29, 2026 · @RJ · For TaskMind 1.51.0
+Dec 29, 2026 · @RJ · For TaskMind 1.52.0
 
 ## Welcome
 
@@ -61,7 +61,7 @@ Install TaskMind once from GitHub; after that it updates itself. Setup takes abo
 1. **Settings, You and your chats, About you.** Your role, the people who matter, current work, and what to ignore. Every AI call reads it.
 2. **Settings, Routines and categories.** Rename or add categories (Work, Personal, Job, Home, Money, Health, Family) and add the bills and renewals that repeat.
 3. **Settings, Email.** Leave mail-app notifications on, or connect your mailbox for full email.
-4. **Settings, Reminders and look.** Turn on the morning brief, the evening wrap-up and *Today's meetings in the morning brief*. That last switch asks for calendar access, which meeting prep and day planning also use.
+4. **Settings, Reminders and swipes.** Turn on the morning brief, the evening wrap-up and *Today's meetings in the morning brief*. That last switch asks for calendar access, which meeting prep and day planning also use.
 5. **Open the Twin tab** and tap **Plan my day** once, to see what it does.
 
 ### Updates
@@ -86,7 +86,13 @@ Each person's page shows what you owe each other, their calls in the last 30 day
 ### Outside the app
 
 - **Home-screen widget.** Your list with Today first, a tick to finish a task, **+** for a new task, a microphone for a brain dump, and an Inbox badge.
-- **Light or dark.** TaskMind follows your phone. To fix it one way, open **Settings, Reminders and look, Appearance** and tap **Light** or **Dark**; it changes at once. From 1.51 the app no longer takes its colours from your wallpaper, so the phone, the web page and PM all match.
+- **Look.** From 1.52 you choose how the app looks, in **Settings, Look**. Every choice shows at once:
+  - **Colour:** Plum, Indigo, Blue, Teal, Green or Graphite. Red, amber and green for late, waiting and done never change.
+  - **Text size:** Small, Medium, Large or Extra large. Your phone's own text size still works on top.
+  - **Spacing:** Compact fits more on the screen. Roomy leaves more air.
+  - **Light or dark:** the same as your phone, or fixed one way.
+
+  Medium and Compact are where it starts, so more fits than before. **Large** with **Roomy** gives the 1.51 size back. Colour and text size also change the home-screen widget. The choice stays on this phone; the web page has its own.
 - **Launcher shortcuts.** Long-press the TaskMind icon for **Brain dump**, **Inbox** and **Plan my day**.
 - **Share to TaskMind.** From any app, share text or screenshots to TaskMind to pull tasks out of them.
 - **Notifications.** New tasks, reminders, the morning brief, the evening wrap-up, the Sunday review, meeting prep, after-meeting and after-call prompts, and who to chase. Most carry buttons, so you can act without opening the app. *Reminders, notifications and the widget* lists them all.
@@ -135,7 +141,7 @@ Read it top to bottom: every capture passes the same checks, and even the confid
 | Email | Mail-app notifications, and optionally your whole mailbox | Settings, Email |
 | Your voice and typing | A brain dump: say or paste everything at once | Tasks tab, microphone |
 | Screenshots and shared text | Anything you share to TaskMind, saved as one task for you to check | Share sheet (job posts, links, posts, screenshots), or Settings, Calls, Import |
-| Meetings | A prompt after each meeting to say what was agreed | Settings, Reminders and look |
+| Meetings | A prompt after each meeting to say what was agreed | Settings, Reminders and swipes |
 | Typed | The task editor, the widget's +, quick add | Tasks tab, + |
 
 ### What happens to each one
@@ -279,7 +285,7 @@ In Agenda, **Move to today** beside Overdue brings every late task to today in o
 ### Acting on tasks
 
 - **Tick** a task to complete it. A repeating task creates its next one when you do.
-- **Swipe** a row left or right to complete it, delete it or snooze it a day. From 1.42 this works on every task on Today (your day, suggestions and Waiting on), in Tasks and on a person's page; the **To decide** card and the Inbox swipe right to add and left to drop. The row follows your finger and the action's colour shows underneath. Once it has gone far enough, about a third of the way across, the colour deepens and the phone gives a short buzz: let go and it happens. Let go before that and nothing happens. A quick flick works too. Choose what each direction does in **Settings, Reminders and look, Swipe on a task**. With TalkBack, the same actions are in the row's actions menu.
+- **Swipe** a row left or right to complete it, delete it or snooze it a day. From 1.42 this works on every task on Today (your day, suggestions and Waiting on), in Tasks and on a person's page; the **To decide** card and the Inbox swipe right to add and left to drop. The row follows your finger and the action's colour shows underneath. Once it has gone far enough, about a third of the way across, the colour deepens and the phone gives a short buzz: let go and it happens. Let go before that and nothing happens. A quick flick works too. Choose what each direction does in **Settings, Reminders and swipes, Swipe on a task**. With TalkBack, the same actions are in the row's actions menu.
 - **Long-press** to select several, on Today and in Tasks. Then complete or delete them together, put them on today's list, or tap **Select all** to take every task shown.
 - **Tap a name or badge** under a task to open that person's page. Tap a section heading (**Your day**, **Waiting on**, **To decide**) to open the full list behind it. On a task, the date chip opens the date, and the source opens the person.
 
@@ -374,7 +380,7 @@ At most five tasks make the Focus picks. A task that has sat untouched for weeks
 | 18:30 | **Evening wrap-up and digest**: what is still open from today and today's list, how many maybes wait, and how many messages may have been missed | **Move all to tomorrow**, **Look at N maybes**, and **Did I miss anything?** |
 | Sunday 18:00 | **Weekly review**: what got done, what has been open longest, who asks the most, stale tasks, rule ideas | Five minutes of tidying |
 
-Turn each one on or off in **Settings, Reminders and look**. A brief with nothing to say is not sent.
+Turn each one on or off in **Settings, Reminders and swipes**. A brief with nothing to say is not sent.
 
 ### Moving what slipped
 
@@ -693,7 +699,7 @@ With calendar access on, TaskMind brings each meeting's open items to you 30 min
 
 ### Turn it on
 
-**Settings, Reminders and look**, switch on **Today's meetings in the morning brief**, and allow calendar access when Android asks. That one switch covers the brief, the meeting prompts and the Twin's planning.
+**Settings, Reminders and swipes**, switch on **Today's meetings in the morning brief**, and allow calendar access when Android asks. That one switch covers the brief, the meeting prompts and the Twin's planning.
 
 ### What you get
 
@@ -745,7 +751,7 @@ Set your own reminder on the task screen under **When**, with **Remind me**. A s
 
 Each new-task notification shows where it was heard (WhatsApp, Call, Email) and when. Two or more bundle under one line, *3 new tasks*, that lists them; each still has its own buttons when you expand the bundle. A task you settle in the app, from Done to Drop, takes its notification with it, so the shade only holds what is still waiting for you.
 
-The brief, the wrap-up, the weekly review and the 11:30 chase reminder (**Remind me to chase people**) are switched on or off in **Settings, Reminders and look**. Android's own notification settings for TaskMind control sound and vibration per kind. From 1.38 each kind has its own category there: **Tasks captured**, **Priority tasks**, **Reminders** (with meeting prep), **Follow-ups** (who to chase, and "anything you agreed?" after a call or meeting), **Caller briefing**, **Daily brief** and **App updates**.
+The brief, the wrap-up, the weekly review and the 11:30 chase reminder (**Remind me to chase people**) are switched on or off in **Settings, Reminders and swipes**. Android's own notification settings for TaskMind control sound and vibration per kind. From 1.38 each kind has its own category there: **Tasks captured**, **Priority tasks**, **Reminders** (with meeting prep), **Follow-ups** (who to chase, and "anything you agreed?" after a call or meeting), **Caller briefing**, **Daily brief** and **App updates**.
 
 ### The home-screen widget
 
@@ -755,7 +761,7 @@ Long-press your home screen, choose Widgets, and drag **TaskMind** out.
 - The top line counts what is overdue and due today. **N in Inbox** opens the Inbox.
 - Tick a row to complete it; tap it to open the task.
 - **+** opens a new task; the microphone opens a brain dump.
-- Eight tasks show at a time, with arrows to page. Turn on **Scroll the widget** in **Settings, Reminders and look** to scroll instead.
+- Eight tasks show at a time, with arrows to page. Turn on **Scroll the widget** in **Settings, Reminders and swipes** to scroll instead.
 
 ### Launcher shortcuts
 
@@ -954,6 +960,7 @@ From 1.40 the web page looks and works like the phone, with the same four tabs: 
   - Tick a task off or reopen it. Open one to see who said it and their words, and to switch **Whose move** between **Mine** and theirs.
   - From an open task you can also **Edit** it (title, notes, due date and priority), put it **On today's list** or take it off, or **Delete** it.
 - Each person has the same initials and badge colour as on the phone.
+- **Look:** press your initial at the top right, then **Look**, to choose colour, text size, spacing, and light or dark for that browser.
 - **Theirs** and **Mine** reach the phone at its next sync, where the title is reworded to match (*Priya to send the revised quote*).
 - The **Ask** tab asks your Twin from the laptop. Type a question (or tap a suggestion) and press **Ask**. Your phone picks it up, usually within a minute while it is on and online, answers it with everything it knows (your tasks, calendar, matters and memory), and the answer appears on the page with the tasks it names and, under **From your messages**, the short snippets it used. Changes the Twin suggests are applied on the phone, never from the web: ask again in the phone's Twin tab to review them. Needs `schema_v6.sql` (the page says so if it has not been run).
 
@@ -1204,7 +1211,8 @@ The backup holds tasks only, so redo any settings you had changed. For whoever m
 | Check nothing slipped through | Inbox, bottom of the list, **Did I miss anything?** |
 | Find an old conversation | Ask the Twin, with **Search my messages when I ask** on |
 | Check it is working | Settings, Advanced, **Health and diagnostics** |
-| Change what the swipes do | Settings, Reminders and look, **Swipe on a task** |
+| Change colour, text size or spacing | Settings, **Look** |
+| Change what the swipes do | Settings, Reminders and swipes, **Swipe on a task** |
 | Start over with nothing in it | Settings, Privacy and security, Keeping and deleting, Erase everything |
 
 ### Glossary

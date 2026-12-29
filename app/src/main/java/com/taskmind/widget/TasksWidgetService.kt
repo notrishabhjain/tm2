@@ -63,11 +63,7 @@ private class TasksWidgetFactory(private val context: Context) : RemoteViewsServ
         val overdue = due != null && due < now
 
         views.setTextViewText(R.id.item_title, task.title)
-        views.setInt(
-            R.id.item_accent,
-            "setBackgroundColor",
-            context.getColor(if (overdue) R.color.widget_overdue else R.color.widget_accent),
-        )
+        WidgetLook.row(context, views, R.id.item_title, R.id.item_meta, R.id.item_done, R.id.item_accent, overdue)
 
         val meta = buildList {
             due?.let { add((if (overdue) "Late · " else "") + WidgetFormat.shortDate(it, now)) }

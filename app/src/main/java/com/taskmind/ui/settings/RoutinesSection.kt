@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.core.Recurrence
 import com.taskmind.core.Routines
@@ -30,6 +29,7 @@ import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 import com.taskmind.ui.tasks.WhenFields
 
@@ -63,7 +63,7 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
             )
         }
         routines.forEach { task ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = Space.tight), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(task.title, style = MaterialTheme.typography.bodyMedium)
                     Text(
@@ -85,9 +85,9 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
             return@SectionCard
         }
 
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        HorizontalDivider(Modifier.padding(vertical = Space.snug))
         Text("Start from", style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
             Routines.PRESETS.forEach { p ->
                 FilterChip(
                     selected = title == p.title,
@@ -101,7 +101,7 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = title,
             onValueChange = { title = it.take(80) },
@@ -109,14 +109,14 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Text("How often", style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
             Routines.Every.entries.forEach { e ->
                 FilterChip(selected = every == e, onClick = { every = e }, label = { Text(e.label) })
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         WhenFields(
             dueAt = due,
             onDueAt = { due = it },
@@ -124,22 +124,22 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
             onReminder = {},
             showReminder = false,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Text("Remind me", style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
             Routines.LEAD_CHOICES.forEach { d ->
                 FilterChip(selected = lead == d, onClick = { lead = d }, label = { Text(Routines.describeLead(d)) })
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Text("Category", style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
             settings.areas.forEach { a ->
                 FilterChip(selected = area == a, onClick = { area = if (area == a) null else a }, label = { Text(a) })
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Spacer(Modifier.height(Space.step))
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.step)) {
             TextButton(onClick = { adding = false }, modifier = Modifier.weight(1f)) { Text("Cancel") }
             Button(
                 onClick = {

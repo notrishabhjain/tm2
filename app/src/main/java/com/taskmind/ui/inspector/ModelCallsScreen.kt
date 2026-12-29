@@ -33,13 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.data.db.entity.InferenceCallEntity
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.EmptyState
 import com.taskmind.ui.components.StatusPill
 import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -95,8 +95,8 @@ fun ModelCallsScreen(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = Space.edge, vertical = Space.tight),
+                horizontalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 CallFilter.entries.forEach { option ->
                     FilterChip(
@@ -118,8 +118,8 @@ fun ModelCallsScreen(
             }
 
             LazyColumn(
-                contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = Space.snug),
+                verticalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 items(calls, key = { it.id }) { call ->
                     CallCard(
@@ -138,7 +138,7 @@ private fun CallCard(call: InferenceCallEntity, expanded: Boolean, onToggle: () 
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = Space.edge)
             .clickable(onClick = onToggle),
         colors = CardDefaults.cardColors(
             containerColor = if (call.ok) {
@@ -148,7 +148,7 @@ private fun CallCard(call: InferenceCallEntity, expanded: Boolean, onToggle: () 
             },
         ),
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(Space.edge)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -169,7 +169,7 @@ private fun CallCard(call: InferenceCallEntity, expanded: Boolean, onToggle: () 
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Text(
                 "${call.model}  at  ${call.baseUrl}",
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -186,13 +186,13 @@ private fun CallCard(call: InferenceCallEntity, expanded: Boolean, onToggle: () 
             // The diagnosis is the whole point on a failure, so it is never
             // hidden behind the expand toggle.
             call.diagnosis?.let { diagnosis ->
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Text("What this means", style = MaterialTheme.typography.labelLarge)
                 Text(diagnosis, style = MaterialTheme.typography.bodyMedium)
             }
 
             if (!expanded) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 Text(
                     "Tap to see the exact prompt and the raw reply",
                     style = MaterialTheme.typography.labelSmall,
@@ -211,9 +211,9 @@ private fun CallCard(call: InferenceCallEntity, expanded: Boolean, onToggle: () 
 
 @Composable
 private fun Block(title: String, body: String) {
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(Space.step))
     Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(Space.tight))
     Text(
         body,
         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),

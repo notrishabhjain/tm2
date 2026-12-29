@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.data.settings.Settings
 import com.taskmind.di.AppContainer
@@ -37,6 +36,7 @@ import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 import com.taskmind.work.Scheduler
 import kotlinx.coroutines.launch
@@ -83,9 +83,9 @@ fun EmailSection(settings: Settings) {
                 "Works with any account, including work mail in the Outlook app. No password needed.",
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         HorizontalDivider()
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         Text("Read your mailbox directly", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Text(
             "Each new mail in full, even with notifications off, and the promises you make in mail you " +
@@ -93,7 +93,7 @@ fun EmailSection(settings: Settings) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
 
         if (state.connected) {
             Text("Connected: ${state.address}", style = MaterialTheme.typography.bodyMedium)
@@ -108,7 +108,7 @@ fun EmailSection(settings: Settings) {
             } else if (state.lastResult.isNotBlank()) {
                 Text(state.lastResult, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             LabeledSwitch(
                 label = "Also read what I send",
                 checked = state.readSent,
@@ -122,9 +122,9 @@ fun EmailSection(settings: Settings) {
                 onCheckedChange = { on -> scope.launch { store.setOnlyToMe(on) } },
                 description = "Skips mail where you are not in To or Cc - lists and group aliases.",
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Space.tight))
             Text("Check every", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
                 EmailStore.INTERVALS.forEach { hours ->
                     FilterChip(
                         selected = state.intervalHours == hours,
@@ -138,7 +138,7 @@ fun EmailSection(settings: Settings) {
                     )
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             OutlinedTextField(
                 value = extra ?: state.extraAddresses,
                 onValueChange = { extra = it },
@@ -158,7 +158,7 @@ fun EmailSection(settings: Settings) {
                     }
                 }) { Text("Save addresses") }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             ButtonRow {
                 Button(
                     onClick = {
@@ -185,7 +185,7 @@ fun EmailSection(settings: Settings) {
                 }) { Text("Disconnect") }
             }
         } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
                 EmailStore.PROVIDERS.forEach { p ->
                     FilterChip(
                         selected = providerId == p.id,
@@ -222,7 +222,7 @@ fun EmailSection(settings: Settings) {
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
                 OutlinedTextField(
                     value = shownHost,
                     onValueChange = { host = it },
@@ -239,7 +239,7 @@ fun EmailSection(settings: Settings) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Button(
                 onClick = {
                     scope.launch {
@@ -266,11 +266,11 @@ fun EmailSection(settings: Settings) {
         }
 
         message?.let {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         Text(
             "Tip: in Gmail, give any mail the label \"TaskMind\" and it is read whatever it is. Work mail in " +
                 "Outlook or Microsoft 365 can be forwarded to the mailbox connected here; the forwarded " +

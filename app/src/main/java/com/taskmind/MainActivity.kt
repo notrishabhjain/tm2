@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.lifecycleScope
 import androidx.fragment.app.FragmentActivity
 import com.taskmind.di.AppContainer
@@ -55,6 +57,9 @@ class MainActivity : FragmentActivity() {
                 // The clock and the battery follow the app's own light or dark
                 // choice, which can differ from the phone's.
                 val dark = LocalRj.current.dark
+                // The ground behind Compose, seen while a screen is opening.
+                val ground = LocalRj.current.bg.toArgb()
+                LaunchedEffect(ground) { window.setBackgroundDrawable(ColorDrawable(ground)) }
                 LaunchedEffect(dark) {
                     enableEdgeToEdge(
                         statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },

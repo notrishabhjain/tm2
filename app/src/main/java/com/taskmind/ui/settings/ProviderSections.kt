@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import com.taskmind.core.ModelCatalog
 import com.taskmind.core.ProviderDiagnosis
 import com.taskmind.data.settings.Settings
@@ -34,6 +33,7 @@ import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /** Spec 20 - said plainly, once on onboarding and again here. */
@@ -47,7 +47,7 @@ internal fun PrivacySection(settings: Settings, viewModel: SettingsViewModel) {
                 "check your provider's terms.",
             style = MaterialTheme.typography.bodyMedium,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = settings.cloudConsent, onCheckedChange = viewModel::setCloudConsent)
             Text(
@@ -75,7 +75,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
     SectionCard(title = "Extraction provider", subtitle = "Any OpenAI-compatible /chat/completions endpoint.") {
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.snug),
         ) {
             Settings.LLM_PRESETS.forEach { (name, url) ->
                 FilterChip(
@@ -90,7 +90,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         OutlinedTextField(
             value = baseUrl,
             onValueChange = { baseUrl = it },
@@ -98,7 +98,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = model,
             onValueChange = { model = it },
@@ -107,7 +107,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             singleLine = true,
         )
         ProviderDiagnosis.settingsWarningFor(model)?.let { warning ->
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Text(
                 warning,
                 style = MaterialTheme.typography.bodySmall,
@@ -115,7 +115,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             )
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         TextButton(onClick = viewModel::loadModels, enabled = !ui.loadingModels) {
             Text(if (ui.loadingModels) "Asking the provider..." else "Show models this key can use")
         }
@@ -128,7 +128,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             for (candidate in ui.availableModels) {
                 ModelRow(
                     candidate = candidate,
@@ -138,7 +138,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = apiKey,
             onValueChange = { apiKey = it },
@@ -147,7 +147,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         ButtonRow {
             Button(onClick = {
                 viewModel.setLlm(baseUrl, model, apiKey.ifBlank { null })
@@ -160,7 +160,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             }
         }
         ui.llmTestResult?.let { result ->
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             StatusPill(if (result.ok) "OK" else "Failed", result.ok)
             Text(result.message, style = MaterialTheme.typography.bodySmall)
         }
@@ -180,7 +180,7 @@ internal fun BackupLlmSection(settings: Settings, ui: SettingsUiState, viewModel
             "The same request goes here at once, so nothing waits. OpenRouter by default.",
     ) {
         StatusPill(if (on) "Backup on" else "Backup off - no key saved", on)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = baseUrl,
             onValueChange = { baseUrl = it },
@@ -188,7 +188,7 @@ internal fun BackupLlmSection(settings: Settings, ui: SettingsUiState, viewModel
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = model,
             onValueChange = { model = it },
@@ -197,7 +197,7 @@ internal fun BackupLlmSection(settings: Settings, ui: SettingsUiState, viewModel
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = apiKey,
             onValueChange = { apiKey = it },
@@ -206,7 +206,7 @@ internal fun BackupLlmSection(settings: Settings, ui: SettingsUiState, viewModel
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         ButtonRow {
             Button(onClick = {
                 viewModel.setBackupLlm(baseUrl, model, apiKey.ifBlank { null })
@@ -222,7 +222,7 @@ internal fun BackupLlmSection(settings: Settings, ui: SettingsUiState, viewModel
             TextButton(onClick = viewModel::removeBackupKey) { Text("Turn the backup off (remove its key)") }
         }
         ui.backupTestResult?.let { result ->
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             StatusPill(if (result.ok) "OK" else "Failed", result.ok)
             Text(result.message, style = MaterialTheme.typography.bodySmall)
         }
@@ -244,7 +244,7 @@ internal fun AsrSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
     ) {
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.snug),
         ) {
             Settings.ASR_PRESETS.forEach { (name, presetProvider, config) ->
                 FilterChip(
@@ -258,7 +258,7 @@ internal fun AsrSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         OutlinedTextField(
             value = baseUrl,
             onValueChange = { baseUrl = it },
@@ -266,7 +266,7 @@ internal fun AsrSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = model,
             onValueChange = { model = it },
@@ -274,7 +274,7 @@ internal fun AsrSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = language,
             onValueChange = { language = it },
@@ -282,7 +282,7 @@ internal fun AsrSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         OutlinedTextField(
             value = apiKey,
             onValueChange = { apiKey = it },
@@ -291,7 +291,7 @@ internal fun AsrSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
         ButtonRow {
             Button(onClick = {
                 viewModel.setAsr(provider, baseUrl, model, language, apiKey.ifBlank { null })
@@ -304,11 +304,11 @@ internal fun AsrSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             }
         }
         ui.asrTestResult?.let { result ->
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             StatusPill(if (result.ok) "OK" else "Failed", result.ok)
             Text(result.message, style = MaterialTheme.typography.bodySmall)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         TextButton(onClick = viewModel::clearKeys) { Text("Clear both API keys") }
     }
 }
@@ -333,11 +333,11 @@ private fun ModelRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = usable, onClick = onSelect)
-            .padding(vertical = 8.dp),
+            .padding(vertical = Space.snug),
         verticalAlignment = Alignment.Top,
     ) {
         RadioButton(selected = selected, onClick = onSelect, enabled = usable)
-        Column(Modifier.padding(start = 4.dp)) {
+        Column(Modifier.padding(start = Space.tight)) {
             Text(
                 candidate.id,
                 style = MaterialTheme.typography.bodyMedium,
