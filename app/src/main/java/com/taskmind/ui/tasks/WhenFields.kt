@@ -11,10 +11,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -28,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.taskmind.core.DateResolver
 import com.taskmind.core.SmartReminder
 import com.taskmind.ui.components.DateFormats
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.TextButton
 import java.time.Instant
 import java.time.ZoneOffset
 

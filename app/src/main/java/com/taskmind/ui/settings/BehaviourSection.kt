@@ -3,14 +3,13 @@ package com.taskmind.ui.settings
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import com.taskmind.reminders.CalendarToday
 import com.taskmind.reminders.DailyBrief
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.FilterChip
 import com.taskmind.widget.TasksWidget
 import com.taskmind.widget.WidgetPaging
 import kotlinx.coroutines.launch
@@ -60,12 +60,12 @@ fun BehaviourSection() {
         subtitle = "What happens when you swipe a row left or right.",
     ) {
         Text("Swipe right", style = MaterialTheme.typography.labelLarge)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         ActionChips(state.swipeRight) { scope.launch { prefs.setSwipeRight(it) } }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Text("Swipe left", style = MaterialTheme.typography.labelLarge)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         ActionChips(state.swipeLeft) { scope.launch { prefs.setSwipeLeft(it) } }
 
         Spacer(Modifier.height(12.dp))

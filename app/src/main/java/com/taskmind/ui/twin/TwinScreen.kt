@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,8 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -32,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -41,7 +38,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,8 +52,12 @@ import com.taskmind.core.Journal
 import com.taskmind.core.Nudge
 import com.taskmind.data.repo.TwinJournal
 import com.taskmind.ui.components.DateFormats
+import com.taskmind.ui.design.AssistChip
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.Radius
 import com.taskmind.ui.design.Space
+import com.taskmind.ui.design.TextButton
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -125,7 +125,7 @@ fun TwinScreen(
                 // v1.39: the tab is called Ask, because that is what you do here.
                 title = { Text("Ask", style = androidx.compose.material3.MaterialTheme.typography.headlineMedium) },
                 actions = {
-                    androidx.compose.material3.TextButton(onClick = onSearchChats) { Text("Search my chats") }
+                    TextButton(onClick = onSearchChats) { Text("Search my chats") }
                 },
             )
         },
@@ -173,16 +173,10 @@ fun TwinScreen(
                 OutlinedTextField(
                     value = state.input,
                     onValueChange = viewModel::setInput,
-                    placeholder = { Text("Ask or tell me anything - \"move the bank visit to Friday\"") },
+                    label = { Text("Ask or tell me anything") },
                     modifier = Modifier.weight(1f),
                     minLines = 1,
                     maxLines = 4,
-                    shape = RoundedCornerShape(Radius.card),
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    ),
                 )
                 IconButton(onClick = { runCatching { dictate.launch(dictation) } }) {
                     Icon(Icons.Filled.Mic, contentDescription = "Speak")
@@ -214,7 +208,7 @@ fun TwinScreen(
                 Card("Proposed changes") {
                     state.proposals.forEachIndexed { i, p ->
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { viewModel.toggle(i) },
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { viewModel.toggle(i) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(checked = p.checked, onCheckedChange = { viewModel.toggle(i) })
@@ -242,7 +236,7 @@ fun TwinScreen(
                     chase.forEach { c ->
                         Row(Modifier.fillMaxWidth().padding(vertical = Space.tight), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(c.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(c.title, style = MaterialTheme.typography.bodyMedium)
                                 Text(
                                     c.person + "  ·  " + if (c.overdue(now)) "was due ${DateFormats.due(c.dueAt)}" else "promised ${Nudge.ago(c.since, now)}",
                                     style = MaterialTheme.typography.bodySmall,
@@ -344,7 +338,7 @@ private fun Card(title: String, content: @Composable () -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+        Column(Modifier.padding(20.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(Space.snug))
             content()
@@ -356,7 +350,7 @@ private fun Card(title: String, content: @Composable () -> Unit) {
 private fun HistoryRow(entry: Journal.Entry, onUndo: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = Space.tight), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(entry.summary, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(entry.summary, style = MaterialTheme.typography.bodyMedium)
             Text(
                 Instant.ofEpochMilli(entry.at).atZone(com.taskmind.core.DateResolver.IST).format(WHEN) + "  ·  " + when (entry.source) {
                     TwinJournal.SOURCE_TWIN -> "you, with the twin"

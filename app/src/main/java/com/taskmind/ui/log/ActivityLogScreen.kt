@@ -1,5 +1,6 @@
 package com.taskmind.ui.log
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,20 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +34,8 @@ import com.taskmind.core.LogLevel
 import com.taskmind.core.Stage
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.EmptyState
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.TextButton
 
 /**
  * Spec 15 - the activity log.
@@ -84,14 +84,14 @@ fun ActivityLogScreen(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 LogLevel.entries.forEach { option ->
                     FilterChip(
                         selected = level == option,
                         onClick = { viewModel.setLevel(option) },
-                        label = { Text(option.name) },
+                        label = { Text(DateFormats.word(option.name)) },
                     )
                 }
             }
@@ -100,7 +100,7 @@ fun ActivityLogScreen(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(selected = stage == null, onClick = { viewModel.setStage(null) }, label = { Text("All stages") })
@@ -108,7 +108,7 @@ fun ActivityLogScreen(
                     FilterChip(
                         selected = stage == option,
                         onClick = { viewModel.setStage(if (stage == option) null else option) },
-                        label = { Text(option) },
+                        label = { Text(DateFormats.word(option)) },
                     )
                 }
             }
@@ -116,7 +116,7 @@ fun ActivityLogScreen(
             if (entries.isEmpty()) {
                 EmptyState(
                     title = "Nothing logged at this level",
-                    body = "Try DEBUG to see every decision, including the ones that rejected a message.",
+                    body = "Try Debug to see every decision, including the ones that rejected a message.",
                     icon = Icons.Outlined.Article,
                 )
                 return@Scaffold
@@ -126,7 +126,7 @@ fun ActivityLogScreen(
                 items(entries, key = { it.id }) { entry ->
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(
-                            "${DateFormats.timestamp(entry.timestamp)}  ${entry.level.name}  ${entry.stage}",
+                            "${DateFormats.timestamp(entry.timestamp)} · ${DateFormats.word(entry.level.name)} · ${DateFormats.word(entry.stage)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = when (entry.level) {
                                 LogLevel.ERROR -> MaterialTheme.colorScheme.error

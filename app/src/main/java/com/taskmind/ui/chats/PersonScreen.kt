@@ -2,6 +2,7 @@
 
 package com.taskmind.ui.chats
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,9 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,19 +39,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.background
-import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.contacts.ContactLookup
 import com.taskmind.data.db.entity.TaskEntity
 import com.taskmind.data.memory.MemoryStore
 import com.taskmind.ui.components.DateFormats
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.PersonBadge
 import com.taskmind.ui.design.Radius
 import com.taskmind.ui.design.SectionHeader
 import com.taskmind.ui.design.Space
+import com.taskmind.ui.design.TextButton
 import com.taskmind.ui.design.personColors
 import com.taskmind.ui.design.taskMeta
+import kotlinx.coroutines.launch
 
 /**
  * One person (v1.32, redrawn in v1.39): what is open between you, your calls
@@ -321,7 +321,7 @@ private fun TaskGroup(
     ) {
         Column {
             tasks.forEachIndexed { i, task ->
-                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer)
+                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 androidx.compose.runtime.key(task.id) {
                 com.taskmind.ui.tasks.SwipeableTaskRow(
                     rightAction = swipeRight,
@@ -341,10 +341,10 @@ private fun TaskGroup(
                         .padding(horizontal = Space.edge, vertical = Space.snug + 2.dp),
                     verticalArrangement = Arrangement.spacedBy(Space.hair),
                 ) {
-                    Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                     val meta = taskMeta(task)
                     if (meta.isNotBlank()) {
-                        Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 }
@@ -363,7 +363,7 @@ private fun ChatFacts(c: MemoryStore.ChatInfo) {
             ". Last on ${dateOf(c.last)}. The newest are below.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = 8.dp),
     )
 }
 
@@ -373,6 +373,6 @@ private fun Quiet(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = 6.dp),
+        modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = 8.dp),
     )
 }

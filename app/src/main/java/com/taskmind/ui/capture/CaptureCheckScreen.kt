@@ -21,9 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +30,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,10 +46,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.core.CapturePulse
 import com.taskmind.core.RelativeTime
 import com.taskmind.data.db.entity.ReviewItemEntity
+import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.PersonBadge
+import com.taskmind.ui.design.PlainButton
 import com.taskmind.ui.design.Radius
 import com.taskmind.ui.design.SectionHeader
 import com.taskmind.ui.design.Space
+import com.taskmind.ui.design.TextButton
 
 /**
  * "Not yet tasks" (v1.41): what TaskMind has that is not on your list, and
@@ -320,7 +320,7 @@ private fun CaptureRow(
                     .heightIn(min = 32.dp)
                     .clickable(enabled = person != null) { person?.let(onOpenPerson) },
             ) {
-                PersonBadge(item.who, size = 28.dp)
+                PersonBadge(item.who, size = 32.dp)
                 Spacer(Modifier.width(Space.snug))
                 Text(item.who, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Text(
@@ -338,8 +338,6 @@ private fun CaptureRow(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = Space.tight),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
             if (actions != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) { actions() }
@@ -358,20 +356,18 @@ private fun SetAsideRow(item: ReviewItemEntity, onAdd: () -> Unit, onOpenPerson:
     ) {
         Row(Modifier.padding(start = Space.edge, end = Space.snug, top = Space.step, bottom = Space.step), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 val line = listOfNotNull(who, item.reasoning?.take(120)).joinToString(" · ")
                 if (line.isNotBlank()) {
                     Text(
                         line,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clickable(enabled = who != null && !who.contains(" in ")) { who?.let(onOpenPerson) },
                     )
                 }
             }
-            FilledTonalButton(onClick = onAdd) { Text("Add") }
+            PlainButton(onClick = onAdd) { Text("Add") }
         }
     }
 }

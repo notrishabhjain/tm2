@@ -8,14 +8,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -26,6 +22,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.taskmind.contacts.ContactLookup
 import com.taskmind.data.repo.TwinBrain
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
 
 /**
  * A nudge, ready to send - by the user. TaskMind opens WhatsApp or the mail
@@ -84,7 +84,7 @@ fun NudgeSheet(
                         if (ContactLookup.whatsappWithText(context, draft.phone, draft.text)) onSent("WhatsApp")
                     }) { Text(if (draft.phone != null) "Open in WhatsApp" else "WhatsApp…") }
                 }
-                OutlinedButton(onClick = {
+                PlainButton(onClick = {
                     ContactLookup.share(context, draft.text)
                     onSent("shared")
                 }) { Text("Share…") }

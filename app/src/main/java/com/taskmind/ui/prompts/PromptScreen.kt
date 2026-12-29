@@ -12,18 +12,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +33,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.core.PromptKind
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.components.StatusPill
+import com.taskmind.ui.design.ButtonRow
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
 
 /**
  * Settings -> Prompts.
@@ -131,16 +132,16 @@ fun PromptScreen(
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         text.lineSequence().take(4).joinToString("\n"),
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ButtonRow {
                         Button(onClick = { viewModel.edit(kind) }) { Text("Read and edit") }
-                        OutlinedButton(onClick = { onShareText("${kind.title} prompt", text) }) {
+                        PlainButton(onClick = { onShareText("${kind.title} prompt", text) }) {
                             Text("Share")
                         }
                         if (edited) {
@@ -154,7 +155,7 @@ fun PromptScreen(
                 title = "Reset everything",
                 subtitle = "Puts every prompt back to the version that shipped with this build.",
             ) {
-                OutlinedButton(onClick = viewModel::resetAll) { Text("Reset all prompts") }
+                PlainButton(onClick = viewModel::resetAll) { Text("Reset all prompts") }
             }
         }
     }
@@ -215,9 +216,9 @@ private fun PromptEditor(
                     minLines = 18,
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ButtonRow {
                     Button(onClick = onSave, enabled = state.draftDiffersFromSaved) { Text("Save") }
-                    OutlinedButton(onClick = onRevertToDefault, enabled = !state.draftIsDefault) {
+                    PlainButton(onClick = onRevertToDefault, enabled = !state.draftIsDefault) {
                         Text("Load the default")
                     }
                 }

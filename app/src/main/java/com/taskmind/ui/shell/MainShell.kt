@@ -84,12 +84,12 @@ fun MainShell(
                                 Icon(icon, contentDescription = tab.label)
                             }
                         },
-                        label = { Text(tab.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+                        label = { Text(tab.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold) },
                         alwaysShowLabel = true,
                         colors = NavigationBarItemDefaults.colors(
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
                         ),
                     )
                 }

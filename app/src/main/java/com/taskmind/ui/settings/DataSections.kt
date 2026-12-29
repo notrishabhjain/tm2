@@ -4,12 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +20,9 @@ import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.KeyValueRow
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.PlainButton
 
 /** The two erase buttons under "Keeping and deleting". */
 internal enum class EraseKind(val question: String, val action: String) {
@@ -70,7 +70,7 @@ internal fun RetentionSection(
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             "They move to Inbox \u2192 Dropped rather than being deleted, so one you would " +
                 "have accepted can still be put back.",
@@ -94,13 +94,13 @@ internal fun RetentionSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = { onErase(EraseKind.CAPTURED) }, enabled = !busy) {
+        PlainButton(onClick = { onErase(EraseKind.CAPTURED) }, enabled = !busy) {
             Text("Erase messages and transcripts, keep tasks")
         }
         val dropped by viewModel.droppedTasks.collectAsStateWithLifecycle(initialValue = 0)
         if (dropped > 0) {
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { onErase(EraseKind.DROPPED) }, enabled = !busy) {
+            PlainButton(onClick = { onErase(EraseKind.DROPPED) }, enabled = !busy) {
                 Text(if (dropped == 1) "Delete 1 dropped task for good" else "Delete $dropped dropped tasks for good")
             }
         }
@@ -135,18 +135,18 @@ internal fun DataSection(
     onImport: () -> Unit,
 ) {
     SectionCard(title = "Your data") {
-        OutlinedButton(onClick = { viewModel.exportJson { onShareText("taskmind-export.json", it) } }) {
+        PlainButton(onClick = { viewModel.exportJson { onShareText("taskmind-export.json", it) } }) {
             Text("Export a backup")
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = onImport) { Text("Restore from a backup") }
+        PlainButton(onClick = onImport) { Text("Restore from a backup") }
         Spacer(Modifier.height(8.dp))
         KeyValueRow("Imports", "go through the same checks as everything else, so duplicates are skipped")
         LaunchedEffect(Unit) { viewModel.refreshSafetyCopy() }
         val copyAt by viewModel.safetyCopyAt.collectAsStateWithLifecycle()
         copyAt?.let { at ->
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = viewModel::restoreSafetyCopy) { Text("Put back tasks from the safety copy") }
+            PlainButton(onClick = viewModel::restoreSafetyCopy) { Text("Put back tasks from the safety copy") }
             Text(
                 "Made ${DateFormats.full(at)}, before your last import or erase. Only tasks missing now are added.",
                 style = MaterialTheme.typography.bodySmall,

@@ -1,9 +1,9 @@
 package com.taskmind.ui.design
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +30,9 @@ import com.taskmind.core.SourceType
 import com.taskmind.data.db.entity.TaskEntity
 import com.taskmind.intake.AlertCopy
 import com.taskmind.ui.components.DateFormats
+import com.taskmind.ui.design.TextButton
+import com.taskmind.ui.theme.LocalRj
+import com.taskmind.ui.theme.RjHue
 
 /**
  * The pieces the v1.39 screens share: a face for every person, section
@@ -37,31 +40,19 @@ import com.taskmind.ui.components.DateFormats
  * of where a task came from.
  */
 
-/** Badge colours as (light container, light ink, dark container, dark ink). */
-private val TONES = listOf(
-    listOf(0xFFFFD9C7, 0xFF5C1F00, 0xFF6E2C0E, 0xFFFFDBCC),
-    listOf(0xFFD6E3FF, 0xFF001B3E, 0xFF1F3A63, 0xFFD6E3FF),
-    listOf(0xFFF4C46C, 0xFF3D2600, 0xFF5B4200, 0xFFFDE7C4),
-    listOf(0xFFE9DDFF, 0xFF22005D, 0xFF43297A, 0xFFE9DDFF),
-    listOf(0xFFA7F2D6, 0xFF002114, 0xFF005138, 0xFFA7F2D6),
-    listOf(0xFFFFD8E4, 0xFF3E001D, 0xFF67233F, 0xFFFFD8E4),
-)
-
-/** A person's colours, the same on every screen. */
+/** A person's colours, the same on every screen and in the web app. */
 @Composable
 fun personColors(name: String): Pair<Color, Color> {
-    val tone = TONES[Initials.tone(name, TONES.size)]
-    return if (isSystemInDarkTheme()) {
-        Color(tone[2]) to Color(tone[3])
-    } else {
-        Color(tone[0]) to Color(tone[1])
-    }
+    val hue = RjHue.entries[Initials.tone(name, RjHue.entries.size)]
+    return if (LocalRj.current.dark) hue.softDark to hue.textDark else hue.soft to hue.text
 }
 
 /** A round badge with a person's initials. */
 @Composable
 fun PersonBadge(name: String, size: Dp = 32.dp, modifier: Modifier = Modifier) {
     val (bg, ink) = personColors(name)
+    // Sized in dp, not sp: the full name is always beside it.
+    val letters = with(LocalDensity.current) { maxOf(15f, size.value * 0.38f).dp.toSp() }
     Box(
         modifier
             .size(size)
@@ -73,10 +64,16 @@ fun PersonBadge(name: String, size: Dp = 32.dp, modifier: Modifier = Modifier) {
             Initials.of(name),
             color = ink,
             fontWeight = FontWeight.Bold,
-            fontSize = (size.value * 0.38f).sp,
+            fontSize = letters,
             maxLines = 1,
         )
     }
+}
+
+/** A person's colour alone, for a line that already says the name. */
+@Composable
+fun PersonDot(name: String, modifier: Modifier = Modifier) {
+    Box(modifier.size(8.dp).clip(CircleShape).background(personColors(name).second))
 }
 
 /** A section's heading: bold title, a quiet count or note, and at most one action. */
@@ -99,7 +96,8 @@ fun SectionHeader(
     ) {
         Row(
             Modifier
-                .weight(1f, fill = false)
+                .weight(1f)
+                .heightIn(min = if (onTitle != null) 48.dp else 32.dp)
                 .clip(RoundedCornerShape(Radius.chip))
                 .clickable(enabled = onTitle != null, onClickLabel = "Open $title") { onTitle?.invoke() }
                 .padding(horizontal = Space.tight, vertical = Space.hair),
@@ -119,7 +117,6 @@ fun SectionHeader(
                 )
             }
         }
-        Box(Modifier.weight(1f))
         if (action != null) {
             TextButton(onClick = onAction) { Text(action) }
         }
@@ -136,9 +133,9 @@ fun Pill(text: String, container: Color, content: Color, modifier: Modifier = Mo
         color = content,
         maxLines = 1,
         modifier = modifier
-            .clip(RoundedCornerShape(Radius.chip))
+            .clip(CircleShape)
             .background(container)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
     )
 }
 

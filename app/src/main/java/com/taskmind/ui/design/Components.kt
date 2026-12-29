@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -64,6 +66,7 @@ fun GroupHeader(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = if (accent == MaterialTheme.colorScheme.onSurfaceVariant) MaterialTheme.colorScheme.onSurface else accent,
+            modifier = Modifier.semantics { heading() },
         )
         if (count != null && count > 0) {
             Spacer(Modifier.width(Space.snug))
@@ -126,7 +129,7 @@ fun NavRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
             Spacer(Modifier.width(Space.edge))
@@ -190,7 +193,7 @@ fun RowDivider(inset: Boolean = true) {
             .fillMaxWidth()
             .padding(start = if (inset) 72.dp else Space.edge, end = Space.edge)
             .height(1.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
+            .background(MaterialTheme.colorScheme.outlineVariant),
     )
 }
 

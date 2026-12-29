@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1D5D4B</color>
+    <!-- The ground the app opens on, before Compose draws. -->
+    <color name="window_background">#F5F3F6</color>
 
     <!--
-      The widget draws on the launcher, not inside the app, so it cannot use
-      the Material theme. These mirror the light scheme in Theme.kt; the
-      night-qualified copy mirrors the dark one.
+      The widget and notifications are drawn outside the app, so they cannot
+      use the Compose theme. These mirror the light colours in RjTokens.kt;
+      the night-qualified copy mirrors the dark ones.
     -->
-    <color name="widget_surface">#F3FAF6</color>
-    <color name="widget_on_surface">#161D1A</color>
-    <color name="widget_on_surface_variant">#3F4945</color>
-    <color name="widget_accent">#1D5D4B</color>
-    <color name="widget_overdue">#BA1A1A</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_quiet">#EAE6ED</color>
+    <color name="widget_on_surface">#1E1A22</color>
+    <color name="widget_on_surface_variant">#5E5866</color>
+    <color name="widget_accent">#A8316F</color>
+    <color name="widget_overdue">#B3261E</color>
     <color name="widget_on_accent">#FFFFFF</color>
 </resources>

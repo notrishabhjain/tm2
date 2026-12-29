@@ -1,5 +1,7 @@
 package com.taskmind.ui.settings
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,19 +9,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +29,12 @@ import com.taskmind.core.ProviderDiagnosis
 import com.taskmind.data.settings.Settings
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.components.StatusPill
+import com.taskmind.ui.design.ButtonRow
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
 
 /** Spec 20 - said plainly, once on onboarding and again here. */
 @Composable
@@ -106,7 +107,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             singleLine = true,
         )
         ProviderDiagnosis.settingsWarningFor(model)?.let { warning ->
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 warning,
                 style = MaterialTheme.typography.bodySmall,
@@ -127,7 +128,7 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             for (candidate in ui.availableModels) {
                 ModelRow(
                     candidate = candidate,
@@ -147,14 +148,14 @@ internal fun LlmSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             visualTransformation = PasswordVisualTransformation(),
         )
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ButtonRow {
             Button(onClick = {
                 viewModel.setLlm(baseUrl, model, apiKey.ifBlank { null })
                 apiKey = ""
             }) {
                 Text("Save")
             }
-            OutlinedButton(onClick = viewModel::testLlm, enabled = !ui.testingLlm) {
+            PlainButton(onClick = viewModel::testLlm, enabled = !ui.testingLlm) {
                 Text(if (ui.testingLlm) "Testing..." else "Test connection")
             }
         }
@@ -206,14 +207,14 @@ internal fun BackupLlmSection(settings: Settings, ui: SettingsUiState, viewModel
             visualTransformation = PasswordVisualTransformation(),
         )
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ButtonRow {
             Button(onClick = {
                 viewModel.setBackupLlm(baseUrl, model, apiKey.ifBlank { null })
                 apiKey = ""
             }) {
                 Text("Save")
             }
-            OutlinedButton(onClick = viewModel::testBackupLlm, enabled = !ui.testingBackup) {
+            PlainButton(onClick = viewModel::testBackupLlm, enabled = !ui.testingBackup) {
                 Text(if (ui.testingBackup) "Testing..." else "Test backup")
             }
         }
@@ -291,14 +292,14 @@ internal fun AsrSection(settings: Settings, ui: SettingsUiState, viewModel: Sett
             visualTransformation = PasswordVisualTransformation(),
         )
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ButtonRow {
             Button(onClick = {
                 viewModel.setAsr(provider, baseUrl, model, language, apiKey.ifBlank { null })
                 apiKey = ""
             }) {
                 Text("Save")
             }
-            OutlinedButton(onClick = viewModel::testAsr, enabled = !ui.testingAsr) {
+            PlainButton(onClick = viewModel::testAsr, enabled = !ui.testingAsr) {
                 Text(if (ui.testingAsr) "Testing..." else "Test connection")
             }
         }
@@ -332,7 +333,7 @@ private fun ModelRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = usable, onClick = onSelect)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
         RadioButton(selected = selected, onClick = onSelect, enabled = usable)

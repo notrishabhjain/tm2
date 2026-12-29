@@ -1,8 +1,8 @@
 package com.taskmind.ui.tasks
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,24 +14,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -46,13 +44,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.taskmind.core.WeeklyReview
 import com.taskmind.core.Standing
+import com.taskmind.core.WeeklyReview
 import com.taskmind.data.db.entity.TaskEntity
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.design.CountPill
+import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.Radius
 import com.taskmind.ui.design.Space
+import com.taskmind.ui.design.TextButton
 import com.taskmind.ui.design.Touch
 
 /** A suggestion for today: the task, why it is suggested, and one tap to add it. */
@@ -67,7 +67,7 @@ internal fun SuggestRow(task: TaskEntity, reason: String?, onAdd: () -> Unit, on
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(task.title, style = MaterialTheme.typography.bodyLarge)
             val meta = listOfNotNull(reason, task.dueAt?.let { DateFormats.due(it) }, task.area)
             if (meta.isNotEmpty()) {
                 Text(
@@ -106,8 +106,6 @@ internal fun PersonRow(person: Standing.Person, onClick: () -> Unit) {
                 listOfNotNull(owed, person.next).joinToString(" - "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -173,8 +171,6 @@ internal fun BundleHeading(group: TaskBundles.Group, onCompleteAll: () -> Unit) 
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.width(Space.snug))
                 CountPill(group.tasks.size, MaterialTheme.colorScheme.primary)
@@ -183,8 +179,6 @@ internal fun BundleHeading(group: TaskBundles.Group, onCompleteAll: () -> Unit) 
                 text = group.bundle.reason,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         TextButton(onClick = onCompleteAll) { Text("Complete all") }

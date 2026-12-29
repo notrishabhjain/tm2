@@ -5,7 +5,6 @@
     <string name="widget_title">Pending</string>
     <string name="widget_add">+</string>
     <string name="widget_add_description">New task</string>
-    <string name="widget_dump">🎤</string>
     <string name="widget_dump_description">Brain dump: say everything on your mind</string>
     <string name="share_label">Find tasks</string>
     <string name="shortcut_dump_short">Brain dump</string>
@@ -18,5 +17,7 @@
     <string name="widget_tick">✓</string>
     <string name="widget_prev">‹</string>
     <string name="widget_next">›</string>
+    <string name="widget_prev_description">Earlier tasks</string>
+    <string name="widget_next_description">More tasks</string>
     <string name="widget_description">Your pending tasks, with anything waiting for approval.</string>
 </resources>

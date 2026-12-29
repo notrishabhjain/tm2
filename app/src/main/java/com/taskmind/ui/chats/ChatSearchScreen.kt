@@ -1,5 +1,6 @@
 package com.taskmind.ui.chats
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -39,9 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.data.memory.MemoryStore
+import com.taskmind.ui.design.OutlinedTextField
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -146,7 +146,7 @@ private fun HitRow(hit: ChatsViewModel.Hit, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -183,8 +183,8 @@ private fun Conversation(hit: ChatsViewModel.Hit, messages: List<MemoryStore.Mes
     // The hit itself: the first message at or after its time.
     val focus = messages.indexOfFirst { it.at >= hit.at }.coerceAtLeast(0)
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { Spacer(Modifier.height(8.dp)) }
         itemsIndexed(messages) { i, m -> Bubble(m, highlighted = i == focus) }
@@ -207,7 +207,7 @@ internal fun Bubble(m: MemoryStore.Message, highlighted: Boolean = false) {
                     },
                     RoundedCornerShape(12.dp),
                 )
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             if (!mine && m.isGroup) {
                 Text(m.sender, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)

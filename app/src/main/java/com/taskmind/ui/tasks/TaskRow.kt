@@ -18,7 +18,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import com.taskmind.ui.design.PersonBadge
+import com.taskmind.ui.design.PersonDot
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -79,7 +79,7 @@ internal fun TaskRow(
     // v1.40: rows sit on white, joined into one rounded block per section -
     // the outer corners round, the inner ones nearly square.
     val outer = Radius.card
-    val inner = 6.dp
+    val inner = Radius.inner
     val shape = RoundedCornerShape(
         topStart = if (first) outer else inner,
         topEnd = if (first) outer else inner,
@@ -152,8 +152,6 @@ internal fun TaskRow(
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 if (reason != null && !done) {
                     Text(
@@ -179,7 +177,7 @@ internal fun TaskRow(
                     ) {
                         task.dueAt?.let { due ->
                             Text(
-                                text = DateFormats.due(due),
+                                text = if (overdue && !done) "Late · " + DateFormats.due(due) else DateFormats.due(due),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (overdue && !done) FontWeight.Bold else FontWeight.Medium,
                                 color = if (overdue && !done) {
@@ -199,10 +197,10 @@ internal fun TaskRow(
                                         onOpenPerson(tag.value)
                                     },
                             ) {
-                                PersonBadge(tag.value, size = 18.dp)
-                                Spacer(Modifier.width(Space.tight))
+                                PersonDot(tag.value)
+                                Spacer(Modifier.width(Space.snug))
                                 Text(
-                                    tag.value.take(22),
+                                    tag.value,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -219,11 +217,10 @@ internal fun TaskRow(
     }
 }
 
-/** Overdue overrides priority: the deadline is the more urgent fact. */
+/** Late overrides priority: the deadline is the more urgent fact. */
 @Composable
 private fun priorityColor(priority: Priority, overdue: Boolean): Color = when {
     overdue -> MaterialTheme.colorScheme.error
-    priority == Priority.HIGH -> MaterialTheme.colorScheme.error.copy(alpha = 0.65f)
-    priority == Priority.MEDIUM -> MaterialTheme.colorScheme.primary
-    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+    priority == Priority.URGENT || priority == Priority.HIGH -> MaterialTheme.colorScheme.primary
+    else -> MaterialTheme.colorScheme.outline
 }

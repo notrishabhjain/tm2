@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -16,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -31,6 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.ui.components.KeyValueRow
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.components.StatusPill
+import com.taskmind.ui.design.ButtonRow
+import com.taskmind.ui.design.PlainButton
 
 /**
  * Settings -> How TaskMind decides.
@@ -81,9 +83,9 @@ fun HowItWorksScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onOpenPrompts) { Text("Read the prompts") }
-                    OutlinedButton(onClick = onOpenModelCalls) { Text("See the calls") }
+                ButtonRow {
+                    PlainButton(onClick = onOpenPrompts) { Text("Read the prompts") }
+                    PlainButton(onClick = onOpenModelCalls) { Text("See the calls") }
                 }
             }
 
@@ -92,7 +94,7 @@ fun HowItWorksScreen(
                 KeyValueRow("Extraction model", state.llmModel)
                 KeyValueRow("Transcription model", state.asrModel)
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ButtonRow {
                     StatusPill(if (state.hasLlmKey) "Extraction key set" else "No extraction key", state.hasLlmKey)
                     StatusPill(if (state.hasAsrKey) "Transcription key set" else "No transcription key", state.hasAsrKey)
                 }
@@ -105,7 +107,7 @@ fun HowItWorksScreen(
             state.stages.forEach { stage ->
                 SectionCard(title = stage.name, subtitle = stage.summary) {
                     stage.rules.forEachIndexed { index, rule ->
-                        if (index > 0) Spacer(Modifier.height(14.dp))
+                        if (index > 0) Spacer(Modifier.height(16.dp))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                             Text(
                                 rule.title,
@@ -113,7 +115,8 @@ fun HowItWorksScreen(
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.weight(1f),
                             )
-                            rule.value?.let { value ->
+                            rule.value?.takeIf { it.length <= SHORT_VALUE }?.let { value ->
+                                Spacer(Modifier.width(8.dp))
                                 Text(
                                     value,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -121,6 +124,15 @@ fun HowItWorksScreen(
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
+                        }
+                        // A long value squeezes the title off its line, so it goes under it.
+                        rule.value?.takeIf { it.length > SHORT_VALUE }?.let { value ->
+                            Text(
+                                value,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
                         if (rule.explanation.isNotBlank()) {
                             Text(
@@ -140,18 +152,21 @@ fun HowItWorksScreen(
                 Text(
                     "1. Model calls — did the request go out, and what came back? A failure here almost " +
                         "always explains itself.\n\n" +
-                        "2. Activity log — set it to DEBUG to see every decision, including which " +
+                        "2. Activity log — set it to Debug to see every decision, including which " +
                         "pre-filter rule rejected a message and what score the quote check got.\n\n" +
                         "3. Self-test, on the Status screen — pushes a made-up Hinglish message through " +
                         "the real pipeline end to end and names the stage that failed.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onOpenModelCalls) { Text("Model calls") }
-                    OutlinedButton(onClick = onOpenLog) { Text("Activity log") }
+                ButtonRow {
+                    PlainButton(onClick = onOpenModelCalls) { Text("Model calls") }
+                    PlainButton(onClick = onOpenLog) { Text("Activity log") }
                 }
             }
         }
     }
 }
+
+/** The longest value that sits beside its title. */
+private const val SHORT_VALUE = 16

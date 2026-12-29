@@ -4,7 +4,6 @@ package com.taskmind.ui.today
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +18,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,8 +34,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.taskmind.core.CapturePulse
 import com.taskmind.core.DateResolver
+import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.Radius
 import com.taskmind.ui.design.Space
+import com.taskmind.ui.design.TextButton
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -78,7 +78,7 @@ internal fun Header(initials: String, onOpenSettings: () -> Unit) {
     }
 }
 
-/** Capture is working: said quietly, in one green line. */
+/** Capture is working: said quietly, in one line. */
 @Composable
 internal fun Listening(onClick: () -> Unit) {
     // v1.41: tappable - it opens what was read and is not on the list.
@@ -88,8 +88,8 @@ internal fun Listening(onClick: () -> Unit) {
             .clip(RoundedCornerShape(Radius.pill))
             .background(MaterialTheme.colorScheme.secondaryContainer)
             .clickable(onClickLabel = "See what is not yet a task", onClick = onClick)
-            .heightIn(min = 36.dp)
-            .padding(horizontal = Space.step, vertical = 6.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = Space.step, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -101,14 +101,15 @@ internal fun Listening(onClick: () -> Unit) {
         Spacer(Modifier.width(Space.snug))
         Text(
             "Listening to your chats, calls and email",
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.weight(1f, fill = false),
             color = MaterialTheme.colorScheme.onSecondaryContainer,
         )
         Icon(
             androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -128,7 +129,7 @@ internal fun PulseCard(problem: CapturePulse.Problem, onOpen: () -> Unit, onActi
             .fillMaxWidth()
             .padding(horizontal = Space.edge, vertical = Space.snug),
     ) {
-        Column(Modifier.padding(Space.edge), verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+        Column(Modifier.padding(Space.edge), verticalArrangement = Arrangement.spacedBy(Space.snug)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(problem.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Icon(
@@ -162,7 +163,7 @@ internal fun LinkLine(text: String, onClick: () -> Unit) {
         Icon(
             androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }

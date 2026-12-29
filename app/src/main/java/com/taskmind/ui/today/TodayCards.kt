@@ -24,17 +24,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,10 +46,13 @@ import com.taskmind.core.WaitingOn
 import com.taskmind.data.db.entity.TaskEntity
 import com.taskmind.intake.AlertCopy
 import com.taskmind.ui.components.DateFormats
+import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.PersonBadge
 import com.taskmind.ui.design.Pill
+import com.taskmind.ui.design.PlainButton
 import com.taskmind.ui.design.Radius
 import com.taskmind.ui.design.Space
+import com.taskmind.ui.design.TextButton
 import com.taskmind.ui.design.captureLine
 import com.taskmind.ui.design.taskMeta
 
@@ -98,7 +98,7 @@ internal fun DecideCard(
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .offset(y = (-7).dp)
+                    .offset(y = (-6).dp)
                     .fillMaxWidth()
                     .padding(horizontal = Space.step)
                     .height(32.dp)
@@ -121,19 +121,18 @@ internal fun DecideCard(
                 act = onDrop,
             ),
             enabled = swipeEnabled,
-            inset = PaddingValues(bottom = if (behind > 0) 14.dp else 0.dp),
+            inset = PaddingValues(bottom = if (behind > 0) Space.step else 0.dp),
             corner = Radius.card,
         ) {
         Surface(
             onClick = onOpen,
             shape = RoundedCornerShape(Radius.card),
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            shadowElevation = 2.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = if (behind > 0) 14.dp else 0.dp),
+                .padding(bottom = if (behind > 0) Space.step else 0.dp),
         ) {
-            Column(Modifier.padding(Space.edge), verticalArrangement = Arrangement.spacedBy(Space.snug + 2.dp)) {
+            Column(Modifier.padding(Space.edge), verticalArrangement = Arrangement.spacedBy(Space.step)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -141,9 +140,9 @@ internal fun DecideCard(
                         .clickable(enabled = person != null, onClickLabel = "Open $who") { person?.let(onOpenPerson) },
                 ) {
                     if (who != null) {
-                        PersonBadge(who, size = 28.dp)
+                        PersonBadge(who, size = 32.dp)
                         Spacer(Modifier.width(Space.snug))
-                        Text(who, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(who, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
                         Text(
                             " · " + captureLine(task),
                             style = MaterialTheme.typography.labelLarge,
@@ -154,18 +153,16 @@ internal fun DecideCard(
                         Text(captureLine(task), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text(task.title, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(task.title, style = MaterialTheme.typography.titleLarge)
                 task.evidence?.takeIf { it.isNotBlank() }?.let { words ->
                     Text(
                         "“${words.take(200)}”",
                         style = MaterialTheme.typography.bodyMedium,
                         fontStyle = FontStyle.Italic,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug), verticalArrangement = Arrangement.spacedBy(Space.snug)) {
                     task.dueAt?.let {
                         val late = DateFormats.isOverdue(it)
                         Pill(
@@ -193,14 +190,14 @@ internal fun DecideCard(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.snug), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = onAdd, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text(if (theirs) "Keep" else "Add to list", maxLines = 1)
+                    Button(onClick = onAdd, modifier = Modifier.weight(1f)) {
+                        Text(if (theirs) "Keep" else "Add to list")
                     }
-                    FilledTonalButton(onClick = { onOwner(theirs) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text(if (theirs) "Mine" else "Theirs", maxLines = 1)
+                    PlainButton(onClick = { onOwner(theirs) }, modifier = Modifier.weight(1f)) {
+                        Text(if (theirs) "Mine" else "Theirs")
                     }
-                    TextButton(onClick = onDrop, modifier = Modifier.heightIn(min = 48.dp)) { Text("Not a task", maxLines = 1) }
                 }
+                TextButton(onClick = onDrop, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Not a task") }
             }
         }
         }
@@ -240,7 +237,7 @@ internal fun DayRow(
 ) {
     val late = task.dueAt?.let { DateFormats.isOverdue(it) } == true
     val outer = Radius.card
-    val inner = 6.dp
+    val inner = Radius.inner
     val shape = RoundedCornerShape(
         topStart = if (first) outer else inner,
         topEnd = if (first) outer else inner,
@@ -254,7 +251,7 @@ internal fun DayRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.edge)
-            .padding(bottom = 2.dp)
+            .padding(bottom = Space.seam)
             .clip(shape)
             .combinedClickable(onClick = onOpen, onLongClick = onLongClick, onLongClickLabel = "Select"),
     ) {
@@ -278,15 +275,13 @@ internal fun DayRow(
                 )
             }
             Column(Modifier.weight(1f).padding(vertical = Space.snug)) {
-                Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 val meta = taskMeta(task)
                 if (meta.isNotBlank()) {
                     Text(
                         meta,
                         style = MaterialTheme.typography.bodySmall,
                         color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -294,12 +289,12 @@ internal fun DayRow(
                 // Their badge opens their page: what else is open with them.
                 Box(
                     Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .clickable(onClickLabel = "Open $person") { onOpenPerson(person) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    PersonBadge(person, size = 28.dp)
+                    PersonBadge(person, size = 32.dp)
                 }
             }
         }
@@ -317,7 +312,7 @@ internal fun SuggestRow(
 ) {
     // v1.42: joined rows, one per item, the way "Your day" is drawn.
     val outer = Radius.card
-    val inner = 6.dp
+    val inner = Radius.inner
     val shape = RoundedCornerShape(
         topStart = if (first) outer else inner,
         topEnd = if (first) outer else inner,
@@ -330,7 +325,7 @@ internal fun SuggestRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.edge)
-            .padding(bottom = 2.dp)
+            .padding(bottom = Space.seam)
             .clip(shape)
             .clickable(onClick = onOpen),
     ) {
@@ -342,27 +337,27 @@ internal fun SuggestRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = Space.snug)) {
-            Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             val meta = reason ?: taskMeta(task)
             if (meta.isNotBlank()) {
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        FilledTonalButton(onClick = onAdd) { Text("Today") }
+        PlainButton(onClick = onAdd) { Text("Today") }
     }
     }
 }
 
-/** A promise owed to the user, in amber, with the nudge one tap away. */
+/** A promise owed to the user, with the nudge one tap away. */
 @Composable
 internal fun WaitingCard(task: TaskEntity, onOpen: () -> Unit, onNudge: () -> Unit, onOpenPerson: (String) -> Unit = {}) {
+    val big = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     val who = AlertCopy.from(task.sourceType, task.sourceLabel)
     val person = who?.takeIf { !it.contains(" in ") }
     Surface(
         onClick = onOpen,
         shape = RoundedCornerShape(Radius.card),
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.edge, vertical = Space.tight),
@@ -374,7 +369,7 @@ internal fun WaitingCard(task: TaskEntity, onOpen: () -> Unit, onNudge: () -> Un
             if (who != null) {
                 Box(
                     Modifier
-                        .size(44.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .clickable(enabled = person != null, onClickLabel = "Open $who") { person?.let(onOpenPerson) },
                     contentAlignment = Alignment.Center,
@@ -384,22 +379,22 @@ internal fun WaitingCard(task: TaskEntity, onOpen: () -> Unit, onNudge: () -> Un
                 Spacer(Modifier.width(Space.snug))
             }
             Column(Modifier.weight(1f)) {
-                Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(task.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Text(
                     taskMeta(task).ifBlank { "Promised to you" },
                     style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (big) {
+                    Spacer(Modifier.height(Space.snug))
+                    PlainButton(onClick = onNudge) { Text("Nudge") }
+                }
             }
-            Spacer(Modifier.width(Space.snug))
-            Button(
-                onClick = onNudge,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary,
-                ),
-            ) { Text("Nudge") }
+            // Large text needs the whole width, so the button goes below it.
+            if (!big) {
+                Spacer(Modifier.width(Space.snug))
+                PlainButton(onClick = onNudge) { Text("Nudge") }
+            }
         }
     }
 }
@@ -429,6 +424,7 @@ internal fun MaybeCard(item: com.taskmind.data.db.entity.ReviewItemEntity, onAdd
             item.evidence?.takeIf { it.isNotBlank() }?.let {
                 Text("\u201C$it\u201D", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic)
             }
+            Spacer(Modifier.height(Space.tight))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.snug), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = onAdd) { Text("Add") }
                 TextButton(onClick = onNo) { Text("Not a task") }

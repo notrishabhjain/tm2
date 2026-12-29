@@ -1,10 +1,11 @@
 package com.taskmind.ui.status
 
+import androidx.compose.foundation.layout.width
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,19 +16,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +42,9 @@ import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.KeyValueRow
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.components.StatusPill
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
 
 /**
  * Spec 18.8 - the status screen, permanently reachable from the task list.
@@ -166,11 +167,15 @@ fun StatusScreen(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(item.label, style = MaterialTheme.typography.bodyLarge)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                Spacer(Modifier.width(8.dp))
+                                StatusPill(if (item.granted) "Granted" else "Missing", item.granted)
+                            }
                             if (!item.granted) {
                                 Text(
                                     item.explanation,
@@ -179,7 +184,6 @@ fun StatusScreen(
                                 )
                             }
                         }
-                        StatusPill(if (item.granted) "Granted" else "Missing", item.granted)
                         if (!item.granted && item.fixIntent != null) {
                             TextButton(onClick = {
                                 runCatching {
@@ -244,7 +248,7 @@ fun StatusScreen(
                 CaptureState.entries.forEach { captureState ->
                     val count = state.captureCounts[captureState] ?: 0
                     if (count > 0 || captureState == CaptureState.PENDING_EXTRACTION) {
-                        KeyValueRow(captureState.name.lowercase().replace('_', ' '), count.toString())
+                        KeyValueRow(captureState.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }, count.toString())
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -257,7 +261,7 @@ fun StatusScreen(
                 // three more screens, each linking to some of the others.
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(onClick = viewModel::runSelfTest, enabled = !state.running) {
                         if (state.running) {
@@ -266,12 +270,12 @@ fun StatusScreen(
                         }
                         Text(if (state.running) "Running..." else "Run self-test")
                     }
-                    OutlinedButton(onClick = onOpenDiagnostics) { Text("Test and diagnose") }
-                    OutlinedButton(onClick = onOpenLog) { Text("Activity log") }
-                    OutlinedButton(onClick = onOpenModelCalls) { Text("Model calls") }
-                    OutlinedButton(onClick = onOpenHowItWorks) { Text("How it decides") }
-                    OutlinedButton(onClick = onOpenPrompts) { Text("Prompts") }
-                    OutlinedButton(onClick = onOpenRecordings) { Text("Recordings") }
+                    PlainButton(onClick = onOpenDiagnostics) { Text("Test and diagnose") }
+                    PlainButton(onClick = onOpenLog) { Text("Activity log") }
+                    PlainButton(onClick = onOpenModelCalls) { Text("Model calls") }
+                    PlainButton(onClick = onOpenHowItWorks) { Text("How it decides") }
+                    PlainButton(onClick = onOpenPrompts) { Text("Prompts") }
+                    PlainButton(onClick = onOpenRecordings) { Text("Recordings") }
                 }
 
                 state.selfTestReport?.let { report ->
@@ -283,9 +287,9 @@ fun StatusScreen(
                         color = if (report.passed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                     )
                     report.steps.forEach { step ->
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         Row(Modifier.fillMaxWidth()) {
-                            StatusPill(if (step.passed) "PASS" else "FAIL", step.passed)
+                            StatusPill(if (step.passed) "Passed" else "Failed", step.passed)
                             Spacer(Modifier.height(4.dp))
                             Column(Modifier.padding(start = 8.dp)) {
                                 Text("${step.name} (${step.millis}ms)", style = MaterialTheme.typography.bodyMedium)
@@ -300,7 +304,7 @@ fun StatusScreen(
                 }
 
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(onClick = {
+                PlainButton(onClick = {
                     viewModel.exportLog { text -> onShareText("TaskMind activity log", text) }
                 }) {
                     Text("Share the log")
@@ -314,7 +318,7 @@ fun StatusScreen(
                     state.recentLog.forEach { entry ->
                         Column(Modifier.padding(vertical = 4.dp)) {
                             Text(
-                                "${DateFormats.timestamp(entry.timestamp)} ${entry.level.name} ${entry.stage}",
+                                "${DateFormats.timestamp(entry.timestamp)} · ${DateFormats.word(entry.level.name)} · ${DateFormats.word(entry.stage)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

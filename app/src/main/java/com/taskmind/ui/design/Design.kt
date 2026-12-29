@@ -16,7 +16,10 @@ import androidx.compose.ui.unit.dp
  */
 object Space {
     /** Between a label and the thing it labels. */
-    val hair: Dp = 2.dp
+    val hair: Dp = 4.dp
+
+    /** The hairline of ground between two rows of one group. */
+    val seam: Dp = 1.dp
 
     /** Inside a row: icon to text, chip to chip. */
     val tight: Dp = 4.dp
@@ -50,14 +53,19 @@ object Space {
  * object. Varying it by size restores the difference.
  */
 object Radius {
-    // v1.39: rounder throughout (Material 3 Expressive). Soft, generous
-    // corners make cards read as objects you can pick up and act on.
-    val chip: Dp = 12.dp
-    val row: Dp = 16.dp
-    val card: Dp = 24.dp
-    val sheet: Dp = 32.dp
+    /** Where two rows of one group meet. */
+    val inner: Dp = 4.dp
 
-    /** Fully round: pills, avatars, the big buttons. */
+    /** Small marks and menus. */
+    val chip: Dp = 10.dp
+
+    /** Text fields. */
+    val field: Dp = 14.dp
+    val row: Dp = 20.dp
+    val card: Dp = 28.dp
+    val sheet: Dp = 28.dp
+
+    /** Fully round: pills, avatars, every button. */
     val pill: Dp = 100.dp
 }
 

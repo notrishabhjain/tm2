@@ -1,5 +1,6 @@
 package com.taskmind.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.PriorityHigh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -23,14 +26,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.taskmind.core.DateResolver
 import com.taskmind.core.SmartReminder
+import com.taskmind.ui.theme.LocalRj
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -90,20 +97,20 @@ fun SectionCard(
     subtitle: String? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    // v1.40: a white card with soft round corners on the mint ground, the
+    // v1.40: a white card with soft round corners on the plain ground, the
     // same surface every redesigned screen uses for a group of things.
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(com.taskmind.ui.design.Radius.card),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+        Column(Modifier.padding(20.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             if (subtitle != null) {
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -184,18 +191,26 @@ fun SliderRow(
     }
 }
 
+/** A state: a mark and a word, so it reads without the colour. */
 @Composable
 fun StatusPill(text: String, ok: Boolean, modifier: Modifier = Modifier) {
-    val color = if (ok) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-    val onColor = if (ok) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
-    Surface(shape = CircleShape, color = color, modifier = modifier) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = onColor,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+    val rj = LocalRj.current
+    val ink = if (ok) rj.ok else rj.bad
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(if (ok) rj.okSoft else rj.badSoft)
+            .padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (ok) Icons.Outlined.Check else Icons.Outlined.PriorityHigh,
+            contentDescription = null,
+            tint = ink,
+            modifier = Modifier.size(16.dp),
         )
+        Text(text = text, style = MaterialTheme.typography.labelMedium, color = ink)
     }
 }
 
@@ -205,10 +220,22 @@ fun KeyValueRow(key: String, value: String, valueColor: Color = MaterialTheme.co
         Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(key, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = valueColor)
+        Text(
+            key,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.4f, fill = false),
+        )
     }
 }
 
@@ -218,6 +245,9 @@ fun KeyValueRow(key: String, value: String, valueColor: Color = MaterialTheme.co
  * how an off-by-one-day bug becomes invisible.
  */
 object DateFormats {
+
+    /** A code-side name as a word: "PENDING_EXTRACTION" is "Pending extraction". */
+    fun word(name: String): String = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 
     private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
     private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taskmind.profiles.Profile
 import com.taskmind.ui.AppViewModels
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.Touch
 import com.taskmind.ui.tasks.TaskListViewModel

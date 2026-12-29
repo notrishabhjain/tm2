@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 24, 2026 · @RJ · For TaskMind 1.50.0
+Dec 29, 2026 · @RJ · For TaskMind 1.51.0
 
 ## Welcome
 
@@ -70,7 +70,7 @@ TaskMind checks its GitHub releases once a day on Wi-Fi. To update, open **Setti
 
 ## The app at a glance
 
-From 1.39 four tabs sit along the bottom (from 1.40 every other screen - the task list, a task, the Inbox, Ask, Settings, Health and the rest - uses the same look: white rounded cards on a mint ground, bold headings, and a badge colour per person): **Today**, **People**, **Ask** and **Tasks**. Settings is behind your initials at the top right of Today. The Today tab's badge counts new captured tasks waiting for a decision.
+From 1.39 four tabs sit along the bottom (from 1.40 every other screen - the task list, a task, the Inbox, Ask, Settings, Health and the rest - uses the same look: white rounded cards on a soft plum-grey ground, plum buttons, bold headings, and a badge colour per person): **Today**, **People**, **Ask** and **Tasks**. Settings is behind your initials at the top right of Today. The Today tab's badge counts new captured tasks waiting for a decision.
 
 | Tab | What it is for | You use it |
 | --- | --- | --- |
@@ -86,6 +86,7 @@ Each person's page shows what you owe each other, their calls in the last 30 day
 ### Outside the app
 
 - **Home-screen widget.** Your list with Today first, a tick to finish a task, **+** for a new task, a microphone for a brain dump, and an Inbox badge.
+- **Light or dark.** TaskMind follows your phone. To fix it one way, open **Settings, Reminders and look, Appearance** and tap **Light** or **Dark**; it changes at once. From 1.51 the app no longer takes its colours from your wallpaper, so the phone, the web page and PM all match.
 - **Launcher shortcuts.** Long-press the TaskMind icon for **Brain dump**, **Inbox** and **Plan my day**.
 - **Share to TaskMind.** From any app, share text or screenshots to TaskMind to pull tasks out of them.
 - **Notifications.** New tasks, reminders, the morning brief, the evening wrap-up, the Sunday review, meeting prep, after-meeting and after-call prompts, and who to chase. Most carry buttons, so you can act without opening the app. *Reminders, notifications and the widget* lists them all.
@@ -171,11 +172,11 @@ TaskMind reads notifications, so it misses what never notifies the phone: a chat
 
 If something stops messages becoming tasks, a red card at the top of the task list says what and offers the fix: notification access switched off by the phone (**Turn it on**), the AI paused by its daily limit until a time (**Details**), messages waiting longer than 15 minutes (**Read them now**), a rejected key or model (**Check the provider**), or no WhatsApp message seen for 12 hours in the daytime (**Open Health**). When everything works, there is no card.
 
-From 1.41 the whole card can be tapped: it opens **Not yet tasks** (below), which lists the messages affected. When nothing is wrong, the green **Listening to your chats, calls and email** line on Today opens the same screen.
+From 1.41 the whole card can be tapped: it opens **Not yet tasks** (below), which lists the messages affected. When nothing is wrong, the plum **Listening to your chats, calls and email** line on Today opens the same screen.
 
 ### Not yet tasks (from 1.41)
 
-Nothing TaskMind reads is thrown away without a trace. **Not yet tasks** (from the red card, the green line, or the card at the bottom of Today) lists everything from the last few days that is not on your list, grouped by why, with the one tap that recovers each.
+Nothing TaskMind reads is thrown away without a trace. **Not yet tasks** (from the red card, the **Listening** line, or the card at the bottom of Today) lists everything from the last few days that is not on your list, grouped by why, with the one tap that recovers each.
 
 | Section | What it is | What you can do |
 | --- | --- | --- |

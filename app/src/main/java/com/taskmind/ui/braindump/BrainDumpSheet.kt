@@ -20,17 +20,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,6 +43,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taskmind.ui.AppViewModels
 import com.taskmind.ui.components.DateFormats
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
 
 /**
  * Everything on your mind, in one go.
@@ -124,7 +124,7 @@ fun BrainDumpSheet(
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(
+                    PlainButton(
                         onClick = { runCatching { dictate.launch(dictationIntent) }.onFailure { dictationFailed = true } },
                         modifier = Modifier.weight(1f),
                     ) {
@@ -153,15 +153,13 @@ fun BrainDumpSheet(
                         ) {
                             Checkbox(checked = on, onCheckedChange = { vm.toggle(i) })
                             Column(Modifier.weight(1f)) {
-                                Text(item.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(item.title, style = MaterialTheme.typography.bodyLarge)
                                 val meta = listOfNotNull(item.dueAt?.let { DateFormats.due(it) }, item.notes)
                                 if (meta.isNotEmpty()) {
                                     Text(
                                         meta.joinToString("  ·  "),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -169,7 +167,7 @@ fun BrainDumpSheet(
                         if (on) {
                             FlowRow(
                                 Modifier.padding(start = 48.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 FilterChip(selected = item.today, onClick = { vm.toggleToday(i) }, label = { Text("Today") })
                                 state.areas.forEach { area ->

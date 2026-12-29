@@ -1,15 +1,6 @@
 package com.taskmind.ui.review
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
-import com.taskmind.core.SmartReminder
-import com.taskmind.data.repo.ReviewEdit
-import com.taskmind.ui.tasks.WhenFields
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,50 +13,57 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Restore
-import com.taskmind.ui.tasks.Swipe
-import com.taskmind.ui.tasks.SwipeRow
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.taskmind.core.SmartReminder
 import com.taskmind.data.db.entity.ReviewItemEntity
 import com.taskmind.data.db.entity.TaskEntity
+import com.taskmind.data.repo.ReviewEdit
 import com.taskmind.data.repo.TaskRepository
 import com.taskmind.ui.braindump.BrainDumpSheet
-import androidx.compose.material.icons.filled.Mic
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.EmptyState
-import com.taskmind.ui.components.StatusPill
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
+import com.taskmind.ui.tasks.Swipe
+import com.taskmind.ui.tasks.SwipeRow
+import com.taskmind.ui.tasks.WhenFields
 
 /**
  * Spec 14.2 / 16 - the review inbox.
@@ -142,7 +140,7 @@ fun ReviewScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(
@@ -184,7 +182,7 @@ fun ReviewScreen(
                     icon = Icons.Outlined.Inbox,
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    FilledTonalButton(onClick = { dumping = true }) { Text("Brain dump") }
+                    PlainButton(onClick = { dumping = true }) { Text("Brain dump") }
                     TextButton(onClick = onOpenMissed) { Text("Did I miss anything?") }
                 }
                 return@Column
@@ -274,7 +272,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
 ) {
         if (tasks.size > 1) {
             item(key = "keep-all") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onKeepAll) { Text("Keep all for later") }
                 }
             }
@@ -304,26 +302,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
                         modifier = Modifier.clickable(enabled = person != null, onClickLabel = "Open $who") { person?.let(onOpenPerson) },
                     ) {
                         if (who != null) {
-                            com.taskmind.ui.design.PersonBadge(who, size = 28.dp)
+                            com.taskmind.ui.design.PersonBadge(who, size = 32.dp)
                             Spacer(Modifier.width(8.dp))
-                            Text(who, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Text(" \u00b7 ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(who, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
                         }
                         Text(
-                            com.taskmind.ui.design.captureLine(task),
+                            (if (who != null) " \u00b7 " else "") + com.taskmind.ui.design.captureLine(task),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(task.title, style = MaterialTheme.typography.titleLarge)
                     val facts = listOfNotNull(
                         task.dueAt?.let { "Due ${DateFormats.due(it).replaceFirstChar { c -> c.lowercase() }}" },
                         task.area,
                     )
                     if (facts.isNotEmpty()) {
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         Text(
                             facts.joinToString("  \u00b7  "),
                             style = MaterialTheme.typography.bodySmall,
@@ -348,14 +345,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.newItems(
                             color = MaterialTheme.colorScheme.tertiary,
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Button(onClick = { onTriage(task, TaskRepository.Triage.TODAY) }, modifier = Modifier.weight(1f)) { Text("Today") }
-                        androidx.compose.material3.FilledTonalButton(onClick = { onTriage(task, TaskRepository.Triage.LATER) }, modifier = Modifier.weight(1f)) {
+                        com.taskmind.ui.design.PlainButton(onClick = { onTriage(task, TaskRepository.Triage.LATER) }, modifier = Modifier.weight(1f)) {
                             Text("Later")
                         }
-                        TextButton(onClick = { onOwner(task, theirs) }) { Text(if (theirs) "Mine" else "Theirs") }
-                        TextButton(onClick = { onTriage(task, TaskRepository.Triage.DROP) }) { Text("Drop") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { onOwner(task, theirs) }, modifier = Modifier.weight(1f)) { Text(if (theirs) "Mine" else "Theirs") }
+                        TextButton(onClick = { onTriage(task, TaskRepository.Triage.DROP) }, modifier = Modifier.weight(1f)) { Text("Drop") }
                     }
                 }
             }
@@ -378,17 +377,18 @@ private fun StaleBanner(count: Int, days: Int, onClear: () -> Unit) {
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(com.taskmind.ui.design.Radius.card),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
     ) {
         Row(
-            Modifier.padding(14.dp),
+            Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 Icons.Outlined.Schedule,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -396,16 +396,16 @@ private fun StaleBanner(count: Int, days: Int, onClear: () -> Unit) {
                     if (count == 1) "1 item has been waiting over $days days" else "$count items have been waiting over $days days",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
                 Text(
                     "Clearing moves them to Dismissed, where you can still put any of them back.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
             Spacer(Modifier.width(12.dp))
-            FilledTonalButton(onClick = onClear) { Text("Clear") }
+            PlainButton(onClick = onClear) { Text("Clear") }
         }
     }
 }
@@ -447,10 +447,15 @@ private fun ReviewCard(
                     modifier = Modifier.weight(1f),
                 )
                 item.confidence?.let {
-                    StatusPill(text = "%.0f%% sure".format(it * 100), ok = it >= askBar)
+                    Spacer(Modifier.width(8.dp))
+                    com.taskmind.ui.design.Pill(
+                        "%.0f%% sure".format(it * 100),
+                        container = if (it >= askBar) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.tertiaryContainer,
+                        content = if (it >= askBar) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 listOfNotNull(
                     item.sourceLabel ?: item.sourceType.name.lowercase(),
@@ -461,7 +466,7 @@ private fun ReviewCard(
             )
 
             item.evidence?.let { evidence ->
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
                     "\u201C$evidence\u201D",
                     style = MaterialTheme.typography.bodyMedium,
@@ -470,7 +475,7 @@ private fun ReviewCard(
             }
 
             if (item.sourceText.isNotBlank() || item.reasoning != null) {
-                TextButton(onClick = { showWhy = !showWhy }, contentPadding = PaddingValues(0.dp)) {
+                TextButton(onClick = { showWhy = !showWhy }) {
                     Text(if (showWhy) "Hide the message" else "Show the message and why")
                 }
                 if (showWhy) {
@@ -493,21 +498,21 @@ private fun ReviewCard(
                         "Captured ${DateFormats.full(item.occurredAt)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (showingDismissed) {
-                    OutlinedButton(onClick = onRestore, modifier = Modifier.weight(1f)) { Text("Put back") }
+                    PlainButton(onClick = onRestore, modifier = Modifier.weight(1f)) { Text("Put back") }
                 } else {
                     Button(onClick = onAccept, modifier = Modifier.weight(1f)) { Text("Add") }
                     // Often the model is 90% right: the right task with a
                     // clumsy title or the wrong day. Fixing it here beats
                     // accepting and then editing, or dismissing and retyping.
-                    androidx.compose.material3.FilledTonalButton(onClick = { editing = true }, modifier = Modifier.weight(1f)) { Text("Edit") }
+                    com.taskmind.ui.design.PlainButton(onClick = { editing = true }, modifier = Modifier.weight(1f)) { Text("Edit") }
                     TextButton(onClick = onDismiss) { Text("Dismiss") }
                 }
             }

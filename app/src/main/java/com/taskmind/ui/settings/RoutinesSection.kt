@@ -9,13 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +27,10 @@ import com.taskmind.core.SmartReminder
 import com.taskmind.data.settings.Settings
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.TextButton
 import com.taskmind.ui.tasks.WhenFields
 
 /**
@@ -87,7 +87,7 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         Text("Start from", style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Routines.PRESETS.forEach { p ->
                 FilterChip(
                     selected = title == p.title,
@@ -111,7 +111,7 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
         )
         Spacer(Modifier.height(8.dp))
         Text("How often", style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Routines.Every.entries.forEach { e ->
                 FilterChip(selected = every == e, onClick = { every = e }, label = { Text(e.label) })
             }
@@ -126,14 +126,14 @@ fun RoutinesSection(settings: Settings, viewModel: SettingsViewModel) {
         )
         Spacer(Modifier.height(8.dp))
         Text("Remind me", style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Routines.LEAD_CHOICES.forEach { d ->
                 FilterChip(selected = lead == d, onClick = { lead = d }, label = { Text(Routines.describeLead(d)) })
             }
         }
         Spacer(Modifier.height(8.dp))
         Text("Category", style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             settings.areas.forEach { a ->
                 FilterChip(selected = area == a, onClick = { area = if (area == a) null else a }, label = { Text(a) })
             }
