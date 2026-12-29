@@ -59,7 +59,7 @@ export function Section({
 
 export function Badge({ name, size = 32 }: { name: string; size?: number }) {
   return (
-    <span className={`face rj-hue-${HUES[tone(name)]}`} style={{ width: size, height: size, fontSize: Math.max(15, Math.round(size * 0.38)) }} aria-hidden="true">
+    <span className={`face rj-hue-${HUES[tone(name)]}`} style={{ width: size, height: size, fontSize: `max(var(--rj-t-s), ${Math.round(size * 0.38)}px)` }} aria-hidden="true">
       {initials(name)}
     </span>
   );

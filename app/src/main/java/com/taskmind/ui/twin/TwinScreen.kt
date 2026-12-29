@@ -338,7 +338,7 @@ private fun Card(title: String, content: @Composable () -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.padding(Space.card)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(Space.snug))
             content()

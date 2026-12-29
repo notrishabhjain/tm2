@@ -19,12 +19,12 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.taskmind.contacts.ContactLookup
 import com.taskmind.data.repo.TwinBrain
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -49,8 +49,8 @@ fun NudgeSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
+                .padding(horizontal = Space.card)
+                .padding(bottom = Space.breath),
         ) {
             Text(
                 (if (draft.reply) "Reply to " else "Nudge ") + draft.person,
@@ -66,15 +66,15 @@ fun NudgeSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             OutlinedTextField(
                 value = draft.text,
                 onValueChange = onTextChange,
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3,
             )
-            Spacer(Modifier.height(12.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.height(Space.step))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
                 if (draft.email != null) {
                     Button(onClick = {
                         if (ContactLookup.email(context, draft.email, draft.subject, draft.text)) onSent("email")
@@ -94,7 +94,7 @@ fun NudgeSheet(
                 }) { Text("Copy") }
             }
             if (draft.email == null && draft.phone == null) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Space.tight))
                 Text(
                     "No saved number for ${draft.person}, so WhatsApp will ask which chat.",
                     style = MaterialTheme.typography.bodySmall,

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Tune
@@ -144,6 +145,8 @@ fun SettingsScreen(
                 SettingsPage.CALLS ->
                     CallCaptureSection(settings, viewModel, onOpenCalls, onOpenImport) { dirLauncher.launch(null) }
 
+                SettingsPage.LOOK -> AppearanceSection()
+
                 SettingsPage.REMINDERS -> BehaviourSection()
 
                 SettingsPage.PRIVACY -> {
@@ -227,7 +230,7 @@ fun SettingsScreen(
 }
 
 /**
- * Where settings can take you: five pages, and the machinery behind one door.
+ * Where settings can take you: a short list of pages, and the machinery behind one door.
  *
  * There used to be twelve, three of them about people (which apps, which
  * groups, work or personal) on three different pages, and five of them tuning
@@ -261,9 +264,14 @@ enum class SettingsPage(
         "Call capture, the recordings folder, and your recent calls",
         Icons.Outlined.Call,
     ),
+    LOOK(
+        "Look",
+        "Colour, text size, spacing, light or dark",
+        Icons.Outlined.Palette,
+    ),
     REMINDERS(
-        "Reminders and look",
-        "Daily brief, swipes, the widget and theme",
+        "Reminders and swipes",
+        "Daily brief, swipes and the widget",
         Icons.Outlined.NotificationsActive,
     ),
     PRIVACY(

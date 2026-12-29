@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.data.memory.MemoryStore
 import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.Space
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -110,7 +111,7 @@ private fun Results(ui: ChatsViewModel.SearchState, viewModel: ChatsViewModel) {
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { viewModel.submit() }),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.edge, vertical = Space.snug),
         )
         if (ui.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
         when {
@@ -146,7 +147,7 @@ private fun HitRow(hit: ChatsViewModel.Hit, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Space.edge, vertical = Space.step),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -183,12 +184,12 @@ private fun Conversation(hit: ChatsViewModel.Hit, messages: List<MemoryStore.Mes
     // The hit itself: the first message at or after its time.
     val focus = messages.indexOfFirst { it.at >= hit.at }.coerceAtLeast(0)
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxSize().padding(horizontal = Space.edge),
+        verticalArrangement = Arrangement.spacedBy(Space.snug),
     ) {
-        item { Spacer(Modifier.height(8.dp)) }
+        item { Spacer(Modifier.height(Space.snug)) }
         itemsIndexed(messages) { i, m -> Bubble(m, highlighted = i == focus) }
-        item { Spacer(Modifier.height(16.dp)) }
+        item { Spacer(Modifier.height(Space.edge)) }
     }
 }
 
@@ -207,7 +208,7 @@ internal fun Bubble(m: MemoryStore.Message, highlighted: Boolean = false) {
                     },
                     RoundedCornerShape(12.dp),
                 )
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = Space.edge, vertical = Space.snug),
         ) {
             if (!mine && m.isGroup) {
                 Text(m.sender, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
@@ -229,7 +230,7 @@ private fun Hint(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier.padding(Space.edge),
     )
 }
 

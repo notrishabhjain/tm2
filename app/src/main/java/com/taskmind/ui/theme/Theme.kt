@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.taskmind.core.Priority
@@ -20,7 +21,7 @@ import com.taskmind.ui.design.Radius
  * sheet, the bar at the bottom - is one of the `surfaceContainer`s. `tertiary`
  * is the "needs a look" amber: a maybe, a promise still owed.
  */
-private fun scheme(c: RjColors) = (if (c.dark) darkColorScheme() else lightColorScheme()).copy(
+private fun scheme(c: RjColors, other: RjColors) = (if (c.dark) darkColorScheme() else lightColorScheme()).copy(
     primary = c.accent,
     onPrimary = c.accentInk,
     primaryContainer = c.accentSoft,
@@ -55,18 +56,15 @@ private fun scheme(c: RjColors) = (if (c.dark) darkColorScheme() else lightColor
     outlineVariant = c.line,
     inverseSurface = c.text,
     inverseOnSurface = c.bg,
-    inversePrimary = if (c.dark) RjLight.accent else RjDark.accent,
+    inversePrimary = other.accent,
 )
-
-private val LightScheme = scheme(RjLight)
-private val DarkScheme = scheme(RjDark)
 
 /**
  * The app's one theme.
  *
  * Android's wallpaper colours are never used: a colour here means something -
  * the accent is what you can act on, red is late - and a palette taken from a
- * photograph cannot keep that promise.
+ * photograph cannot keep that promise. The person picks from [RjTheme] instead.
  *
  * The answer comes from the store synchronously, because a suspending read
  * means the first frame is drawn in one palette and repainted in another.
@@ -79,11 +77,17 @@ fun TaskMindTheme(
     val context = LocalContext.current
     val dark = darkTheme ?: ThemePrefs.darkOverride(context) ?: isSystemInDarkTheme()
 
-    CompositionLocalProvider(LocalRj provides if (dark) RjDark else RjLight) {
+    val theme = ThemePrefs.theme(context)
+    val text = ThemePrefs.text(context)
+    val colors = if (dark) theme.dark else theme.light
+    val scheme = remember(colors) { scheme(colors, if (dark) theme.light else theme.dark) }
+    val typography = remember(text) { typography(text) }
+
+    CompositionLocalProvider(LocalRj provides colors) {
         MaterialTheme(
-            colorScheme = if (dark) DarkScheme else LightScheme,
-            typography = TaskMindTypography,
-            shapes = TaskMindShapes,
+            colorScheme = scheme,
+            typography = typography,
+            shapes = shapes(),
             content = content,
         )
     }
@@ -93,7 +97,7 @@ fun TaskMindTheme(
  * One radius scale, from [Radius], so a dropdown menu and the card it opens
  * over have the same corners.
  */
-private val TaskMindShapes = Shapes(
+private fun shapes() = Shapes(
     extraSmall = RoundedCornerShape(Radius.chip),
     small = RoundedCornerShape(Radius.field),
     medium = RoundedCornerShape(Radius.row),

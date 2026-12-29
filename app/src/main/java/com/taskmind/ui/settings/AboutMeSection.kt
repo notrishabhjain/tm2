@@ -25,6 +25,7 @@ import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -57,13 +58,13 @@ fun AboutMeSection(settings: Settings, ui: SettingsUiState, viewModel: SettingsV
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (changed) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Row {
                 Button(onClick = { viewModel.setAboutMe(draft) }) { Text("Save") }
                 TextButton(onClick = { draft = settings.aboutMe }) { Text("Discard") }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(Space.tight))
         PlainButton(
             onClick = viewModel::prepareProfileDraft,
             enabled = ui.profileDraft == ProfileDraftState.Idle,
@@ -117,7 +118,7 @@ private fun ProfileDraftDialog(
                                 "(${s.text.length} characters, last six months) to ${state.prepared.provider}, once. " +
                                 "Only what you wrote, never what others wrote to you. Phone numbers, emails and links are masked.",
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         TextButton(onClick = { showSample = !showSample }) {
                             Text(if (showSample) "Hide what is sent" else "Show exactly what is sent")
                         }
@@ -128,7 +129,7 @@ private fun ProfileDraftDialog(
                     ProfileDraftState.Sending -> Text("Asking the AI for a draft...")
                     is ProfileDraftState.Ready -> {
                         Text("Here is the draft. Use it to fill the box, then edit and Save.", style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         Text(state.text)
                     }
                     is ProfileDraftState.Failed -> Text(state.message, color = MaterialTheme.colorScheme.error)

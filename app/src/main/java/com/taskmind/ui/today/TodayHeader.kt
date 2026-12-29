@@ -89,7 +89,7 @@ internal fun Listening(onClick: () -> Unit) {
             .background(MaterialTheme.colorScheme.secondaryContainer)
             .clickable(onClickLabel = "See what is not yet a task", onClick = onClick)
             .heightIn(min = 48.dp)
-            .padding(horizontal = Space.step, vertical = 4.dp),
+            .padding(horizontal = Space.step, vertical = Space.tight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

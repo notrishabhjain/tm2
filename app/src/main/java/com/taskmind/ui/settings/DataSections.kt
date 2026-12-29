@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.data.settings.Settings
 import com.taskmind.ui.components.DateFormats
@@ -23,6 +22,7 @@ import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 
 /** The two erase buttons under "Keeping and deleting". */
 internal enum class EraseKind(val question: String, val action: String) {
@@ -44,7 +44,7 @@ internal fun RetentionSection(
         subtitle = "Deleting captured content never deletes the tasks that came from it.",
     ) {
         Text("Keep messages, transcripts and recordings for", style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
             Settings.RETENTION_CHOICES.forEach { days ->
                 FilterChip(
                     selected = settings.retentionDays == days,
@@ -59,9 +59,9 @@ internal fun RetentionSection(
             onCheckedChange = viewModel::setDeleteRecordings,
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.edge))
         Text("Clear unanswered review items after", style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
             Settings.REVIEW_EXPIRY_CHOICES.forEach { days ->
                 FilterChip(
                     selected = settings.reviewExpiryDays == days,
@@ -70,7 +70,7 @@ internal fun RetentionSection(
                 )
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Text(
             "They move to Inbox \u2192 Dropped rather than being deleted, so one you would " +
                 "have accepted can still be put back.",
@@ -78,7 +78,7 @@ internal fun RetentionSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Button(
             onClick = { onErase(EraseKind.EVERYTHING) },
             enabled = !busy,
@@ -93,13 +93,13 @@ internal fun RetentionSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         PlainButton(onClick = { onErase(EraseKind.CAPTURED) }, enabled = !busy) {
             Text("Erase messages and transcripts, keep tasks")
         }
         val dropped by viewModel.droppedTasks.collectAsStateWithLifecycle(initialValue = 0)
         if (dropped > 0) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             PlainButton(onClick = { onErase(EraseKind.DROPPED) }, enabled = !busy) {
                 Text(if (dropped == 1) "Delete 1 dropped task for good" else "Delete $dropped dropped tasks for good")
             }
@@ -138,14 +138,14 @@ internal fun DataSection(
         PlainButton(onClick = { viewModel.exportJson { onShareText("taskmind-export.json", it) } }) {
             Text("Export a backup")
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         PlainButton(onClick = onImport) { Text("Restore from a backup") }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         KeyValueRow("Imports", "go through the same checks as everything else, so duplicates are skipped")
         LaunchedEffect(Unit) { viewModel.refreshSafetyCopy() }
         val copyAt by viewModel.safetyCopyAt.collectAsStateWithLifecycle()
         copyAt?.let { at ->
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             PlainButton(onClick = viewModel::restoreSafetyCopy) { Text("Put back tasks from the safety copy") }
             Text(
                 "Made ${DateFormats.full(at)}, before your last import or erase. Only tasks missing now are added.",

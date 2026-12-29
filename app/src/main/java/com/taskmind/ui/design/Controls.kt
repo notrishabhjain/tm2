@@ -24,14 +24,14 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
 /*
- * The controls every screen uses, in the RJ shapes: buttons are pills at least
- * 48dp tall, chips are filled pills with no outline, fields have a 14dp corner.
+ * The controls every screen uses, in the RJ shapes: buttons are pills with
+ * 48dp to press, chips are filled pills with no outline, fields have a soft corner.
  * They carry Material's names and parameters, so a screen reads as ordinary
  * Compose and only the import says which look it gets.
  */
 
-private val ButtonPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
-private val QuietPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+private val ButtonPadding get() = PaddingValues(horizontal = Space.card, vertical = Space.snug)
+private val QuietPadding get() = PaddingValues(horizontal = 12.dp, vertical = Space.snug)
 
 /** The one thing a screen or a card is asking for. */
 @Composable
@@ -43,7 +43,7 @@ fun Button(
     content: @Composable RowScope.() -> Unit,
 ) = androidx.compose.material3.Button(
     onClick = onClick,
-    modifier = modifier.heightIn(min = Touch.min),
+    modifier = modifier.heightIn(min = Touch.button),
     enabled = enabled,
     shape = CircleShape,
     colors = colors,
@@ -80,7 +80,7 @@ fun TextButton(
     content: @Composable RowScope.() -> Unit,
 ) = androidx.compose.material3.TextButton(
     onClick = onClick,
-    modifier = modifier.heightIn(min = Touch.min),
+    modifier = modifier.heightIn(min = Touch.button),
     enabled = enabled,
     shape = CircleShape,
     colors = colors,
@@ -192,7 +192,7 @@ fun OutlinedTextField(
 fun ButtonRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     androidx.compose.foundation.layout.FlowRow(
         modifier,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Space.snug),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Space.snug),
     ) { content() }
 }

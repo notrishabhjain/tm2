@@ -15,6 +15,8 @@ import { PersonContext, Icon, PageTitle } from "./parts";
 import { TodayView } from "./TodayView";
 import { PeopleView } from "./PeopleView";
 import { TasksView } from "./TasksView";
+import { LookPanel } from "./LookPanel";
+import { watchLook } from "@/lib/look";
 
 export default function Page() {
   const [session, setSession] = useState<Session | null>(null);
@@ -61,6 +63,8 @@ function Dashboard({ email }: { email: string }) {
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [looking, setLooking] = useState(false);
+  useEffect(() => watchLook(), []);
   // v1.41: a person's name anywhere on the page opens their page.
   const [person, setPerson] = useState<string | null>(null);
   const openPerson = useCallback((name: string) => {
@@ -169,6 +173,10 @@ function Dashboard({ email }: { email: string }) {
                 <Icon name="refresh-cw" />
                 Refresh
               </button>
+              <button role="menuitem" onClick={() => { setMenu(false); setLooking(true); window.scrollTo(0, 0); }}>
+                <Icon name="sliders-horizontal" />
+                Look
+              </button>
               <button role="menuitem" onClick={() => void supabase.auth.signOut({ scope: "local" })}>
                 <Icon name="log-out" />
                 Sign out
@@ -180,6 +188,8 @@ function Dashboard({ email }: { email: string }) {
       <main className="shell">
 
       {error && <div className="error" role="alert"><Icon name="triangle-alert" /><span>{error}</span></div>}
+
+      {looking && <LookPanel onClose={() => setLooking(false)} />}
 
       {adding && (
         <TaskForm

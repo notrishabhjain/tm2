@@ -38,13 +38,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.diagnostics.PermissionState
 import com.taskmind.ui.components.StatusPill
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -99,7 +99,7 @@ fun OnboardingScreen(
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
+                    .padding(Space.section),
             ) {
                 when (state.step) {
                     OnboardingStep.WELCOME -> WelcomeStep(state, viewModel)
@@ -136,8 +136,8 @@ fun OnboardingScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(Space.edge),
+                horizontalArrangement = Arrangement.spacedBy(Space.step),
             ) {
                 if (index > 0) {
                     PlainButton(onClick = viewModel::back, modifier = Modifier.weight(1f)) { Text("Back") }
@@ -161,16 +161,16 @@ fun OnboardingScreen(
 @Composable
 private fun WelcomeStep(state: OnboardingUiState, viewModel: OnboardingViewModel) {
     Text("TaskMind finds your commitments", style = MaterialTheme.typography.headlineMedium)
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(Space.edge))
     Text(
         "It watches the messaging apps you choose and the call recordings your phone already makes.\n\n" +
             "When someone asks you for something, it becomes a task - with the exact words that created it.\n\n" +
             "You never have to type a task again, though you still can.",
         style = MaterialTheme.typography.bodyLarge,
     )
-    Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.height(Space.section))
     Text("Before you start", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(Space.snug))
     Text(
         "TaskMind sends the text of watched messages and your call recordings to the AI provider you " +
             "configure, so it can find tasks in them. Nothing is sent anywhere else, and nothing is sent " +
@@ -178,7 +178,7 @@ private fun WelcomeStep(state: OnboardingUiState, viewModel: OnboardingViewModel
             "check your provider's terms.",
         style = MaterialTheme.typography.bodyMedium,
     )
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(Space.edge))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = state.consent, onCheckedChange = viewModel::setConsent)
         Text(
@@ -198,7 +198,7 @@ private fun WelcomeStep(state: OnboardingUiState, viewModel: OnboardingViewModel
 @Composable
 private fun ProvidersStep(onOpenSettings: () -> Unit) {
     Text("Choose your AI providers", style = MaterialTheme.typography.headlineSmall)
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(Space.step))
     Text(
         "TaskMind needs two things: a language model to read messages, and a speech engine to " +
             "transcribe calls. They are usually different vendors - the best Hindi speech engine and the " +
@@ -209,7 +209,7 @@ private fun ProvidersStep(onOpenSettings: () -> Unit) {
             "processed the moment you add a key.",
         style = MaterialTheme.typography.bodyMedium,
     )
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(Space.card))
     Button(onClick = onOpenSettings) { Text("Set up providers") }
 }
 
@@ -220,12 +220,12 @@ private fun PermissionStep(
     onFix: (Intent?) -> Unit,
 ) {
     Text(body, style = MaterialTheme.typography.bodyLarge)
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(Space.card))
     if (item != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StatusPill(if (item.granted) "Granted" else "Not granted yet", item.granted)
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.edge))
         if (!item.granted) {
             Button(onClick = { onFix(item.fixIntent) }) { Text("Open system settings") }
         }
@@ -241,23 +241,23 @@ private fun AppsStep(onOpenSettings: () -> Unit) {
             "you decide which ones are worth reading. An allow-list keeps the cost predictable.",
         style = MaterialTheme.typography.bodyLarge,
     )
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(Space.card))
     Button(onClick = onOpenSettings) { Text("Choose apps") }
 }
 
 @Composable
 private fun AutostartStep(onFix: () -> Unit) {
     Text("Xiaomi Autostart", style = MaterialTheme.typography.headlineSmall)
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(Space.step))
     Text(
         "This one matters more than it sounds. Autostart is a Xiaomi setting separate from Android's own " +
             "battery controls. With it off, TaskMind is killed in the background and call detection stops - " +
             "silently, with no error anywhere.",
         style = MaterialTheme.typography.bodyLarge,
     )
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(Space.edge))
     Text(PermissionState.AUTOSTART_INSTRUCTIONS, style = MaterialTheme.typography.bodyMedium)
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(Space.card))
     Button(onClick = onFix) { Text("Open Autostart settings") }
 }
 
@@ -269,7 +269,7 @@ private fun CallsStep(
     onRequestRuntime: () -> Unit,
 ) {
     Text("Call capture", style = MaterialTheme.typography.headlineSmall)
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(Space.step))
     Text(
         "TaskMind cannot record calls. Android does not allow it. What it can do is read the recordings " +
             "your own phone app makes - so call capture only works if call recording is turned on in your " +
@@ -278,10 +278,10 @@ private fun CallsStep(
             "transcription service. That is your call to make.",
         style = MaterialTheme.typography.bodyLarge,
     )
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(Space.card))
 
     Button(onClick = onRequestRuntime) { Text("Grant call permissions") }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(Space.step))
 
     val allFiles = state.permissions.firstOrNull { it.key == "all_files" }
     if (allFiles != null && !allFiles.granted) {
@@ -290,9 +290,9 @@ private fun CallsStep(
                 "outside its own folder.",
             style = MaterialTheme.typography.bodyMedium,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         PlainButton(onClick = { onFix(allFiles.fixIntent) }) { Text("Grant All Files Access") }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.step))
     }
 
     PlainButton(onClick = viewModel::checkCallRecording, enabled = !state.checkingRecordings) {
@@ -300,7 +300,7 @@ private fun CallsStep(
     }
     when (state.callRecordingSeen) {
         true -> {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Text(
                 "Found recordings on this device. Call capture should work.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -308,7 +308,7 @@ private fun CallsStep(
             )
         }
         false -> {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Text(
                 "No recordings found anywhere TaskMind knows to look. Either call recording is off in your " +
                     "phone app, or your phone saves them somewhere unusual - you can point TaskMind at the " +
@@ -324,7 +324,7 @@ private fun CallsStep(
 @Composable
 private fun DoneStep() {
     Text("That's it", style = MaterialTheme.typography.headlineMedium)
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(Space.edge))
     Text(
         "TaskMind is now watching. Anything it finds appears in your list with the words that created it.\n\n" +
             "If something ever seems not to work, open Status from the task list menu. It shows every " +
@@ -345,14 +345,14 @@ private fun DoneStep() {
 private fun NameStep(names: Set<String>, onNames: (Set<String>) -> Unit) {
     var draft by remember { mutableStateOf("") }
     Text("What do people call you in chats?", style = MaterialTheme.typography.headlineSmall)
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(Space.step))
     Text(
         "In a group, TaskMind only turns a message into a task when it is aimed at you - your name, " +
             "an @mention, or everyone. To know that, it needs the names people use for you. Add as many " +
             "as you like: first name, nickname, the short form colleagues use.",
         style = MaterialTheme.typography.bodyMedium,
     )
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(Space.edge))
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = draft,
@@ -361,7 +361,7 @@ private fun NameStep(names: Set<String>, onNames: (Set<String>) -> Unit) {
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Space.snug))
         TextButton(
             onClick = {
                 onNames(names + draft.trim())
@@ -370,8 +370,8 @@ private fun NameStep(names: Set<String>, onNames: (Set<String>) -> Unit) {
             enabled = draft.trim().length >= 2,
         ) { Text("Add") }
     }
-    Spacer(Modifier.height(12.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Spacer(Modifier.height(Space.step))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
         names.sorted().forEach { name ->
             InputChip(
                 selected = false,
@@ -382,7 +382,7 @@ private fun NameStep(names: Set<String>, onNames: (Set<String>) -> Unit) {
         }
     }
     if (names.isEmpty()) {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Text(
             "You can skip this, but until a name is set every group message is read as if it might be for you.",
             style = MaterialTheme.typography.bodySmall,

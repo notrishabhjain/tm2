@@ -35,6 +35,7 @@ import com.taskmind.core.Stage
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.EmptyState
 import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -84,8 +85,8 @@ fun ActivityLogScreen(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = Space.edge, vertical = Space.tight),
+                horizontalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 LogLevel.entries.forEach { option ->
                     FilterChip(
@@ -100,8 +101,8 @@ fun ActivityLogScreen(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = Space.edge, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.snug),
             ) {
                 FilterChip(selected = stage == null, onClick = { viewModel.setStage(null) }, label = { Text("All stages") })
                 STAGES.forEach { option ->
@@ -124,7 +125,7 @@ fun ActivityLogScreen(
 
             LazyColumn(Modifier.fillMaxSize()) {
                 items(entries, key = { it.id }) { entry ->
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Column(Modifier.padding(horizontal = Space.edge, vertical = Space.snug)) {
                         Text(
                             "${DateFormats.timestamp(entry.timestamp)} · ${DateFormats.word(entry.level.name)} · ${DateFormats.word(entry.stage)}",
                             style = MaterialTheme.typography.labelSmall,

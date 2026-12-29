@@ -140,6 +140,7 @@ class TasksWidget : AppWidgetProvider() {
      */
     private fun placeholder(context: Context, widgetId: Int): RemoteViews =
         RemoteViews(context.packageName, R.layout.widget_tasks).apply {
+            WidgetLook.frame(context, this)
             setTextViewText(R.id.widget_summary, "Loading…")
             setViewVisibility(R.id.widget_empty, View.GONE)
             setViewVisibility(R.id.widget_footer, View.GONE)
@@ -153,6 +154,7 @@ class TasksWidget : AppWidgetProvider() {
 
     private fun render(context: Context, snapshot: WidgetData.Snapshot, widgetId: Int): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_tasks)
+        WidgetLook.frame(context, views)
         val counts = snapshot.counts
         val all = snapshot.tasks
 
@@ -259,11 +261,10 @@ class TasksWidget : AppWidgetProvider() {
     ) {
         val due = task.dueAt
         val overdue = due != null && due < now
-        val accent = context.getColor(if (overdue) R.color.widget_overdue else R.color.widget_accent)
 
         views.setViewVisibility(ROWS[slot], View.VISIBLE)
         views.setTextViewText(TITLES[slot], task.title)
-        views.setInt(BARS[slot], "setBackgroundColor", accent)
+        WidgetLook.row(context, views, TITLES[slot], METAS[slot], DONES[slot], BARS[slot], overdue)
 
         val meta = buildList {
             due?.let { add((if (overdue) "Late · " else "") + WidgetFormat.shortDate(it, now)) }

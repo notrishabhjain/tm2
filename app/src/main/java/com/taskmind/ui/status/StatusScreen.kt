@@ -44,6 +44,7 @@ import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.components.StatusPill
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -132,14 +133,14 @@ fun StatusScreen(
             ) {
                 Text("Last 30 days: ${state.captureNow ?: "working it out\u2026"}", style = MaterialTheme.typography.bodyMedium)
                 state.captureBefore?.let {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(Space.tight))
                     Text(
                         "Before v1.21: $it",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Space.tight))
                 Text(
                     "Morning picks done the same day: " +
                         (state.focusDone?.let { "$it%, last two weeks" } ?: "not enough mornings yet"),
@@ -167,13 +168,13 @@ fun StatusScreen(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = Space.snug),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(item.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(Space.snug))
                                 StatusPill(if (item.granted) "Granted" else "Missing", item.granted)
                             }
                             if (!item.granted) {
@@ -216,7 +217,7 @@ fun StatusScreen(
                     }
                     StatusPill(if (state.llmConfigured) "Ready" else "Not set", state.llmConfigured)
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Transcription (ASR)", style = MaterialTheme.typography.bodyLarge)
@@ -232,7 +233,7 @@ fun StatusScreen(
                     }
                     StatusPill(if (state.asrConfigured) "Ready" else "Not set", state.asrConfigured)
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Button(onClick = onOpenSettings) { Text("Open settings") }
             }
 
@@ -251,7 +252,7 @@ fun StatusScreen(
                         KeyValueRow(captureState.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }, count.toString())
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 Button(onClick = viewModel::drainNow) { Text("Process everything now") }
             }
 
@@ -260,13 +261,13 @@ fun StatusScreen(
                 // spread across Status, a "How it works" settings page and
                 // three more screens, each linking to some of the others.
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.snug),
+                    verticalArrangement = Arrangement.spacedBy(Space.snug),
                 ) {
                     Button(onClick = viewModel::runSelfTest, enabled = !state.running) {
                         if (state.running) {
                             CircularProgressIndicator(modifier = Modifier.height(16.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(Space.snug))
                         }
                         Text(if (state.running) "Running..." else "Run self-test")
                     }
@@ -279,7 +280,7 @@ fun StatusScreen(
                 }
 
                 state.selfTestReport?.let { report ->
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.step))
                     Text(
                         report.summary,
                         style = MaterialTheme.typography.titleSmall,
@@ -287,11 +288,11 @@ fun StatusScreen(
                         color = if (report.passed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                     )
                     report.steps.forEach { step ->
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(Space.snug))
                         Row(Modifier.fillMaxWidth()) {
                             StatusPill(if (step.passed) "Passed" else "Failed", step.passed)
-                            Spacer(Modifier.height(4.dp))
-                            Column(Modifier.padding(start = 8.dp)) {
+                            Spacer(Modifier.height(Space.tight))
+                            Column(Modifier.padding(start = Space.snug)) {
                                 Text("${step.name} (${step.millis}ms)", style = MaterialTheme.typography.bodyMedium)
                                 Text(
                                     step.detail,
@@ -303,7 +304,7 @@ fun StatusScreen(
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Space.step))
                 PlainButton(onClick = {
                     viewModel.exportLog { text -> onShareText("TaskMind activity log", text) }
                 }) {
@@ -316,7 +317,7 @@ fun StatusScreen(
                     Text("Nothing logged yet.", style = MaterialTheme.typography.bodyMedium)
                 } else {
                     state.recentLog.forEach { entry ->
-                        Column(Modifier.padding(vertical = 4.dp)) {
+                        Column(Modifier.padding(vertical = Space.tight)) {
                             Text(
                                 "${DateFormats.timestamp(entry.timestamp)} · ${DateFormats.word(entry.level.name)} · ${DateFormats.word(entry.stage)}",
                                 style = MaterialTheme.typography.labelSmall,
@@ -325,7 +326,7 @@ fun StatusScreen(
                             Text(entry.message, style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.snug))
                     TextButton(onClick = onOpenLog) { Text("See the full log") }
                 }
             }
@@ -333,7 +334,7 @@ fun StatusScreen(
             SectionCard(title = "App version", subtitle = state.installedVersion) {
                 state.updateProgress?.let { progress ->
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.snug))
                 }
                 val update = state.availableUpdate
                 if (update != null) {
@@ -345,7 +346,7 @@ fun StatusScreen(
                     update.releaseNotes?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.snug))
                     Button(onClick = viewModel::installUpdate) { Text("Download and install") }
                 } else {
                     Button(onClick = viewModel::checkForUpdate) { Text("Check for updates") }

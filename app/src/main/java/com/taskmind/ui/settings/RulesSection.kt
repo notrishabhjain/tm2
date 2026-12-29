@@ -18,12 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.core.Rules
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.design.ButtonRow
 import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
@@ -48,7 +48,7 @@ fun RulesSection(viewModel: SettingsViewModel) {
         if (ideas.isNotEmpty()) {
             Text("Ideas", style = MaterialTheme.typography.labelLarge)
             ideas.forEach { idea ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Column(Modifier.fillMaxWidth().padding(vertical = Space.tight)) {
                     Text(Rules.label(idea.kind, idea.subject), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         idea.why,
@@ -61,7 +61,7 @@ fun RulesSection(viewModel: SettingsViewModel) {
                     }
                 }
             }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(Modifier.padding(vertical = Space.snug))
         }
 
         val approved = rules.filter { it.state == Rules.State.APPROVED }
@@ -84,7 +84,7 @@ fun RulesSection(viewModel: SettingsViewModel) {
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = draft,

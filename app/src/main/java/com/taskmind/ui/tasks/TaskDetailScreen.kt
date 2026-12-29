@@ -165,7 +165,7 @@ fun TaskDetailScreen(
                 // itself on both screens.
                 Box(
                     Modifier
-                        .padding(top = 8.dp)
+                        .padding(top = Space.snug)
                         .width(3.dp)
                         .height(32.dp)
                         .background(priorityColor, RoundedCornerShape(2.dp)),

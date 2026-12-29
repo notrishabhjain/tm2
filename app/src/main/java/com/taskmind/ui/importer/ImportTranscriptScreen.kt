@@ -43,6 +43,7 @@ import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 
 /**
  * Spec 11.4 - Import transcript.
@@ -134,7 +135,7 @@ fun ImportTranscriptScreen(
                     placeholder = { Text("Paste the transcript here") },
                 )
                 state.parsed?.let { parsed ->
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(Space.snug))
                     Text(
                         if (parsed.diarised) {
                             "Recognised ${parsed.turns.size} speaker turns. Timestamps are removed; the " +
@@ -157,7 +158,7 @@ fun ImportTranscriptScreen(
                 ) {
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.snug),
                     ) {
                         FilterChip(
                             selected = state.attachToCallId == null,
@@ -180,7 +181,7 @@ fun ImportTranscriptScreen(
                 }
             }
 
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(Space.edge)) {
                 // A chat read on the laptop, an email, a photo of a whiteboard:
                 // the words are read here on the phone, then searched for tasks.
                 PlainButton(
@@ -190,7 +191,7 @@ fun ImportTranscriptScreen(
                     enabled = !state.busy && !state.reading,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (state.reading) "Reading screenshots\u2026" else "Read screenshots instead") }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 Button(
                     onClick = viewModel::import,
                     enabled = state.text.isNotBlank() && !state.busy,
@@ -198,7 +199,7 @@ fun ImportTranscriptScreen(
                 ) {
                     Text(if (state.busy) "Importing..." else "Find tasks in this")
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 // A list shared or pasted from another app - Keep, Google
                 // Tasks, a notes file - is the user's own to-dos, not a
                 // conversation: every line is a task, no judging.
@@ -207,7 +208,7 @@ fun ImportTranscriptScreen(
                     enabled = state.text.isNotBlank() && !state.busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("It's my to-do list - add each item") }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
                 Text(
                     "The transcript is sent to your configured provider, the same as any other capture.",
                     style = MaterialTheme.typography.bodySmall,

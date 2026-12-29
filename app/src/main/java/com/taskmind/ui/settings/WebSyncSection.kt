@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.taskmind.di.AppContainer
 import com.taskmind.sync.SupabaseApi
@@ -36,6 +35,7 @@ import com.taskmind.ui.design.ButtonRow
 import com.taskmind.ui.design.Button
 import com.taskmind.ui.design.OutlinedTextField
 import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 import com.taskmind.work.Scheduler
 import kotlinx.coroutines.Dispatchers
@@ -85,13 +85,13 @@ fun WebSyncSection() {
                 "Connected as ${state.email.ifBlank { "your account" }}",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Space.tight))
             Text(
                 state.projectUrl,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
 
             LabeledSwitch(
                 label = "Keep the web page up to date",
@@ -107,7 +107,7 @@ fun WebSyncSection() {
                     "timer as well.",
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             Text("Also check every", style = MaterialTheme.typography.titleSmall)
             SyncStore.INTERVALS.forEach { minutes ->
                 Row(
@@ -132,7 +132,7 @@ fun WebSyncSection() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             if (state.lastSuccessAt > 0) {
                 Text(
                     "Last synced ${DateFormats.full(state.lastSuccessAt)} IST",
@@ -148,7 +148,7 @@ fun WebSyncSection() {
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             ButtonRow {
                 Button(
                     onClick = {
@@ -178,7 +178,7 @@ fun WebSyncSection() {
                 }
             }
 
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Space.tight))
             TextButton(onClick = {
                 scope.launch {
                     secrets.clear()
@@ -189,7 +189,7 @@ fun WebSyncSection() {
                 Text("Disconnect")
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             Text(
                 "Your task titles, dates and the evidence quote are sent. Full message text and " +
                     "call transcripts are not, and there is nowhere on the server to put them. " +
@@ -207,7 +207,7 @@ fun WebSyncSection() {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.snug))
             }
             Text(
                 "Paste the two values from your Supabase project, then sign in with the account " +
@@ -215,7 +215,7 @@ fun WebSyncSection() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
 
             OutlinedTextField(
                 value = shownUrl,
@@ -226,7 +226,7 @@ fun WebSyncSection() {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             val shownKey = if (key.isBlank() && secrets.anonKey.isNotBlank()) secrets.anonKey else key
             OutlinedTextField(
                 value = shownKey,
@@ -235,7 +235,7 @@ fun WebSyncSection() {
                 label = { Text("Anon / publishable key") },
                 singleLine = true,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             val shownEmail = if (email.isBlank() && state.email.isNotBlank()) state.email else email
             OutlinedTextField(
                 value = shownEmail,
@@ -245,7 +245,7 @@ fun WebSyncSection() {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.snug))
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
@@ -256,7 +256,7 @@ fun WebSyncSection() {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             Button(
                 onClick = {
                     scope.launch {
@@ -285,11 +285,11 @@ fun WebSyncSection() {
         }
 
         message?.let {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             Text(
                 it,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = Space.tight),
             )
         }
     }

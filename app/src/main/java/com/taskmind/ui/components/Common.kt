@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.taskmind.core.DateResolver
 import com.taskmind.core.SmartReminder
+import com.taskmind.ui.design.Space
 import com.taskmind.ui.theme.LocalRj
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -57,7 +58,7 @@ fun EmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(32.dp),
+            .padding(Space.breath),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // v1.40: the icon sits in a soft tonal circle, as on every new screen.
@@ -71,20 +72,20 @@ fun EmptyState(
                 Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(32.dp))
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.edge))
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.snug))
         Text(
             text = body,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (action != null) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Space.card))
             action()
         }
     }
@@ -102,24 +103,24 @@ fun SectionCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = Space.edge, vertical = Space.snug),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(com.taskmind.ui.design.Radius.card),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
-        Column(Modifier.padding(20.dp)) {
+        Column(Modifier.padding(Space.card)) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             if (subtitle != null) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(Space.tight))
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.step))
             content()
         }
     }
@@ -136,7 +137,7 @@ fun LabeledSwitch(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = Space.snug),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -149,7 +150,7 @@ fun LabeledSwitch(
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Space.step))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
@@ -169,7 +170,7 @@ fun SliderRow(
     format: (Float) -> String = { String.format(Locale.US, "%.2f", it) },
     description: String? = null,
 ) {
-    Column(Modifier.padding(vertical = 8.dp)) {
+    Column(Modifier.padding(vertical = Space.snug)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Text(format(value), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -200,8 +201,8 @@ fun StatusPill(text: String, ok: Boolean, modifier: Modifier = Modifier) {
         modifier
             .clip(CircleShape)
             .background(if (ok) rj.okSoft else rj.badSoft)
-            .padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = Space.snug, end = Space.step, top = Space.tight, bottom = Space.tight),
+        horizontalArrangement = Arrangement.spacedBy(Space.tight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -219,8 +220,8 @@ fun KeyValueRow(key: String, value: String, valueColor: Color = MaterialTheme.co
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(vertical = Space.tight),
+        horizontalArrangement = Arrangement.spacedBy(Space.edge),
     ) {
         Text(
             key,
