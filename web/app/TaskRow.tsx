@@ -28,11 +28,11 @@ export function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mu
     <div className={open ? "row-wrap open" : "row-wrap"}>
       <div className="row">
         <button
-          className={`tick ${completed ? "done" : ""} ${overdue ? "late" : ""} p-${task.priority}`}
+          className={completed ? "tick done" : "tick"}
           aria-label={completed ? `Reopen ${task.title}` : `Complete ${task.title}`}
           onClick={() => void mutate(() => patchTask(task.id, { status: completed ? "ACTIVE" : "COMPLETED" }))}
         >
-          {completed && <Icon d="M5 12l5 5 9-10" size={14} />}
+          {completed && <Icon name="check" size={16} />}
         </button>
         <button
           className="body as-button"
@@ -43,8 +43,9 @@ export function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mu
           aria-expanded={open}
         >
           <span className={completed ? "title done" : "title"}>{task.title}</span>
-          <span className={overdue ? "sub late" : "sub"}>
-            {task.due_at && <span>{due(task.due_at)}</span>}
+          <span className="sub">
+            {task.due_at && <span className={overdue ? "late" : undefined}>{overdue ? `Overdue · ${due(task.due_at)}` : due(task.due_at)}</span>}
+            {!completed && (task.priority === "URGENT" || task.priority === "HIGH") && <span className={task.priority === "URGENT" ? "pill bad" : "pill warn"}>{priorityLabel(task.priority)}</span>}
             {name && (
               <span
                 className={personOf(task) ? "who link" : "who"}
@@ -65,12 +66,12 @@ export function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mu
                   }
                 }}
               >
-                <Badge name={name} size={18} />
+                <Badge name={name} size={28} />
                 {name}
               </span>
             )}
-            {onToday && !completed && <span className="pill green small">Today</span>}
-            {theirs && <span className="pill amber small">Waiting on</span>}
+            {onToday && !completed && <span className="pill accent">Today</span>}
+            {theirs && <span className="pill"><Icon name="hourglass" size={16} />Waiting on</span>}
           </span>
         </button>
       </div>
@@ -81,7 +82,7 @@ export function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mu
             <div className="quote">
               {(name || where(task)) && (
                 <div className="quote-from">
-                  {name && <Badge name={name} size={24} />}
+                  {name && <Badge name={name} size={32} />}
                   {[name, where(task)].filter(Boolean).join(" · ")}
                 </div>
               )}
@@ -103,12 +104,14 @@ export function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mu
           {captured && !completed && (
             <div className="owner" role="group" aria-label="Whose move">
               <span>Whose move</span>
-              <button className={theirs ? "seg" : "seg on"} onClick={() => theirs && void mutate(() => patchTask(task.id, ownerPatch(task.tags, true)))}>
+              <div className="segs">
+              <button aria-pressed={!theirs} className={theirs ? "seg" : "seg on"} onClick={() => theirs && void mutate(() => patchTask(task.id, ownerPatch(task.tags, true)))}>
                 Mine
               </button>
-              <button className={theirs ? "seg on" : "seg"} onClick={() => !theirs && void mutate(() => patchTask(task.id, ownerPatch(task.tags, false)))}>
+              <button aria-pressed={theirs} className={theirs ? "seg on" : "seg"} onClick={() => !theirs && void mutate(() => patchTask(task.id, ownerPatch(task.tags, false)))}>
                 {personOf(task) ? `${personOf(task)!.split(" ")[0]}'s` : "Theirs"}
               </button>
+              </div>
             </div>
           )}
 
@@ -174,7 +177,7 @@ export function TaskForm({
   }
 
   return (
-    <form className={task ? "detail editor" : "new-task"} onSubmit={submit}>
+    <form className={task ? "detail" : "new-task"} onSubmit={submit}>
       <label className="field">
         <span>{task ? "Title" : "New task"}</span>
         <input

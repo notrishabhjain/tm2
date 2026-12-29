@@ -5,9 +5,11 @@ import androidx.core.content.IntentCompat
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
+import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +24,7 @@ import com.taskmind.security.LockGate
 import com.taskmind.widget.TasksWidget
 import com.taskmind.work.Scheduler
 import com.taskmind.core.EntryRoute
+import com.taskmind.ui.theme.LocalRj
 import com.taskmind.ui.theme.TaskMindTheme
 import kotlinx.coroutines.launch
 
@@ -49,6 +52,15 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             TaskMindTheme {
+                // The clock and the battery follow the app's own light or dark
+                // choice, which can differ from the phone's.
+                val dark = LocalRj.current.dark
+                LaunchedEffect(dark) {
+                    enableEdgeToEdge(
+                        statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                        navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    )
+                }
                 // Outside the onboarding check on purpose: the lock must be the
                 // first thing on screen, before anything reads the database.
                 LockGate {

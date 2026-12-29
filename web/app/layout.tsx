@@ -19,22 +19,19 @@ export const viewport: Viewport = {
   // Paints the phone browser's chrome to match the page instead of leaving a
   // white bar above a dark layout.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3faf6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1513" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#33283c" },
   ],
 };
 
+const themeScript = `(function(){var m=matchMedia("(prefers-color-scheme: dark)"),s=function(){if(m.matches)document.documentElement.dataset.theme="dark";else delete document.documentElement.dataset.theme};s();m.addEventListener("change",s)})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
-        {/* The app's typeface (v1.40); the system font stands in until it loads. */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..800&display=swap"
-        />
+        {/* Follows the device's light or dark, before the first paint and when it changes. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>{children}</body>
     </html>

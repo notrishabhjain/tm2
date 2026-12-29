@@ -2,25 +2,31 @@
 
 import { createContext } from "react";
 import { initials, tone } from "@/lib/people";
+import { ICONS, type IconName } from "./icons";
 
 /** Opens a person's page from anywhere a name is shown (v1.41). */
 export const PersonContext = createContext<(name: string) => void>(() => {});
 
-export function Icon({ d, size = 22 }: { d: string; size?: number }) {
+/** A line icon. Always decoration: the words beside it, or the button's label, say what it means. */
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
+    <svg
+      className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }}
+    />
   );
 }
+
+/** The six category colours, in the phone's order, so a person looks the same in both. */
+const HUES = ["vermilion", "blue", "bronze", "indigo", "green", "rose"];
 
 export type Mutate = (fn: () => Promise<void>) => Promise<void>;
 
 export function PageTitle({ title, line }: { title: string; line?: string }) {
   return (
     <div className="page-title">
-      {line && <p className="page-line">{line}</p>}
       <h1>{title}</h1>
+      {line && <p className="page-line">{line}</p>}
     </div>
   );
 }
@@ -53,7 +59,7 @@ export function Section({
 
 export function Badge({ name, size = 32 }: { name: string; size?: number }) {
   return (
-    <span className={`face tone-${tone(name)}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} aria-hidden="true">
+    <span className={`face rj-hue-${HUES[tone(name)]}`} style={{ width: size, height: size, fontSize: Math.max(15, Math.round(size * 0.38)) }} aria-hidden="true">
       {initials(name)}
     </span>
   );
@@ -67,8 +73,6 @@ export function Empty({ title, body }: { title: string; body: string }) {
     </div>
   );
 }
-
-/* -- Today ---------------------------------------------------------------- */
 
 export function Fact({ label, value }: { label: string; value: string }) {
   return (

@@ -1,5 +1,9 @@
 package com.taskmind.ui.importer
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,17 +13,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -28,21 +28,21 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import com.taskmind.ui.braindump.BrainDumpSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.taskmind.ui.braindump.BrainDumpSheet
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
 
 /**
  * Spec 11.4 - Import transcript.
@@ -183,7 +183,7 @@ fun ImportTranscriptScreen(
             Column(Modifier.padding(16.dp)) {
                 // A chat read on the laptop, an email, a photo of a whiteboard:
                 // the words are read here on the phone, then searched for tasks.
-                OutlinedButton(
+                PlainButton(
                     onClick = {
                         pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
@@ -198,10 +198,11 @@ fun ImportTranscriptScreen(
                 ) {
                     Text(if (state.busy) "Importing..." else "Find tasks in this")
                 }
+                Spacer(Modifier.height(8.dp))
                 // A list shared or pasted from another app - Keep, Google
                 // Tasks, a notes file - is the user's own to-dos, not a
                 // conversation: every line is a task, no judging.
-                OutlinedButton(
+                PlainButton(
                     onClick = { asList = true },
                     enabled = state.text.isNotBlank() && !state.busy,
                     modifier = Modifier.fillMaxWidth(),

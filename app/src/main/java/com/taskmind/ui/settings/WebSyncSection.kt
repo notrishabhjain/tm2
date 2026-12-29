@@ -8,13 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +32,11 @@ import com.taskmind.sync.SyncStore
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.ButtonRow
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
 import com.taskmind.work.Scheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -148,7 +149,7 @@ fun WebSyncSection() {
             }
 
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ButtonRow {
                 Button(
                     onClick = {
                         scope.launch {
@@ -163,7 +164,7 @@ fun WebSyncSection() {
                 ) {
                     Text(if (busy) "Syncing..." else "Sync now")
                 }
-                OutlinedButton(
+                PlainButton(
                     onClick = {
                         scope.launch {
                             store.forceFullResync()

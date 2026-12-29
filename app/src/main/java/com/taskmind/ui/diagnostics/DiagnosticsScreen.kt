@@ -14,13 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -42,6 +40,8 @@ import com.taskmind.diagnostics.SelfTest
 import com.taskmind.diagnostics.TaskCreationTest
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.PlainButton
 import java.io.File
 
 /**
@@ -53,7 +53,7 @@ import java.io.File
  * everything - settings, queue, model calls with their replies, the log - into
  * one file that can leave the phone and be read properly.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun DiagnosticsScreen(
     viewModel: DiagnosticsViewModel,
@@ -210,7 +210,10 @@ fun DiagnosticsScreen(
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Button(
                         onClick = { viewModel.exportReport(includeSelfTest, onShareFile) },
                         enabled = !ui.buildingExport,
@@ -219,7 +222,7 @@ fun DiagnosticsScreen(
                     }
                     // Saving does not go through a share sheet or another app,
                     // so when sharing silently does nothing this still works.
-                    OutlinedButton(
+                    PlainButton(
                         onClick = { saveLauncher.launch(DiagnosticReport.fileName()) },
                         enabled = !ui.buildingExport,
                     ) {
@@ -246,7 +249,7 @@ fun DiagnosticsScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(onClick = viewModel::testNotification) {
+                PlainButton(onClick = viewModel::testNotification) {
                     Text("Send a test notification")
                 }
             }
@@ -261,7 +264,7 @@ fun DiagnosticsScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(onClick = viewModel::retryBlockedCaptures) {
+                PlainButton(onClick = viewModel::retryBlockedCaptures) {
                     Text("Retry blocked captures now")
                 }
             }
@@ -271,7 +274,7 @@ fun DiagnosticsScreen(
 
 @Composable
 private fun StepRow(step: SelfTest.Step) {
-    Column(Modifier.padding(vertical = 6.dp)) {
+    Column(Modifier.padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (step.passed) "PASS" else if (step.critical) "FAIL" else "WARN",
@@ -304,7 +307,7 @@ private fun StepRow(step: SelfTest.Step) {
 
 @Composable
 private fun CaseRow(result: TaskCreationTest.Result) {
-    Column(Modifier.padding(vertical = 6.dp)) {
+    Column(Modifier.padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (result.correct) "OK  " else "BAD ",

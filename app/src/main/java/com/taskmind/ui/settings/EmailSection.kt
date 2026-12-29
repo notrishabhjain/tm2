@@ -10,14 +10,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +32,12 @@ import com.taskmind.email.EmailStore
 import com.taskmind.email.EmailSync
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.ButtonRow
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
 import com.taskmind.work.Scheduler
 import kotlinx.coroutines.launch
 
@@ -158,7 +159,7 @@ fun EmailSection(settings: Settings) {
                 }) { Text("Save addresses") }
             }
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ButtonRow {
                 Button(
                     onClick = {
                         scope.launch {
@@ -173,7 +174,7 @@ fun EmailSection(settings: Settings) {
                     },
                     enabled = !busy,
                 ) { Text(if (busy) "Checking…" else "Check now") }
-                OutlinedButton(onClick = {
+                PlainButton(onClick = {
                     scope.launch {
                         store.disconnect()
                         container.secretStore.emailPassword = ""

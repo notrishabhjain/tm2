@@ -1,5 +1,6 @@
 package com.taskmind.ui.tasks
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,17 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +32,10 @@ import com.taskmind.core.QuickAdd
 import com.taskmind.core.Recurrence
 import com.taskmind.core.SmartReminder
 import com.taskmind.ui.components.DateFormats
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.TextButton
 import com.taskmind.ui.theme.PriorityStyle
 
 /**
@@ -46,7 +46,7 @@ import com.taskmind.ui.theme.PriorityStyle
  * from a [prefill], takes a better reading when one arrives (only into fields
  * the person has not touched), and every task can be filed under a category.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TaskEditorSheet(
     onDismiss: () -> Unit,
@@ -215,7 +215,10 @@ fun TaskEditorSheet(
             }
 
             Text("Priority", style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Priority.entries.forEach { option ->
                     FilterChip(
                         selected = priority == option,

@@ -21,13 +21,11 @@ import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +39,8 @@ import com.taskmind.data.db.entity.InferenceCallEntity
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.EmptyState
 import com.taskmind.ui.components.StatusPill
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.TextButton
 
 /**
  * Settings -> Model calls.
@@ -95,7 +95,7 @@ fun ModelCallsScreen(
                 Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 CallFilter.entries.forEach { option ->
@@ -138,7 +138,7 @@ private fun CallCard(call: InferenceCallEntity, expanded: Boolean, onToggle: () 
     Card(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 16.dp)
             .clickable(onClick = onToggle),
         colors = CardDefaults.cardColors(
             containerColor = if (call.ok) {
@@ -169,7 +169,7 @@ private fun CallCard(call: InferenceCallEntity, expanded: Boolean, onToggle: () 
                 )
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 "${call.model}  at  ${call.baseUrl}",
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -186,7 +186,7 @@ private fun CallCard(call: InferenceCallEntity, expanded: Boolean, onToggle: () 
             // The diagnosis is the whole point on a failure, so it is never
             // hidden behind the expand toggle.
             call.diagnosis?.let { diagnosis ->
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 Text("What this means", style = MaterialTheme.typography.labelLarge)
                 Text(diagnosis, style = MaterialTheme.typography.bodyMedium)
             }

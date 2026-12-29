@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +25,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,8 +41,10 @@ import com.taskmind.core.RelativeTime
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.EmptyState
 import com.taskmind.ui.design.PersonBadge
+import com.taskmind.ui.design.PlainButton
 import com.taskmind.ui.design.Radius
 import com.taskmind.ui.design.Space
+import com.taskmind.ui.design.TextButton
 
 /**
  * The evening list of messages that were read and not made tasks (v1.50). One
@@ -121,7 +121,7 @@ private fun MissedRow(pick: Missed.Pick, onAdd: () -> Unit, onDismiss: () -> Uni
         ) {
             Text(pick.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PersonBadge(m.sender, size = 18.dp)
+                PersonBadge(m.sender, size = 32.dp)
                 Spacer(Modifier.width(Space.tight))
                 Text(
                     listOfNotNull(
@@ -135,7 +135,7 @@ private fun MissedRow(pick: Missed.Pick, onAdd: () -> Unit, onDismiss: () -> Uni
             }
             Text("\"${m.text.trim()}\"", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = quiet)
             Row(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
-                FilledTonalButton(onClick = onAdd) { Text("Add") }
+                PlainButton(onClick = onAdd) { Text("Add") }
                 TextButton(onClick = onDismiss) { Text("Not a task") }
             }
         }

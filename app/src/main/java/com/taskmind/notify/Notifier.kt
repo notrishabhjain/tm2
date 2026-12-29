@@ -167,6 +167,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         if (!diagnosis.healthy) return diagnosis.explain()
         val notification = NotificationCompat.Builder(context, CHANNEL_TASKS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle("TaskMind test notification")
             .setContentText("If you can see this, task notifications will reach you.")
             .setContentIntent(contentIntent(ROUTE_TASKS))
@@ -280,6 +281,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         if (showing.size > 6) style.setSummaryText("and ${showing.size - 6} more")
         val summary = NotificationCompat.Builder(context, CHANNEL_TASKS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle(heading)
             .setContentText("Tap one to see it, or settle it from its buttons")
             .setStyle(style)
@@ -307,6 +309,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         }
         val builder = NotificationCompat.Builder(context, if (alert.priority) CHANNEL_PRIORITY else CHANNEL_TASKS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle(heading)
             .setContentText(title)
             .setPriority(if (alert.priority) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
@@ -373,6 +376,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         val body = listOfNotNull(line, task.notes?.takeIf { it.isNotBlank() }).joinToString("\n\n")
         val builder = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle(task.title)
             .setContentText(line)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -416,6 +420,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_TASKS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle("Removed")
             .setContentText("Stop creating tasks from \"$group\"?")
             .setSilent(true)
@@ -446,6 +451,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_BRIEF)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle(if (kind == Brief.Kind.MORNING) "Your day" else "Before you stop")
             .setContentText(message.title)
             .setStyle(style)
@@ -493,6 +499,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         lines.forEach { style.addLine(it) }
         val notification = NotificationCompat.Builder(context, CHANNEL_FOLLOWUPS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle(if (lines.size == 1) "Waiting on $firstPerson" else "Waiting on ${lines.size} people")
             .setContentText(lines.first())
             .setStyle(style)
@@ -515,6 +522,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         val dump = contentIntent("${MainActivity.ROUTE_DUMP}|From the call with $who: ")
         val notification = NotificationCompat.Builder(context, CHANNEL_FOLLOWUPS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle("Anything you agreed with $who?")
             .setContentText("Say it in 20 seconds and it becomes tasks.")
             .setContentIntent(dump)
@@ -532,6 +540,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         lines.forEach { style.addLine(it) }
         val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle("Before \"$title\"")
             .setContentText(if (lines.size == 1) lines.single() else "${lines.size} open items with the people in it")
             .setStyle(style)
@@ -548,6 +557,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         lines.forEach { style.addLine(it) }
         val notification = NotificationCompat.Builder(context, CHANNEL_CALLER)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle("$person is calling")
             .setContentText(lines.first())
             .setStyle(style)
@@ -566,6 +576,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         val dump = contentIntent("${MainActivity.ROUTE_DUMP}|From \"$title\": ")
         val notification = NotificationCompat.Builder(context, CHANNEL_FOLLOWUPS)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle("Anything you agreed in \"$title\"?")
             .setContentText("Say it in 20 seconds and it becomes tasks.")
             .setContentIntent(dump)
@@ -588,6 +599,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_BRIEF)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle("Your week")
             .setContentText(summary.headline)
             .setStyle(style)
@@ -618,6 +630,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
         if (!canPost()) return
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle("TaskMind $versionName is required")
             .setContentText("Tap to install the update.")
             .setContentIntent(contentIntent(ROUTE_STATUS))
@@ -633,6 +646,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
     fun foregroundNotification(text: String): Notification =
         NotificationCompat.Builder(context, CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_stat_taskmind)
+            .setColor(context.getColor(R.color.widget_accent))
             .setContentTitle("TaskMind")
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_MIN)

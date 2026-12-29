@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { missingConfig, supabase } from "@/lib/supabase";
+import { Icon } from "./parts";
 
 /**
  * Shown when the deployment has no Supabase settings.
@@ -11,21 +12,22 @@ import { missingConfig, supabase } from "@/lib/supabase";
  */
 export function NotConfigured() {
   return (
-    <div className="login">
+    <main className="login">
       <h1>Almost there</h1>
-      <p className="sub">
+      <p className="lead">
         This deployment has no Supabase settings, so there is nothing for it to read.
       </p>
       <div className="error">
-        Missing: {missingConfig.join(" and ")}
+        <Icon name="triangle-alert" />
+        <span>Missing: {missingConfig.join(" and ")}</span>
       </div>
-      <p className="sub" style={{ marginTop: 20 }}>
+      <p className="lead">
         Add them in the Vercel project under <strong>Settings → Environment Variables</strong>, tick
         every environment (Production, Preview and Development), then redeploy. Both values are on
         the Supabase project&rsquo;s <strong>Settings → API</strong> page. Use the <strong>anon</strong>{" "}
         key, never <code>service_role</code>.
       </p>
-    </div>
+    </main>
   );
 }
 
@@ -47,9 +49,9 @@ export function Login() {
   }
 
   return (
-    <div className="login">
-      <h1>TaskMind</h1>
-      <p className="sub">Sign in with the same account your phone is paired to.</p>
+    <main className="login">
+      <h1><img src="/icon.svg" alt="" width={40} height={40} />TaskMind</h1>
+      <p className="lead">Sign in with the same account your phone is paired to.</p>
       <form onSubmit={submit}>
         <label className="field">
           <span>Email</span>
@@ -65,13 +67,11 @@ export function Login() {
             autoComplete="current-password"
           />
         </label>
-        <button className="primary" type="submit" disabled={busy}>
+        <button className="btn strong wide" type="submit" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
         </button>
-        {error && <div className="error">{error}</div>}
+        {error && <div className="error" role="alert"><Icon name="triangle-alert" /><span>{error}</span></div>}
       </form>
-    </div>
+    </main>
   );
 }
-
-/* -- dashboard ----------------------------------------------------------- */

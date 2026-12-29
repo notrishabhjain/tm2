@@ -6,7 +6,7 @@ import { decideReview, patchTask } from "@/lib/mutations";
 import { bundles, isWaitingOn } from "@/lib/relate";
 import { due, fullDate, isOverdue, isToday } from "@/lib/format";
 import { TaskRow } from "./TaskRow";
-import { type Mutate, PageTitle, Section, Empty, Fact } from "./parts";
+import { type Mutate, Icon, PageTitle, Section, Empty, Fact } from "./parts";
 
 type View = "agenda" | "all" | "waiting" | "done";
 
@@ -122,23 +122,26 @@ export function TasksView({
   return (
     <>
       <PageTitle title="Tasks" />
+      <div className="search-box">
+      <Icon name="search" />
       <input
-        className="search"
         type="search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search titles, notes, quotes, people, tags…"
         aria-label="Search tasks"
       />
-      <div className="chips" role="tablist">
+      </div>
+      <div className="views">
+        <div className="segs" role="tablist" aria-label="Which tasks">
         {VIEWS.map((v) => (
-          <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? "chip-btn on" : "chip-btn"} onClick={() => setView(v.id)}>
+          <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? "seg on" : "seg"} onClick={() => setView(v.id)}>
             {v.label}
             {v.count > 0 && <span className="n">{v.count}</span>}
           </button>
         ))}
-        <span className="spacer" />
-        <button className={showFilters || tag || area ? "chip-btn on" : "chip-btn"} onClick={() => setShowFilters((v) => !v)}>
+        </div>
+        <button aria-expanded={showFilters} className={showFilters || tag || area ? "chip-btn on" : "chip-btn"} onClick={() => setShowFilters((v) => !v)}>
           {tag ? `Filter: ${tag}` : area ? `Category: ${area}` : "Filter"}
         </button>
       </div>
@@ -267,18 +270,19 @@ export function ReviewRow({ item, mutate }: { item: ReviewItem; mutate: Mutate }
 
   return (
     <div className={open ? "row-wrap open" : "row-wrap"}>
-      <div className="row">
+      <div className="row no-tick">
         <button className="body as-button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           <span className="title">{item.title}</span>
           <span className="sub">
             {item.due_at && <span>{due(item.due_at)}</span>}
             {item.source_label && <span>{item.source_label}</span>}
             {item.confidence != null && (
-              <span className="pill small">{Math.round(item.confidence * 100)}% sure</span>
+              <span className="pill">{Math.round(item.confidence * 100)}% sure</span>
             )}
             {decided && (
-              <span className="pill amber small">
-                {decided === "APPROVED" ? "approved" : "rejected"} — waiting for your phone
+              <span className="pill">
+                <Icon name="hourglass" size={16} />
+                {decided === "APPROVED" ? "Approved" : "Rejected"}, waiting for your phone
               </span>
             )}
           </span>
@@ -299,7 +303,7 @@ export function ReviewRow({ item, mutate }: { item: ReviewItem; mutate: Mutate }
           {decided ? (
             <div className="actions">
               <button className="btn" onClick={() => void mutate(() => decideReview(item.id, decided))}>
-                Still waiting — leave as {decided === "APPROVED" ? "approved" : "rejected"}
+                Still waiting, leave as {decided === "APPROVED" ? "approved" : "rejected"}
               </button>
               <button
                 className="btn"

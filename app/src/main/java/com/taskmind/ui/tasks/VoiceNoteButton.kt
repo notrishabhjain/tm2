@@ -139,7 +139,7 @@ fun VoiceNoteButton(onMessage: (String) -> Unit) {
             working -> MaterialTheme.colorScheme.surfaceVariant
             else -> MaterialTheme.colorScheme.secondaryContainer
         },
-        shadowElevation = 6.dp,
+        shadowElevation = 8.dp,
         modifier = Modifier
             .size(56.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }

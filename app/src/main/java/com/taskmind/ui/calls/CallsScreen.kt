@@ -1,5 +1,11 @@
 package com.taskmind.ui.calls
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +29,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +44,7 @@ import com.taskmind.core.CaptureState
 import com.taskmind.ui.components.DateFormats
 import com.taskmind.ui.components.EmptyState
 import com.taskmind.ui.components.StatusPill
+import com.taskmind.ui.design.TextButton
 
 /**
  * The call list. Spec 4.5: everything is visible - if a call produced no task,
@@ -74,8 +80,28 @@ fun CallsScreen(
                 },
                 actions = {
                     TextButton(onClick = viewModel::sweepNow) { Text("Check now") }
-                    TextButton(onClick = onOpenRecordings) { Text("Recordings") }
-                    TextButton(onClick = onOpenImport) { Text("Import") }
+                    var more by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { more = true }) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = "More")
+                        }
+                        DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Recordings") },
+                                onClick = {
+                                    more = false
+                                    onOpenRecordings()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Import a transcript") },
+                                onClick = {
+                                    more = false
+                                    onOpenImport()
+                                },
+                            )
+                        }
+                    }
                 },
             )
         },
@@ -104,7 +130,7 @@ fun CallsScreen(
                 Card(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 ) {
                     Column(Modifier.padding(16.dp)) {
@@ -116,8 +142,8 @@ fun CallsScreen(
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
-                                    "${call.direction.name.lowercase()} - ${DateFormats.full(call.startTime)}" +
-                                        (call.durationSeconds?.let { " - ${it}s" } ?: " - length unknown"),
+                                    "${call.direction.name.lowercase().replaceFirstChar { it.uppercase() }} · ${DateFormats.full(call.startTime)}" +
+                                        (call.durationSeconds?.let { s -> if (s < 60) " · $s sec" else " · ${s / 60} min" } ?: " · length unknown"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

@@ -2,9 +2,9 @@
 
 import { useMemo } from "react";
 import type { Task } from "@/lib/types";
-import { people, tone, type Person } from "@/lib/people";
+import { people, type Person } from "@/lib/people";
 import { TaskRow } from "./TaskRow";
-import { type Mutate, PageTitle, Section, Badge, Empty } from "./parts";
+import { type Mutate, Icon, PageTitle, Section, Badge, Empty } from "./parts";
 
 export function PeopleView({
   active,
@@ -23,7 +23,7 @@ export function PeopleView({
 
   return (
     <>
-      <PageTitle title="People" line="Who you owe, and who owes you" />
+      {!picked && <PageTitle title="People" line="Who you owe, and who owes you" />}
       {picked ? (
         <PersonPage person={picked} mutate={mutate} onBack={() => setOpen(null)} />
       ) : list.length === 0 ? (
@@ -41,8 +41,8 @@ export function PeopleView({
                 <span className="sub">{[...p.youOwe, ...p.theyOwe].map((t) => t.title).slice(0, 1).join("")}</span>
               </span>
               <span className="pills end">
-                {p.youOwe.length > 0 && <span className="pill green">You owe {p.youOwe.length}</span>}
-                {p.theyOwe.length > 0 && <span className="pill amber">Owes you {p.theyOwe.length}</span>}
+                {p.youOwe.length > 0 && <span className="pill accent">You owe {p.youOwe.length}</span>}
+                {p.theyOwe.length > 0 && <span className="pill">Owes you {p.theyOwe.length}</span>}
               </span>
             </button>
           ))}
@@ -55,21 +55,20 @@ export function PeopleView({
 function PersonPage({ person, mutate, onBack }: { person: Person; mutate: Mutate; onBack: () => void }) {
   return (
     <div className="person-page">
-      <div className={`person-head tone-${tone(person.name)}`}>
-        <button className="link back" onClick={onBack}>
-          ← People
-        </button>
-        <div className="person-id">
-          <Badge name={person.name} size={64} />
-          <h2>{person.name}</h2>
-        </div>
+      <button className="link" onClick={onBack}>
+        <Icon name="chevron-left" />
+        All people
+      </button>
+      <div className="person-id">
+        <Badge name={person.name} size={64} />
+        <h1>{person.name}</h1>
       </div>
       <div className="tiles">
-        <div className="tile green">
+        <div className="tile">
           <strong>{person.youOwe.length}</strong>
           You owe them
         </div>
-        <div className="tile amber">
+        <div className="tile">
           <strong>{person.theyOwe.length}</strong>
           They owe you
         </div>
@@ -96,5 +95,3 @@ function PersonPage({ person, mutate, onBack }: { person: Person; mutate: Mutate
     </div>
   );
 }
-
-/* -- Tasks ---------------------------------------------------------------- */

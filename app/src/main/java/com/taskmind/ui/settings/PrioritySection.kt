@@ -9,13 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +25,9 @@ import com.taskmind.data.memory.MemoryStore
 import com.taskmind.data.settings.Settings
 import com.taskmind.di.AppContainer
 import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.AssistChip
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -91,7 +90,7 @@ fun PrioritySection(settings: Settings, viewModel: SettingsViewModel) {
         if (matches.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 matches.filter { m -> settings.priorityChats.none { it.equals(m.chat, ignoreCase = true) } }.forEach { m ->
-                    SuggestionChip(
+                    AssistChip(
                         onClick = {
                             viewModel.setPriorityChat(m.chat, true)
                             query = ""

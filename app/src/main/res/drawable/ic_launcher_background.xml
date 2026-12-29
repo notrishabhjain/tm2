@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The plum of the app icon, top left to bottom right. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:startColor="#B0406F"
+        android:centerColor="#7A2E66"
+        android:centerX="0.55"
+        android:centerY="0.55"
+        android:endColor="#4A1F52"
+        android:type="linear" />
+</shape>

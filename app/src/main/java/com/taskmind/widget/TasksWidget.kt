@@ -266,7 +266,7 @@ class TasksWidget : AppWidgetProvider() {
         views.setInt(BARS[slot], "setBackgroundColor", accent)
 
         val meta = buildList {
-            due?.let { add(WidgetFormat.shortDate(it, now)) }
+            due?.let { add((if (overdue) "Late · " else "") + WidgetFormat.shortDate(it, now)) }
             task.sourceLabel?.takeIf { it.isNotBlank() }?.let { add(it) }
         }.joinToString("  ·  ")
 

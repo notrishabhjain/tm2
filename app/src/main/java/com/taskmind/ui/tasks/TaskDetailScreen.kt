@@ -1,9 +1,7 @@
 package com.taskmind.ui.tasks
 
 import androidx.compose.foundation.background
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,26 +28,19 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import com.taskmind.contacts.ContactLookup
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,19 +50,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.taskmind.contacts.ContactLookup
 import com.taskmind.core.FollowUp
 import com.taskmind.core.Priority
 import com.taskmind.core.Recurrence
 import com.taskmind.core.SourceType
 import com.taskmind.core.TaskStatus
 import com.taskmind.ui.components.DateFormats
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
 import com.taskmind.ui.design.MetaChip
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
 import com.taskmind.ui.design.Radius
 import com.taskmind.ui.design.Space
+import com.taskmind.ui.design.TextButton
 import com.taskmind.ui.design.Touch
 import com.taskmind.ui.theme.PriorityStyle
 
@@ -145,7 +144,7 @@ fun TaskDetailScreen(
 
         val done = task.status == TaskStatus.COMPLETED
         val overdue = !done && DateFormats.isOverdue(task.dueAt)
-        val priorityColor = PriorityStyle.color(task.priority, isSystemInDarkTheme())
+        val priorityColor = PriorityStyle.color(task.priority)
 
         Column(
             Modifier
@@ -166,9 +165,9 @@ fun TaskDetailScreen(
                 // itself on both screens.
                 Box(
                     Modifier
-                        .padding(top = 6.dp)
+                        .padding(top = 8.dp)
                         .width(3.dp)
-                        .height(28.dp)
+                        .height(32.dp)
                         .background(priorityColor, RoundedCornerShape(2.dp)),
                 )
                 Spacer(Modifier.width(Space.step))
@@ -191,7 +190,7 @@ fun TaskDetailScreen(
                         Icons.Outlined.Edit,
                         contentDescription = "Rename",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -243,11 +242,13 @@ fun TaskDetailScreen(
                         selected = !theirs,
                         onClick = { if (theirs) viewModel.setOwner(mine = true) },
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        modifier = Modifier.heightIn(min = 48.dp),
                     ) { Text("Mine") }
                     SegmentedButton(
                         selected = theirs,
                         onClick = { if (!theirs) viewModel.setOwner(mine = false) },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text(
                             who?.let { com.taskmind.core.PersonMatch.firstName(it) + "'s" } ?: "Theirs",
@@ -289,7 +290,7 @@ fun TaskDetailScreen(
                 onClick = { if (done) viewModel.reopen() else viewModel.complete() },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) {
-                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(Space.snug))
                 Text(if (done) "Reopen" else "Mark complete")
             }
@@ -490,13 +491,13 @@ fun TaskDetailScreen(
                     )
                 }
                 Spacer(Modifier.height(Space.snug))
-                FilledTonalButton(
+                PlainButton(
                     onClick = {
                         viewModel.completeBundle()
                         onBack()
                     },
                 ) {
-                    Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(Space.snug))
                     Text("Complete all ${state.related.size + 1}")
                 }
@@ -576,7 +577,7 @@ fun TaskDetailScreen(
                         if (who != null || where != null) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 who?.let {
-                                    com.taskmind.ui.design.PersonBadge(it, size = 28.dp)
+                                    com.taskmind.ui.design.PersonBadge(it, size = 32.dp)
                                     Spacer(Modifier.width(Space.snug))
                                     Text(it, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                 }
@@ -627,7 +628,7 @@ fun TaskDetailScreen(
                     if (showOriginal) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
             if (showOriginal) {

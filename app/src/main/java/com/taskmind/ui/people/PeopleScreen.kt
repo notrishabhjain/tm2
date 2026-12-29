@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +37,7 @@ import com.taskmind.core.Standing
 import com.taskmind.ui.chats.ChatsViewModel
 import com.taskmind.ui.design.PersonBadge
 import com.taskmind.ui.design.Pill
+import com.taskmind.ui.design.PlainButton
 import com.taskmind.ui.design.Radius
 import com.taskmind.ui.design.SectionHeader
 import com.taskmind.ui.design.Space
@@ -80,7 +80,7 @@ fun PeopleScreen(
                         )
                         Text("People", style = MaterialTheme.typography.displaySmall)
                     }
-                    FilledTonalButton(onClick = onSearchChats) {
+                    PlainButton(onClick = onSearchChats) {
                         Icon(Icons.Outlined.Search, contentDescription = null)
                         Spacer(Modifier.width(Space.tight))
                         Text("Chats")
@@ -137,7 +137,7 @@ fun PeopleScreen(
                     ) {
                         Column {
                             state.people.forEachIndexed { i, person ->
-                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainer)
+                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 PersonLine(person, onClick = { onOpenPerson(person.name) })
                             }
                         }
@@ -161,18 +161,21 @@ private fun PersonLine(person: Standing.Person, onClick: () -> Unit) {
         PersonBadge(person.name, size = 40.dp)
         Spacer(Modifier.width(Space.step))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.hair)) {
-            Text(person.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(person.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             person.next?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-        Spacer(Modifier.width(Space.snug))
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Space.tight)) {
-            if (person.youOwe > 0) {
-                Pill("You owe ${person.youOwe}", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-            if (person.theyOwe > 0) {
-                Pill("Owes you ${person.theyOwe}", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+            FlowRow(
+                Modifier.padding(top = Space.tight),
+                horizontalArrangement = Arrangement.spacedBy(Space.snug),
+                verticalArrangement = Arrangement.spacedBy(Space.tight),
+            ) {
+                if (person.youOwe > 0) {
+                    Pill("You owe ${person.youOwe}", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                if (person.theyOwe > 0) {
+                    Pill("Owes you ${person.theyOwe}", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                }
             }
         }
     }

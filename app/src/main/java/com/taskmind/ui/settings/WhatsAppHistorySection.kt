@@ -7,13 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,8 +28,13 @@ import com.taskmind.core.WaBackup
 import com.taskmind.data.memory.MemoryStore
 import com.taskmind.data.memory.SemanticIndex.Download as SemanticIndexDownload
 import com.taskmind.di.AppContainer
-import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.components.DateFormats
+import com.taskmind.ui.components.SectionCard
+import com.taskmind.ui.design.ButtonRow
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -152,11 +153,11 @@ fun WhatsAppHistorySection() {
         Spacer(Modifier.height(8.dp))
 
         val ready = !working && (typed == WaBackup.KEY_HEX_LENGTH || (key.isBlank() && hasSavedKey))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ButtonRow {
             Button(onClick = { start() }, enabled = ready) {
                 Text(if (stats.messages > 0) "Read again" else "Read my chats")
             }
-            OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, enabled = ready) { Text("Choose the file") }
+            PlainButton(onClick = { picker.launch(arrayOf("*/*")) }, enabled = ready) { Text("Choose the file") }
         }
 
         when (val s = state) {

@@ -4,14 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -19,6 +15,11 @@ import com.taskmind.data.settings.Settings
 import com.taskmind.ui.components.LabeledSwitch
 import com.taskmind.ui.components.SectionCard
 import com.taskmind.ui.components.SliderRow
+import com.taskmind.ui.design.ButtonRow
+import com.taskmind.ui.design.Button
+import com.taskmind.ui.design.FilterChip
+import com.taskmind.ui.design.PlainButton
+import com.taskmind.ui.design.TextButton
 
 /**
  * The one accuracy question a person can actually answer.
@@ -44,7 +45,7 @@ internal fun HowManySection(settings: Settings, viewModel: SettingsViewModel) {
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             (current ?: AccuracyPreset.BALANCED).let {
                 if (current == null) "Custom thresholds are set under Advanced → Accuracy." else it.explanation
@@ -163,9 +164,9 @@ internal fun CallCaptureSection(
             description = "When a saved contact rings, a notification shows what you owe each other and the last thing said in your chat. Made on the phone.",
         )
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ButtonRow {
             Button(onClick = onOpenCalls) { Text("Recent calls") }
-            OutlinedButton(onClick = onOpenImport) { Text("Paste a transcript") }
+            PlainButton(onClick = onOpenImport) { Text("Paste a transcript") }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -179,7 +180,7 @@ internal fun CallCaptureSection(
             description = "Calls whose length the phone has not reported yet are always processed.",
         )
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = onPickDirectory) { Text("Choose the call recordings folder") }
+        PlainButton(onClick = onPickDirectory) { Text("Choose the call recordings folder") }
         settings.callRecordingDirUri?.let {
             Text(
                 "Searching: $it",
@@ -264,6 +265,6 @@ internal fun QualitySection(settings: Settings, viewModel: SettingsViewModel) {
             onCheckedChange = viewModel::setVerifyPass,
         )
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = viewModel::resetQualityDefaults) { Text("Reset to defaults") }
+        PlainButton(onClick = viewModel::resetQualityDefaults) { Text("Reset to defaults") }
     }
 }
