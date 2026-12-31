@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 29, 2026 · @RJ · For TaskMind 1.52.0
+Dec 31, 2026 · @RJ · For TaskMind 1.53.0
 
 ## Welcome
 
@@ -356,6 +356,12 @@ The Today view has three parts:
 3. **Suggested** — up to six tasks worth a look, each with its reason. Tap **+ Today** on one, or **Add all**.
 
 When nothing is planned yet, tap **Plan my day** and the Twin proposes a list timed around your meetings. When there is a list, **Plan with twin** beside the Today heading does the same.
+
+### Read my day (from 1.53)
+
+Tap **Read my day** under **Your day** on the Today tab to hear the list: each task on today's list and left from before, when it is due, then how many things you are waiting on and how many are waiting for your decision. Tap **Stop reading** to end it; leaving the app stops it too.
+
+It uses your phone's own voice, and only one that works without internet, so nothing is sent anywhere. If it says no offline voice was found, open your phone's Settings, search **Text-to-speech**, and download **English (India)**, plus **Hindi** to hear titles written in Hindi.
 
 ### Why a task is suggested
 
