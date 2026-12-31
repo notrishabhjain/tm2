@@ -39,6 +39,9 @@ class TranscriptionPipeline(
     private val logger: ActivityLogger,
     private val hasAsrKey: () -> Boolean,
     private val runtimeStateStore: RuntimeStateStore,
+    /** v1.54: transcribes on the phone, when the user turned that on. */
+    private val offline: Transcriber,
+    private val offlineReady: () -> Boolean,
 ) {
 
     sealed interface Outcome {
@@ -79,7 +82,15 @@ class TranscriptionPipeline(
                     "moved or deleted the file.",
             )
         }
-        if (!hasAsrKey()) {
+        val onPhone = settingsRepository.current().callsOnDevice
+        if (onPhone && !offlineReady()) {
+            return@withContext park(
+                capture,
+                "offline transcription is not downloaded",
+                "Settings -> Advanced -> AI providers -> Transcribe calls on this phone.",
+            )
+        }
+        if (!onPhone && !hasAsrKey()) {
             // Spec 8.4: nothing is discarded for lack of a key.
             return@withContext park(
                 capture,
@@ -93,7 +104,7 @@ class TranscriptionPipeline(
         // Out of quota: every recording would get the same answer, so they
         // wait together until the provider's reset, at no cost to any (v1.48).
         val cooldown = runtimeStateStore.current().asrCooldown
-        if (cooldown.activeAt(now)) {
+        if (!onPhone && cooldown.activeAt(now)) {
             rawCaptureDao.setRetry(capture.id, CaptureState.PENDING_TRANSCRIPTION, capture.attemptCount, "transcription provider rate limited", cooldown.until)
             return@withContext Outcome.Retry("transcription provider rate limited", cooldown.until)
         }
@@ -103,7 +114,7 @@ class TranscriptionPipeline(
         settingsRepository.rollBudgetIfNeeded(todayKey)
 
         val workDir = File(context.cacheDir, "asr/${capture.id}").apply { mkdirs() }
-        val (transcriber, provider) = transcriberProvider()
+        val (transcriber, provider) = if (onPhone) offline to null else transcriberProvider()
 
         // A recording found in the user's nominated folder is a content:// URI,
         // which the decoder cannot open as a file. Resolving it here is what
@@ -128,7 +139,11 @@ class TranscriptionPipeline(
 
             // Sarvam's sync endpoint caps around 30 s per request, so always
             // chunk for it (spec 8.2 / 12.2).
-            val maxChunkSeconds = if (provider == AsrProvider.SARVAM) SARVAM_CHUNK_SECONDS else OPENAI_CHUNK_SECONDS
+            val maxChunkSeconds = when {
+                onPhone -> PHONE_CHUNK_SECONDS
+                provider == AsrProvider.SARVAM -> SARVAM_CHUNK_SECONDS
+                else -> OPENAI_CHUNK_SECONDS
+            }
             val chunks = AudioChunker.chunk(pcm, maxChunkSeconds, workDir, "chunk")
             if (chunks.isEmpty()) {
                 return@withContext fail(capture, "no audio after decoding", now)
@@ -147,7 +162,8 @@ class TranscriptionPipeline(
             // is complete - and never pays twice for a chunk it kept.
             var index = startIndex
             while (index < chunks.size) {
-                val window = (index until minOf(index + PARALLEL_CHUNKS, chunks.size)).toList()
+                // The phone reads one piece at a time.
+                val window = (index until minOf(index + if (onPhone) 1 else PARALLEL_CHUNKS, chunks.size)).toList()
                 val results = coroutineScope {
                     window.map { i -> async { transcriber.transcribe(chunks[i], settings.asrLanguage) } }.awaitAll()
                 }
@@ -295,6 +311,9 @@ class TranscriptionPipeline(
     private companion object {
         /** Chunks sent at once; enough to cut the wait several-fold without tripping a rate limit. */
         const val PARALLEL_CHUNKS = 4
+        /** Short enough that a stopped run loses little work. */
+        private const val PHONE_CHUNK_SECONDS = 60.0
+
         const val SARVAM_CHUNK_SECONDS = 25.0
         const val OPENAI_CHUNK_SECONDS = 25.0 * 24 // ~10 minutes, well inside the 25 MB limit
     }

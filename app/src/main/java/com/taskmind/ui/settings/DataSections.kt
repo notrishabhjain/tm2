@@ -1,5 +1,7 @@
 package com.taskmind.ui.settings
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -131,12 +133,14 @@ internal fun UpdateSection(settings: Settings, viewModel: SettingsViewModel) {
 @Composable
 internal fun DataSection(
     viewModel: SettingsViewModel,
-    onShareText: (String, String) -> Unit,
+    onShareFile: (java.io.File) -> Unit,
     onImport: () -> Unit,
 ) {
+    var exporting by rememberSaveable { mutableStateOf(false) }
+    if (exporting) ExportDialog(viewModel, onShareFile, onDismiss = { exporting = false })
     SectionCard(title = "Your data") {
-        PlainButton(onClick = { viewModel.exportJson { onShareText("taskmind-export.json", it) } }) {
-            Text("Export a backup")
+        PlainButton(onClick = { exporting = true }) {
+            Text("Export tasks to a file")
         }
         Spacer(Modifier.height(Space.snug))
         PlainButton(onClick = onImport) { Text("Restore from a backup") }

@@ -2,6 +2,7 @@ package com.taskmind.data.repo
 
 import android.content.Context
 import android.net.Uri
+import com.taskmind.core.ExportFilter
 import com.taskmind.core.LogLevel
 import com.taskmind.core.Priority
 import com.taskmind.core.SourceType
@@ -74,8 +75,22 @@ class BackupRepository(
 
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
 
-    suspend fun exportJson(): String = withContext(Dispatchers.IO) {
-        val tasks = database.taskDao().allForExport().map { it.toExported() }
+    private suspend fun selected(filter: ExportFilter) =
+        database.taskDao().allForExport().filter { filter.includes(it.createdAt, it.dueAt, it.completedAt) }
+
+    suspend fun count(filter: ExportFilter): Int = withContext(Dispatchers.IO) { selected(filter).size }
+
+    /** The export as a .json file in the cache, for sharing out. Null if it could not be written. */
+    suspend fun exportFile(filter: ExportFilter, name: String): File? = withContext(Dispatchers.IO) {
+        runCatching {
+            val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
+            File(dir, name).apply { writeText(exportJson(filter)) }
+        }.getOrNull()
+    }
+
+    suspend fun exportJson(filter: ExportFilter = ExportFilter()): String = withContext(Dispatchers.IO) {
+        val tasks = selected(filter).map { it.toExported() }
         json.encodeToString(
             ExportBundle.serializer(),
             ExportBundle(exportedAt = System.currentTimeMillis(), tasks = tasks),

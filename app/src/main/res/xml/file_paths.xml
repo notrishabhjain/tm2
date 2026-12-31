@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- The downloaded update APK, and diagnostic reports the user shares out.
+    <!-- The downloaded update APK, and diagnostic reports and task exports the user shares out.
          Nothing else in app storage is reachable through the provider. -->
     <cache-path name="updates" path="updates/" />
     <cache-path name="diagnostics" path="diagnostics/" />
+    <cache-path name="exports" path="exports/" />
 </paths>

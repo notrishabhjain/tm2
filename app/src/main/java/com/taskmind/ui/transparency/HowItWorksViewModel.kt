@@ -63,7 +63,7 @@ class HowItWorksViewModel(private val container: AppContainer) : ViewModel() {
                 llmModel = s.llmModel,
                 asrModel = s.asrModel,
                 hasLlmKey = container.secretStore.hasLlmKey(),
-                hasAsrKey = container.secretStore.hasAsrKey(),
+                hasAsrKey = container.secretStore.hasAsrKey() || s.callsOnDevice,
                 storedTasks = container.taskRepository.totalTasks(),
                 storedCaptures = container.database.rawCaptureDao().total(),
                 storedModelCalls = container.database.inferenceCallDao().total(),
@@ -160,7 +160,11 @@ class HowItWorksViewModel(private val container: AppContainer) : ViewModel() {
                 "can read and rewrite. Every request and reply is kept so you can check it.",
             rules = listOf(
                 Rule("Extraction model", "Reads one message, or one transcript, and answers in JSON.", s.llmModel),
-                Rule("Transcription model", "Turns call audio into text.", "${s.asrProvider.name.lowercase()} · ${s.asrModel}"),
+                Rule(
+                    "Transcription model",
+                    "Turns call audio into text.",
+                    if (s.callsOnDevice) "TinyASR, on this phone" else "${s.asrProvider.name.lowercase()} · ${s.asrModel}",
+                ),
                 Rule(
                     "Second opinion",
                     "A separate call re-reads each candidate against the source and drops what is not " +

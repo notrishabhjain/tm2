@@ -8,8 +8,8 @@ plugins {
 
 // versionCode / versionName are the contract the self-updater (spec S19) checks
 // against update.json. Bump both together.
-val appVersionCode = 62
-val appVersionName = "1.53.0"
+val appVersionCode = 63
+val appVersionName = "1.54.0"
 
 android {
     namespace = "com.taskmind"
@@ -25,8 +25,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
-            // Spec S3: arm64-v8a only. Nothing native ships today, but this
-            // keeps the APK honest if anything ever does.
+            // Spec S3: arm64-v8a only: onnxruntime, and the offline
+            // transcription library (scripts/build-tinyasr.sh).
             abiFilters += "arm64-v8a"
         }
 

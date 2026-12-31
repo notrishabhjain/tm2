@@ -9,3 +9,4 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.p12
+app/src/main/jniLibs/

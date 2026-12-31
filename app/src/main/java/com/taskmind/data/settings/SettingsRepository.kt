@@ -43,6 +43,7 @@ class SettingsRepository(private val context: Context) {
         val asrBaseUrl = stringPreferencesKey("asr_base_url")
         val asrModel = stringPreferencesKey("asr_model")
         val asrLanguage = stringPreferencesKey("asr_language")
+        val callsOnDevice = booleanPreferencesKey("calls_on_device")
 
         val allowedPackages = stringSetPreferencesKey("allowed_packages")
         val ownNames = stringSetPreferencesKey("own_names")
@@ -120,6 +121,7 @@ class SettingsRepository(private val context: Context) {
             asrBaseUrl = this[K.asrBaseUrl] ?: d.asrBaseUrl,
             asrModel = this[K.asrModel] ?: d.asrModel,
             asrLanguage = this[K.asrLanguage] ?: d.asrLanguage,
+            callsOnDevice = this[K.callsOnDevice] ?: d.callsOnDevice,
             allowedPackages = this[K.allowedPackages] ?: d.allowedPackages,
             ownNames = this[K.ownNames] ?: d.ownNames,
             aboutMe = this[K.aboutMe] ?: d.aboutMe,
@@ -185,6 +187,8 @@ class SettingsRepository(private val context: Context) {
         it[K.asrModel] = model.trim()
         it[K.asrLanguage] = language.trim()
     }
+
+    suspend fun setCallsOnDevice(on: Boolean) = edit { it[K.callsOnDevice] = on }
 
     /** The user's own words about their work, fed to every capture prompt. */
     suspend fun setAboutMe(text: String) = edit { it[K.aboutMe] = text.trim().take(Prompts.MAX_ABOUT_ME) }

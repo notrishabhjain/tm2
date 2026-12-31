@@ -42,7 +42,7 @@ internal fun PrivacySection(settings: Settings, viewModel: SettingsViewModel) {
     SectionCard(title = "Privacy") {
         Text(
             "TaskMind sends the text of watched messages and your call recordings to the AI provider you " +
-                "configure, so it can find tasks in them. Nothing is sent anywhere else, and nothing is sent " +
+                "configure, so it can find tasks in them (calls transcribed on this phone send only the words). Nothing is sent anywhere else, and nothing is sent " +
                 "until you add a key. Free API tiers commonly reserve the right to train on what you submit - " +
                 "check your provider's terms.",
             style = MaterialTheme.typography.bodyMedium,

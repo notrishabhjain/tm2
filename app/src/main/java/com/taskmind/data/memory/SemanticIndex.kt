@@ -1,5 +1,7 @@
 package com.taskmind.data.memory
 
+import com.taskmind.data.ModelFile
+import com.taskmind.data.ModelFiles
 import com.taskmind.core.LogLevel
 import com.taskmind.core.Stage
 import com.taskmind.di.AppContainer
@@ -17,9 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.Request
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Search by meaning over the long-term memory, all of it on the phone.
@@ -91,8 +91,8 @@ class SemanticIndex(private val container: AppContainer) {
             var before = 0L
             for (file in listOf(TOKENIZER, MODEL)) {
                 val target = File(dir, file.name)
-                if (target.length() != file.bytes || sha256(target) != file.sha256) {
-                    fetch(file, target) { got -> _download.value = Download.Running(((before + got) / total).coerceIn(0f, 1f)) }
+                if (target.length() != file.bytes || ModelFiles.sha256(target) != file.sha256) {
+                    ModelFiles.fetch(container.httpClient, file, target) { got -> _download.value = Download.Running(((before + got) / total).coerceIn(0f, 1f)) }
                 }
                 before += file.bytes
             }
@@ -104,50 +104,6 @@ class SemanticIndex(private val container: AppContainer) {
         } finally {
             downloading.unlock()
         }
-    }
-
-    private fun fetch(file: ModelFile, target: File, progress: (Long) -> Unit) {
-        val part = File(target.path + ".part")
-        val request = Request.Builder().url(file.url).build()
-        container.httpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IllegalStateException("The download failed (HTTP ${response.code}). Check the connection and try again.")
-            val body = response.body ?: throw IllegalStateException("The download came back empty.")
-            val digest = MessageDigest.getInstance("SHA-256")
-            var got = 0L
-            body.byteStream().use { input ->
-                part.outputStream().buffered(1 shl 16).use { out ->
-                    val buffer = ByteArray(1 shl 16)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        out.write(buffer, 0, n)
-                        digest.update(buffer, 0, n)
-                        got += n
-                        progress(got)
-                    }
-                }
-            }
-            val hex = digest.digest().joinToString("") { "%02x".format(it) }
-            if (hex != file.sha256) {
-                part.delete()
-                throw IllegalStateException("The downloaded ${file.name} is not the expected file, so it was not used. Hugging Face may have changed it; tell the developer.")
-            }
-            if (!part.renameTo(target)) throw IllegalStateException("Could not save ${file.name}.")
-        }
-    }
-
-    private fun sha256(file: File): String? {
-        if (!file.exists()) return null
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().buffered(1 shl 16).use { input ->
-            val buffer = ByteArray(1 shl 16)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                digest.update(buffer, 0, n)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     // ------------------------------------------------------------ indexing
@@ -233,8 +189,6 @@ class SemanticIndex(private val container: AppContainer) {
             }
         }
     }
-
-    data class ModelFile(val name: String, val url: String, val bytes: Long, val sha256: String)
 
     companion object {
         private const val BASE = "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main"

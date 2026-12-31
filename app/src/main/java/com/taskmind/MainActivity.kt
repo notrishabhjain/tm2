@@ -205,13 +205,13 @@ class MainActivity : FragmentActivity() {
             FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
         }.getOrNull() ?: return
         val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
+            type = if (file.extension == "json") "application/json" else "text/plain"
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_SUBJECT, file.name)
             putExtra(Intent.EXTRA_TITLE, file.name)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        runCatching { startActivity(Intent.createChooser(intent, "TaskMind diagnostics")) }
+        runCatching { startActivity(Intent.createChooser(intent, file.name)) }
     }
 
     companion object {

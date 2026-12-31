@@ -54,6 +54,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onShareText: (String, String) -> Unit,
+    onShareFile: (java.io.File) -> Unit,
     onOpenPrompts: () -> Unit = {},
     onOpenModelCalls: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
@@ -154,7 +155,7 @@ fun SettingsScreen(
                     PrivacySection(settings, viewModel)
                     RetentionSection(settings, viewModel, busy = ui.busy) { confirmErase = it }
                     WebSyncSection()
-                    DataSection(viewModel, onShareText) {
+                    DataSection(viewModel, onShareFile) {
                         importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                     }
                 }
@@ -177,6 +178,7 @@ fun SettingsScreen(
                     LlmSection(settings, ui, viewModel)
                     BackupLlmSection(settings, ui, viewModel)
                     AsrSection(settings, ui, viewModel)
+                    OfflineCallsSection(settings, viewModel)
                 }
 
                 SettingsPage.ACCURACY -> QualitySection(settings, viewModel)
