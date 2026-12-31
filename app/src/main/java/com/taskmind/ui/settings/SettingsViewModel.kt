@@ -3,6 +3,7 @@ package com.taskmind.ui.settings
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.taskmind.core.ExportFilter
 import com.taskmind.ai.ConnectionTester
 import com.taskmind.ai.ModelLister
 import com.taskmind.core.ModelCatalog
@@ -193,28 +194,58 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             }
             refreshKeys()
 
-            // Spec 8.4: nothing is lost for want of a key. Transcription parks a
-            // recording when there is no key or the provider rejects the model,
-            // and a parked row is not in the queue any more - so fixing the
-            // setting has to put it back, or the fix does nothing visible and
-            // the recordings stay stuck.
-            val requeued = runCatching {
-                val dao = container.database.rawCaptureDao()
-                val count = dao.countRecordingsInState(CaptureState.FAILED_PERMANENT)
-                if (count > 0) {
-                    dao.requeueRecordings(CaptureState.FAILED_PERMANENT, CaptureState.PENDING_TRANSCRIPTION)
-                }
-                count
-            }.getOrDefault(0)
-            if (requeued > 0) {
-                container.logger.write(
-                    Stage.CALL,
-                    LogLevel.INFO,
-                    "retrying $requeued recording(s) after the transcription settings changed",
-                )
-            }
+            requeueRecordings()
+        }
+    }
 
-            com.taskmind.work.Scheduler.enqueueTranscription(container.context)
+    // Spec 8.4: nothing is lost for want of a key. Transcription parks a
+    // recording when there is no key or the provider rejects the model, and a
+    // parked row is not in the queue any more - so fixing the setting has to
+    // put it back, or the recordings stay stuck.
+    private suspend fun requeueRecordings() {
+        val requeued = runCatching {
+            val dao = container.database.rawCaptureDao()
+            val count = dao.countRecordingsInState(CaptureState.FAILED_PERMANENT)
+            if (count > 0) {
+                dao.requeueRecordings(CaptureState.FAILED_PERMANENT, CaptureState.PENDING_TRANSCRIPTION)
+            }
+            count
+        }.getOrDefault(0)
+        if (requeued > 0) {
+            container.logger.write(
+                Stage.CALL,
+                LogLevel.INFO,
+                "retrying $requeued recording(s) after the transcription settings changed",
+            )
+        }
+        com.taskmind.work.Scheduler.enqueueTranscription(container.context)
+    }
+
+    // -- transcription on the phone ----------------------------------------
+
+    val offlineSupported: Boolean get() = container.offlineAsr.supported
+    val offlineDownload get() = container.offlineAsr.download
+
+    fun refreshOffline() = container.offlineAsr.refresh()
+
+    // In the app's scope: leaving Settings must not stop a download.
+    fun downloadOffline() {
+        container.applicationScope.launch { container.offlineAsr.downloadModels() }
+    }
+
+    fun setCallsOnDevice(on: Boolean) {
+        viewModelScope.launch {
+            if (on) container.offlineAsr.resetGuard()
+            container.settingsRepository.setCallsOnDevice(on)
+            requeueRecordings()
+        }
+    }
+
+    fun removeOffline() {
+        viewModelScope.launch {
+            container.settingsRepository.setCallsOnDevice(false)
+            container.offlineAsr.remove()
+            requeueRecordings()
         }
     }
 
@@ -484,14 +515,19 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     // -- data --------------------------------------------------------------
 
-    fun exportJson(onReady: (String) -> Unit) {
-        viewModelScope.launch { onReady(container.backupRepository.exportJson()) }
+    suspend fun countExport(filter: ExportFilter): Int = container.backupRepository.count(filter)
+
+    fun saveExport(uri: Uri, filter: ExportFilter) {
+        viewModelScope.launch {
+            val ok = container.backupRepository.writeToUri(uri, container.backupRepository.exportJson(filter))
+            _ui.value = _ui.value.copy(message = if (ok) "Saved." else "Could not write that file.")
+        }
     }
 
-    fun writeTo(uri: Uri, content: String) {
+    fun shareExport(filter: ExportFilter, name: String, onReady: (java.io.File) -> Unit) {
         viewModelScope.launch {
-            val ok = container.backupRepository.writeToUri(uri, content)
-            _ui.value = _ui.value.copy(message = if (ok) "Saved." else "Could not write that file.")
+            val file = container.backupRepository.exportFile(filter, name)
+            if (file == null) _ui.value = _ui.value.copy(message = "Could not make the file.") else onReady(file)
         }
     }
 

@@ -28,6 +28,8 @@ data class Settings(
     val asrBaseUrl: String = "https://api.sarvam.ai",
     val asrModel: String = "saarika:v2.5",
     val asrLanguage: String = "hi",
+    /** v1.54: calls are transcribed on the phone (TinyASR), not by the provider above. */
+    val callsOnDevice: Boolean = false,
 
     // -- capture -----------------------------------------------------------
     val allowedPackages: Set<String> = PreFilter.DEFAULT_ALLOWED_PACKAGES,

@@ -101,7 +101,7 @@ class StatusViewModel(private val container: AppContainer) : ViewModel() {
                 val counts = CaptureState.entries.associateWith { dao.countByState(it) }
                 val permissions = PermissionState.all(container.context)
                 val llmConfigured = container.secretStore.hasLlmKey()
-                val asrConfigured = container.secretStore.hasAsrKey()
+                val asrConfigured = if (settings.callsOnDevice) container.offlineAsr.ready() else container.secretStore.hasAsrKey()
                 val captureNow = runCatching { CaptureHealth.compute(container).describe() }.getOrNull()
                 val captureBefore = CaptureHealth.baseline(container.context)?.let { (text, at) ->
                     "$text (as of ${DateFormats.full(at)})"
@@ -121,7 +121,7 @@ class StatusViewModel(private val container: AppContainer) : ViewModel() {
                         llmConfigured = llmConfigured,
                         asrConfigured = asrConfigured,
                         llmSummary = "${settings.llmModel} at ${settings.llmBaseUrl}",
-                        asrSummary = "${settings.asrProvider.name.lowercase()} - ${settings.asrModel}",
+                        asrSummary = if (settings.callsOnDevice) "TinyASR, on this phone" else "${settings.asrProvider.name.lowercase()} - ${settings.asrModel}",
                         cloudConsent = settings.cloudConsent,
                         ownNamesSet = settings.ownNames.any { it.isNotBlank() },
                         llmCallsToday = if (usage.dayKey == today) usage.llmCalls else 0,

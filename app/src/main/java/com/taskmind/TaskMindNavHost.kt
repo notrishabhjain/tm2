@@ -391,6 +391,7 @@ fun TaskMindNavHost(
                 viewModel = vm,
                 onBack = { navController.goBack(backStackEntry) },
                 onShareText = onShareText,
+                onShareFile = onShareFile,
                 onOpenPrompts = { navController.navigate(Routes.PROMPTS) },
                 onOpenModelCalls = { navController.navigate(Routes.MODEL_CALLS) },
                 onOpenHowItWorks = { navController.navigate(Routes.HOW_IT_WORKS) },

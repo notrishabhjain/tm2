@@ -114,6 +114,7 @@ class DiagnosticReport(private val context: Context, private val container: AppC
             ModelCatalog.whyUnusable(ModelCatalog.classify(model))?.let { out.kv("PROBLEM", it) }
             ProviderDiagnosis.settingsWarningFor(model)?.let { out.kv("WARNING", it) }
             out.kv("Extraction key", describeKey(runCatching { container.secretStore.llmApiKey }.getOrNull()))
+            out.kv("Calls transcribed on the phone", settings.callsOnDevice.toString())
             out.kv("Transcription provider", settings.asrProvider.name)
             out.kv("Transcription base URL", settings.asrBaseUrl)
             out.kv("Transcription model", settings.asrModel)

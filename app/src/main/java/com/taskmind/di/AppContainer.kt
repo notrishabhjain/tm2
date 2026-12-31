@@ -186,6 +186,10 @@ class AppContainer(context: Context) {
         )
     }
 
+    val offlineAsr: com.taskmind.data.asr.OfflineAsr by lazy {
+        com.taskmind.data.asr.OfflineAsr(appContext, httpClient, logger, inferenceRecorder, applicationScope)
+    }
+
     suspend fun transcriber(): Pair<Transcriber, AsrProvider> {
         val provider = settingsRepository.current().asrProvider
         return TranscriberFactory.create(
@@ -324,6 +328,8 @@ class AppContainer(context: Context) {
             logger = logger,
             hasAsrKey = { secretStore.hasAsrKey() },
             runtimeStateStore = runtimeStateStore,
+            offline = offlineAsr,
+            offlineReady = { offlineAsr.ready() },
         )
     }
 

@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 31, 2026 · @RJ · For TaskMind 1.53.0
+Dec 31, 2026 · @RJ · For TaskMind 1.54.0
 
 ## Welcome
 
@@ -589,11 +589,28 @@ TaskMind turns what was agreed on a call into tasks by reading the recording you
 ### How it works
 
 1. A call ends. TaskMind notices within seconds and looks for its recording.
-2. The recording is transcribed by your speech provider (Sarvam AI is best for Hindi and Hinglish).
+2. The recording is transcribed by your speech provider (Sarvam AI is best for Hindi and Hinglish), or on the phone if you turned that on (below).
 3. The transcript is read like a long message. Each commitment, from either side, becomes a candidate with the spoken words as its quote.
 4. What *you* promised becomes your task. What the *other person* promised becomes a Waiting on task for you to chase.
 
 Recordings made before you set TaskMind up are ignored, so an old backlog is never sent.
+
+### Transcribe calls on this phone (from 1.54, a trial)
+
+Call audio can be turned into words on the phone itself, with TinyASR, a free speech engine from Telegram. It is off unless you turn it on.
+
+1. Open **Settings, Advanced, AI providers** and find **Transcribe calls on this phone**.
+2. Tap **Download** (71 MB, once; Wi-Fi is best).
+3. Turn on **Use it for calls**.
+
+What to expect:
+
+- **The audio stays on the phone**, and no transcription key or quota is needed. The words are still sent to your AI provider, which finds the tasks in them.
+- **Hindi and English only.** The language is picked afresh after each pause. A sentence that mixes the two can come out wrong, so compare a few calls with your provider before relying on it. The Calls screen shows each transcript.
+- **Voice notes (Hold to speak) still use your provider.**
+- A long call takes longer and uses more battery than the cloud.
+
+To go back, turn the switch off. **Remove the download** frees the space.
 
 ### Who does what (from 1.38)
 
@@ -1019,7 +1036,7 @@ TaskMind keeps your data on the phone and sends only what a job needs, only to s
 | Your Supabase project (the web page), when you ask the Twin there | The question, the answer, the titles of the tasks it names, and up to 8 message snippets it used (each at most 280 characters, with numbers, emails and links masked). Deleted after 30 days, or with **Delete** on the page | Each web question |
 | Your backup AI provider, if you set one (OpenRouter by default) | The same text, but only for a call the main provider could not answer | When the main provider fails |
 | The same provider | Your question with your tasks, today's meetings and, if Search my messages is on, a few short snippets of your own messages | Each Twin question, plan or nudge draft |
-| Your transcription provider (Sarvam unless you changed it) | Call recordings | After each call worth reading |
+| Your transcription provider (Sarvam unless you changed it) | Call recordings (not when calls are transcribed on the phone) and voice notes | After each call worth reading, and when you speak a note |
 | Your mail server | Your sign-in only. TaskMind reads mail and never sends, moves or marks it. | On each mailbox check |
 | Supabase (only if you set up the web page) | Task fields and the short quoted words; from 1.50 also the names of people your tasks came from and the phone number your contacts have for them | When a task changes, and on the check timer; people once a day |
 | GitHub | A request for the latest version number | Once a day on Wi-Fi |
@@ -1046,7 +1063,7 @@ The Twin's **Search my messages** can only find what is still kept, so a 7-day s
 - **Goes:** every task, Inbox item and matter; every stored message, mail and call transcript; the activity log and the record of model calls; what TaskMind learned from your corrections; the Twin's record of changes; the copy on the web page, at its next sync.
 - **Stays:** settings and API keys; connected email and web accounts; which apps, groups and people TaskMind reads; the rules you approved; your call recordings, in the phone's recorder folder.
 
-Nothing from before comes back: notifications still in the shade and calls already in the call log are not read again, and email remembers what it has read. Recordings stay because they belong to the phone's recorder; with **Delete a recording once it is transcribed** on, the ones TaskMind still holds go too. Export a backup first (Backing up, below) if you may want your tasks again.
+Nothing from before comes back: notifications still in the shade and calls already in the call log are not read again, and email remembers what it has read. Recordings stay because they belong to the phone's recorder; with **Delete a recording once it is transcribed** on, the ones TaskMind still holds go too. Export everything to a file first (Backing up, below) if you may want your tasks again.
 
 ### Locking the app
 
@@ -1067,11 +1084,11 @@ Your AI keys, the web sign-in and your mailbox app password are stored encrypted
 
 Under **Your data**:
 
-- **Export a backup** makes one file with all your tasks and lets you save or send it (Drive, email, Files).
+- **Export tasks to a file** (from 1.54) writes your tasks to a .json file. Choose **Everything**, **Today**, **Last 7 days**, **Last 30 days** or **Choose dates**, and whether to go by the date each task was **Added**, **Due** or **Completed**. **Save to phone** puts the file where you pick in your file manager (Downloads, say); **Share the file** sends it on (Drive, email, WhatsApp). Dates are India dates.
 - **Restore from a backup** reads that file back. Tasks already on the phone are skipped, so restoring twice does no harm.
 - **Put back tasks from the safety copy** (from 1.49) appears once there is one. TaskMind makes a copy of your tasks inside the app before each restore and before **Erase messages and transcripts, keep tasks**, and keeps the last three. Only tasks missing now are added. **Erase everything** removes these copies too.
 
-The backup holds tasks only, not settings, keys or captured messages. On a new phone, install TaskMind, go through setup, enter your keys again, then restore.
+A file exported with **Everything** is your full backup; a date-filtered one restores only the tasks in it. Either holds tasks only, not settings, keys or captured messages. On a new phone, install TaskMind, go through setup, enter your keys again, then restore.
 
 ### What it costs
 
@@ -1180,7 +1197,7 @@ On Xiaomi, Redmi and POCO phones, also turn on **Autostart**: Settings, Apps, Pe
 
 Every release stays on the [Releases page](https://github.com/notrishabhjain/tm2/releases). Android will not install an older version over a newer one, so going back takes four steps:
 
-1. **Export a backup** (Settings, Privacy and security, Your data).
+1. **Export tasks to a file**, choosing **Everything** (Settings, Privacy and security, Your data).
 2. Uninstall TaskMind.
 3. Download and install the older APK from the Releases page.
 4. Go through setup, enter your keys again, and **Restore from a backup**.

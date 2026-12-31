@@ -102,6 +102,11 @@ class SelfTest(private val context: Context, private val container: AppContainer
 
     /** Step 2: run the ASR connection test on a bundled sample. */
     private suspend fun asrConnectionStep(): Step = timedSuspend("ASR connection") {
+        if (container.settingsRepository.current().callsOnDevice) {
+            val ready = container.offlineAsr.ready()
+            return@timedSuspend ready to
+                if (ready) "calls are transcribed on this phone" else "offline transcription is not downloaded"
+        }
         if (!container.secretStore.hasAsrKey()) {
             return@timedSuspend false to "no ASR key configured - call transcription is unavailable"
         }

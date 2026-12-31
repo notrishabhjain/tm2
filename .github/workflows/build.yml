@@ -127,7 +127,7 @@ jobs:
   # the pins against the real files, so a change upstream turns CI red here
   # instead of failing on a phone. Cached by pin: Hugging Face is hit once.
   model:
-    name: Search model pins
+    name: Model pins
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -167,6 +167,16 @@ jobs:
           F=app/src/main/java/com/taskmind/data/memory/SemanticIndex.kt
           grep -q f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193 "$F"
           grep -q 0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39 "$F"
+      - name: Offline transcription files match their pins
+        run: |
+          set -euo pipefail
+          F=app/src/main/java/com/taskmind/data/asr/OfflineAsr.kt
+          BASE=$(grep -oP 'const val BASE = "\K[^"]+' "$F")
+          grep -oP 'model\("\K[^"]+", [0-9_]+L, "[0-9a-f]{64}' "$F" | while IFS='"' read -r name rest; do
+            sha=${rest##*\"}
+            curl -fsSL --retry 3 -o "/tmp/$name" "$BASE/$name"
+            echo "$sha  /tmp/$name" | sha256sum -c -
+          done
 
   build:
     name: Assemble signed release APK
@@ -197,6 +207,11 @@ jobs:
           echo "version_name=$VN" >> "$GITHUB_OUTPUT"
           echo "version_code=$VC" >> "$GITHUB_OUTPUT"
           echo "TaskMind $VN ($VC)"
+
+      # Offline call transcription: TinyASR at a pinned commit, built from
+      # source for arm64 with the NDK already on the runner.
+      - name: Build the offline transcription library
+        run: scripts/build-tinyasr.sh
 
       # Signed here with the old key in ci/, which is public. The next step
       # moves it to the private one. See ci/README.md.
@@ -267,6 +282,7 @@ jobs:
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
           "$BT/apksigner" verify --print-certs dist/taskmind.apk
           echo "APK signature OK."
+          unzip -l dist/taskmind.apk | grep lib/arm64-v8a/libtinyasrjni.so
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
