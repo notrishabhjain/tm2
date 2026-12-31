@@ -1,12 +1,26 @@
 package com.taskmind.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import com.taskmind.core.SettingsCatalog
+import com.taskmind.ui.design.OutlinedTextField
+import com.taskmind.ui.design.SectionHeader
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -87,14 +101,34 @@ fun SettingsScreen(
     // Which sub-page is open, or null for the hub. Held here rather than in
     // the navigation graph because these pages are leaves of one screen, not
     // destinations anyone links to.
-    var page by remember {
+    var page by rememberSaveable {
         mutableStateOf(SettingsPage.entries.firstOrNull { it.name == initialPage })
     }
-    // An advanced sub-page goes back to Advanced, everything else to the hub.
+    var query by rememberSaveable { mutableStateOf("") }
+    // The block a search result asked for, and where it sits on its page.
+    var target by remember { mutableStateOf<String?>(null) }
+    var targetTop by remember { mutableStateOf<Int?>(null) }
     fun up() {
-        page = if (page?.advanced == true) SettingsPage.ADVANCED else null
+        page = null
+        target = null
     }
     BackHandler(enabled = page != null) { up() }
+    BackHandler(enabled = page == null && query.isNotEmpty()) { query = "" }
+
+    // Each page starts at its top.
+    val scroll = remember(page) { ScrollState(0) }
+    LaunchedEffect(scroll, target) {
+        if (target == null) return@LaunchedEffect
+        // Once the sections above have their real height.
+        delay(350)
+        targetTop?.let { scroll.animateScrollTo(it) }
+        target = null
+        targetTop = null
+    }
+    // Put on the block a search result can scroll to.
+    fun anchor(id: String) = Modifier.onGloballyPositioned {
+        if (id == target) targetTop = it.positionInParent().y.roundToInt()
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -118,72 +152,105 @@ fun SettingsScreen(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(bottom = 48.dp),
         ) {
             when (page) {
-                null -> SettingsHub(SettingsPage.entries.filter { !it.advanced }, onOpen = { page = it })
+                null -> SettingsHub(
+                    query = query,
+                    onQuery = { query = it },
+                    onOpen = { page = it },
+                    onResult = { entry ->
+                        target = entry.anchor
+                        targetTop = null
+                        page = SettingsPage.entries.firstOrNull { it.name == entry.page }
+                    },
+                )
 
-                SettingsPage.YOU -> {
-                    AboutMeSection(settings, ui, viewModel)
-                    PrioritySection(settings, viewModel)
-                    WhatsAppHistorySection()
-                    SearchByMeaningSection()
-                    RulesSection(viewModel)
-                    GroupSection(settings, viewModel)
-                    HowManySection(settings, viewModel)
-                    MessageAppsSection(settings, ui, viewModel)
-                    ProfileSection()
+                SettingsPage.PROFILE -> {
+                    Column(anchor("about")) { AboutMeSection(settings, ui, viewModel) }
+                    Column(anchor("names")) { YourNameSection(settings, viewModel) }
                 }
 
-                SettingsPage.EMAIL -> EmailSection(settings)
+                SettingsPage.PEOPLE -> {
+                    Column(anchor("priority")) { PrioritySection(settings, viewModel) }
+                    Column(anchor("groups")) { GroupChatsSection(settings, viewModel) }
+                    Column(anchor("group_rules")) { GroupRulesSection(settings, viewModel) }
+                    Column(anchor("sorting")) { ProfileSection() }
+                }
+
+                SettingsPage.MESSAGES -> {
+                    Column(anchor("apps")) { MessageAppsSection(settings, ui, viewModel) }
+                    Column(anchor("email")) { EmailSection(settings) }
+                }
+
+                SettingsPage.CALLS -> {
+                    Column(anchor("calls")) {
+                        CallCaptureSection(settings, viewModel, onOpenCalls, onOpenImport) { dirLauncher.launch(null) }
+                    }
+                    Column(anchor("asr")) { AsrSection(settings, ui, viewModel) }
+                    Column(anchor("offline_calls")) { OfflineCallsSection(settings, viewModel) }
+                }
+
+                SettingsPage.HISTORY -> {
+                    Column(anchor("history")) { WhatsAppHistorySection() }
+                    Column(anchor("meaning")) { SearchByMeaningSection() }
+                }
+
+                SettingsPage.HOW_MANY -> {
+                    Column(anchor("how_many")) { HowManySection(settings, viewModel) }
+                    Column(anchor("rules")) { RulesSection(viewModel) }
+                    Column(anchor("accuracy")) { QualitySection(settings, viewModel) }
+                }
 
                 SettingsPage.ROUTINES -> {
-                    RoutinesSection(settings, viewModel)
-                    AreasSection(settings, viewModel)
+                    Column(anchor("routines")) { RoutinesSection(settings, viewModel) }
+                    Column(anchor("areas")) { AreasSection(settings, viewModel) }
                 }
 
-                SettingsPage.CALLS ->
-                    CallCaptureSection(settings, viewModel, onOpenCalls, onOpenImport) { dirLauncher.launch(null) }
+                SettingsPage.LOOK -> Column(anchor("look")) { AppearanceSection() }
 
-                SettingsPage.LOOK -> AppearanceSection()
-
-                SettingsPage.REMINDERS -> BehaviourSection()
+                SettingsPage.ALERTS -> {
+                    Column(anchor("brief")) { BriefSection() }
+                    Column(anchor("swipe")) { SwipeSection() }
+                    Column(anchor("widget")) { WidgetSection() }
+                }
 
                 SettingsPage.PRIVACY -> {
-                    SecuritySection()
-                    PrivacySection(settings, viewModel)
-                    RetentionSection(settings, viewModel, busy = ui.busy) { confirmErase = it }
-                    WebSyncSection()
-                    DataSection(viewModel, onShareFile) {
-                        importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    Column(anchor("lock")) { SecuritySection() }
+                    Column(anchor("consent")) { PrivacySection(settings, viewModel) }
+                }
+
+                SettingsPage.DATA -> {
+                    Column(anchor("data")) {
+                        DataSection(viewModel, onShareFile) {
+                            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                        }
+                    }
+                    Column(anchor("web")) { WebSyncSection() }
+                    Column(anchor("retention")) {
+                        RetentionSection(settings, viewModel, busy = ui.busy) { confirmErase = it }
                     }
                 }
 
-                SettingsPage.ADVANCED -> {
-                    AdvancedNote()
-                    SettingsHub(
-                        SettingsPage.entries.filter { it.advanced },
-                        // Health is a screen of its own, not a page of links
-                        // to screens: one tap, not two.
-                        onOpen = { if (it == SettingsPage.HEALTH) onOpenStatus() else page = it },
-                    )
+                SettingsPage.AI -> {
+                    Column(anchor("llm")) { LlmSection(settings, ui, viewModel) }
+                    Column(anchor("backup_llm")) { BackupLlmSection(settings, ui, viewModel) }
                 }
 
-                // Never shown as a page (see ADVANCED above); here for the
-                // `when` to be complete, and as a way back if it ever is.
-                SettingsPage.HEALTH -> SettingsHub(SettingsPage.entries.filter { it.advanced }, onOpen = { page = it })
-
-                SettingsPage.PROVIDERS -> {
-                    LlmSection(settings, ui, viewModel)
-                    BackupLlmSection(settings, ui, viewModel)
-                    AsrSection(settings, ui, viewModel)
-                    OfflineCallsSection(settings, viewModel)
+                SettingsPage.HEALTH -> {
+                    Column(anchor("health").padding(vertical = Space.snug)) {
+                        Grouped {
+                            NavRow(
+                                title = "Health and diagnostics",
+                                supporting = "Is it working? Self-test, the log, model calls, prompts and recordings",
+                                icon = Icons.Outlined.Science,
+                                onClick = onOpenStatus,
+                            )
+                        }
+                    }
+                    Column(anchor("updates")) { UpdateSection(settings, viewModel) }
                 }
-
-                SettingsPage.ACCURACY -> QualitySection(settings, viewModel)
-
-                SettingsPage.ABOUT -> UpdateSection(settings, viewModel)
             }
         }
     }
@@ -231,112 +298,107 @@ fun SettingsScreen(
     }
 }
 
+/** The headings the settings list is split under. */
+enum class SettingsGroup(val title: String) {
+    YOU("You"),
+    READS("What TaskMind reads"),
+    TASKS("How tasks are made"),
+    LOOK("Look and alerts"),
+    SYSTEM("Privacy and system"),
+}
+
 /**
- * Where settings can take you: a short list of pages, and the machinery behind one door.
+ * Every settings page, in the order shown (v1.55).
  *
- * There used to be twelve, three of them about people (which apps, which
- * groups, work or personal) on three different pages, and five of them tuning
- * knobs for the AI pipeline that nobody needs day to day. The person-facing
- * choices are now grouped by what they are about; the pipeline lives under
- * Advanced, where it is one tap further away and out of the way.
+ * One flat list under five plain headings. There is no "Advanced" door any
+ * more: each setting sits with the thing it is about, and the search box on
+ * top finds any of them by name ([SettingsCatalog]).
  */
 enum class SettingsPage(
     val title: String,
     val summary: String,
     val icon: ImageVector,
-    val advanced: Boolean = false,
+    val group: SettingsGroup,
 ) {
-    YOU(
-        "You and your chats",
-        "About you, your name, group chats, apps to read, work and personal",
-        Icons.Outlined.Groups,
-    ),
-    EMAIL(
-        "Email",
-        "Asks and promises from your mail: mail app notifications, or your mailbox directly",
-        Icons.Outlined.Email,
-    ),
-    ROUTINES(
-        "Routines and categories",
-        "Bills, renewals and refills that repeat; the categories tasks are filed under",
-        Icons.Outlined.Repeat,
-    ),
-    CALLS(
-        "Calls",
-        "Call capture, the recordings folder, and your recent calls",
-        Icons.Outlined.Call,
-    ),
-    LOOK(
-        "Look",
-        "Colour, text size, spacing, light or dark",
-        Icons.Outlined.Palette,
-    ),
-    REMINDERS(
-        "Reminders and swipes",
-        "Daily brief, swipes and the widget",
-        Icons.Outlined.NotificationsActive,
-    ),
-    PRIVACY(
-        "Privacy and security",
-        "App lock, what is kept and for how long, web access, export",
-        Icons.Outlined.Lock,
-    ),
-    ADVANCED(
-        "Advanced",
-        "AI providers, accuracy, health checks and updates",
-        Icons.Outlined.Tune,
-    ),
+    PROFILE("About you", "Your work and what people call you", Icons.Outlined.Person, SettingsGroup.YOU),
+    PEOPLE("People and groups", "Priority people, group chats, work and personal", Icons.Outlined.Groups, SettingsGroup.YOU),
 
-    HEALTH(
-        "Health and diagnostics",
-        "Is it working? Self-test, the log, model calls, prompts and recordings",
-        Icons.Outlined.Science,
-        advanced = true,
-    ),
-    PROVIDERS(
-        "AI providers",
-        "Keys, models and connection tests for text and speech",
-        Icons.Outlined.Cloud,
-        advanced = true,
-    ),
-    ACCURACY(
-        "Accuracy",
-        "The thresholds behind Fewer / Balanced / More",
-        Icons.Outlined.Tune,
-        advanced = true,
-    ),
-    ABOUT(
-        "Updates",
-        "Version and automatic update checks",
-        Icons.Outlined.Info,
-        advanced = true,
-    ),
+    MESSAGES("Messages and email", "Which apps are read, and your mail", Icons.Outlined.Email, SettingsGroup.READS),
+    CALLS("Calls", "Call capture and how calls are written down", Icons.Outlined.Call, SettingsGroup.READS),
+    HISTORY("Chat history", "Your WhatsApp history and search by meaning", Icons.Outlined.History, SettingsGroup.READS),
+
+    HOW_MANY("How many tasks", "Fewer or more, your rules, accuracy", Icons.Outlined.Tune, SettingsGroup.TASKS),
+    ROUTINES("Routines and categories", "What repeats, and what tasks are filed under", Icons.Outlined.Repeat, SettingsGroup.TASKS),
+
+    LOOK("Look", "Colour, text size, spacing, light or dark", Icons.Outlined.Palette, SettingsGroup.LOOK),
+    ALERTS("Reminders, swipes and widget", "Daily brief, what a swipe does, home screen", Icons.Outlined.NotificationsActive, SettingsGroup.LOOK),
+
+    PRIVACY("Lock and privacy", "App lock and permission to use AI", Icons.Outlined.Lock, SettingsGroup.SYSTEM),
+    DATA("Your data and web", "Export, restore, web access, keeping and deleting", Icons.Outlined.Cloud, SettingsGroup.SYSTEM),
+    AI("AI keys and models", "Your AI provider and a backup", Icons.Outlined.Key, SettingsGroup.SYSTEM),
+    HEALTH("Health and updates", "Is it working, and the app version", Icons.Outlined.Info, SettingsGroup.SYSTEM),
 }
 
 @Composable
-private fun SettingsHub(pages: List<SettingsPage>, onOpen: (SettingsPage) -> Unit) {
+private fun SettingsHub(
+    query: String,
+    onQuery: (String) -> Unit,
+    onOpen: (SettingsPage) -> Unit,
+    onResult: (SettingsCatalog.Entry) -> Unit,
+) {
     Column(Modifier.padding(vertical = Space.snug)) {
-        Grouped {
-            pages.forEachIndexed { index, entry ->
-                NavRow(
-                    title = entry.title,
-                    supporting = entry.summary,
-                    icon = entry.icon,
-                    onClick = { onOpen(entry) },
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            placeholder = { Text("Search settings") },
+            singleLine = true,
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            trailingIcon = if (query.isEmpty()) {
+                null
+            } else {
+                { IconButton(onClick = { onQuery("") }) { Icon(Icons.Outlined.Close, contentDescription = "Clear search") } }
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.edge, vertical = Space.tight),
+        )
+        if (query.isNotBlank()) {
+            val found = SettingsCatalog.search(query)
+            if (found.isEmpty()) {
+                Text(
+                    "No setting matches that. Try another word.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = Space.snug),
                 )
-                if (index != pages.lastIndex) RowDivider()
+            } else {
+                Grouped {
+                    found.forEachIndexed { index, entry ->
+                        val page = SettingsPage.entries.firstOrNull { it.name == entry.page }
+                        NavRow(
+                            title = entry.title,
+                            supporting = "In ${page?.title.orEmpty()}",
+                            icon = page?.icon ?: Icons.Outlined.Tune,
+                            onClick = { onResult(entry) },
+                        )
+                        if (index != found.lastIndex) RowDivider()
+                    }
+                }
+            }
+            return@Column
+        }
+        SettingsGroup.entries.forEach { group ->
+            val pages = SettingsPage.entries.filter { it.group == group }
+            SectionHeader(title = group.title)
+            Grouped {
+                pages.forEachIndexed { index, entry ->
+                    NavRow(
+                        title = entry.title,
+                        supporting = entry.summary,
+                        icon = entry.icon,
+                        onClick = { onOpen(entry) },
+                    )
+                    if (index != pages.lastIndex) RowDivider()
+                }
             }
         }
     }
-}
-
-@Composable
-private fun AdvancedNote() {
-    Text(
-        "How the capture engine is set up and tuned. Nothing here needs changing for everyday " +
-            "use; the defaults are the tested ones.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = Space.edge, vertical = Space.snug),
-    )
 }

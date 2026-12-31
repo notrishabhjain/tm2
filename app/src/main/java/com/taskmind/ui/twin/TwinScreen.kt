@@ -5,6 +5,7 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,6 +71,7 @@ import java.util.Locale
 @Composable
 fun TwinScreen(
     viewModel: TwinViewModel,
+    onBack: () -> Unit,
     initialQuestion: String?,
     /** "plan", "week" or "nudge:<task id>", from a notification. */
     startWith: String?,
@@ -122,8 +124,15 @@ fun TwinScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                // v1.39: the tab is called Ask, because that is what you do here.
-                title = { Text("Ask", style = androidx.compose.material3.MaterialTheme.typography.headlineMedium) },
+                title = { Text("Ask TaskMind", style = androidx.compose.material3.MaterialTheme.typography.titleLarge) },
+                navigationIcon = {
+                    androidx.compose.material3.IconButton(onClick = onBack) {
+                        androidx.compose.material3.Icon(
+                            androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                        )
+                    }
+                },
                 actions = {
                     TextButton(onClick = onSearchChats) { Text("Search my chats") }
                 },
@@ -149,7 +158,7 @@ fun TwinScreen(
                 val facts = listOfNotNull(
                     o.meetings.takeIf { it > 0 }?.let { if (it == 1) "1 meeting today" else "$it meetings today" },
                     (o.today + o.todayDone).takeIf { it > 0 }?.let { "${o.todayDone} of $it done on Today" },
-                    o.inbox.takeIf { it > 0 }?.let { "$it in the Inbox" },
+                    o.inbox.takeIf { it > 0 }?.let { "$it to confirm" },
                     o.owed.takeIf { it > 0 }?.let { if (it == 1) "1 thing owed to you" else "$it things owed to you" },
                 )
                 Text(

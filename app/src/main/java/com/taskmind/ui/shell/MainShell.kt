@@ -3,14 +3,14 @@ package com.taskmind.ui.shell
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Help
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -26,16 +26,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 
 /**
- * The four places worth keeping one tap away (v1.39).
+ * The four tabs (v1.55), one question each.
  *
- * Today is where the day starts: what to decide, what to do, who to chase.
- * The Inbox is no longer a tab of its own - deciding on new tasks is the top
- * of Today, so nothing waits on a second screen. People gets its own tab,
- * because the app is about the people you deal with as much as the tasks.
- * Ask is the Twin. Tasks is the whole list, for when you go looking.
- *
- * Settings is behind your initials on Today: somewhere you go occasionally,
- * not a daily destination.
+ * Tasks: what have I said yes to? Confirm: what needs my yes? Waiting: what do
+ * others owe me? More: everything else - people, asking, searching, what was
+ * skipped, and settings.
  */
 enum class MainTab(
     val route: String,
@@ -43,12 +38,10 @@ enum class MainTab(
     val selectedIcon: ImageVector,
     val icon: ImageVector,
 ) {
-    TODAY("tasks", "Today", Icons.Filled.WbSunny, Icons.Outlined.WbSunny),
-    PEOPLE("people", "People", Icons.Filled.People, Icons.Outlined.People),
-
-    /** The twin: ask, plan, chase, undo. */
-    ASK("twin", "Ask", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
-    TASKS("list", "Tasks", Icons.Filled.Checklist, Icons.Outlined.Checklist),
+    TASKS("tasks", "Tasks", Icons.Filled.CheckCircle, Icons.Outlined.CheckCircle),
+    CONFIRM("review", "Confirm", Icons.Filled.Help, Icons.Outlined.HelpOutline),
+    WAITING("waiting", "Waiting", Icons.Filled.Schedule, Icons.Outlined.Schedule),
+    MORE("more", "More", Icons.Filled.Menu, Icons.Outlined.Menu),
 }
 
 /**
@@ -61,8 +54,8 @@ enum class MainTab(
 @Composable
 fun MainShell(
     current: MainTab,
-    /** New captured tasks waiting for a decision, shown on Today. */
-    todayBadge: Int,
+    /** How many questions are waiting, shown on Confirm. */
+    confirmBadge: Int,
     onSelect: (MainTab) -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
@@ -76,8 +69,8 @@ fun MainShell(
                         onClick = { if (!selected) onSelect(tab) },
                         icon = {
                             val icon = if (selected) tab.selectedIcon else tab.icon
-                            if (tab == MainTab.TODAY && todayBadge > 0) {
-                                BadgedBox(badge = { Badge { Text(todayBadge.toString()) } }) {
+                            if (tab == MainTab.CONFIRM && confirmBadge > 0) {
+                                BadgedBox(badge = { Badge { Text(confirmBadge.toString()) } }) {
                                     Icon(icon, contentDescription = tab.label)
                                 }
                             } else {

@@ -670,7 +670,7 @@ fun TaskDetailScreen(
                 onBack()
             },
             title = { Text("Removed") },
-            text = { Text("Stop creating tasks from the group \"$group\"? You can undo this in Settings → You and your chats.") },
+            text = { Text("Stop creating tasks from the group \"$group\"? You can undo this in Settings → People and groups.") },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.muteGroup(group)

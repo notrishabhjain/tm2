@@ -95,8 +95,8 @@ class ReleaseOneTest {
 
     @Test fun `the morning mentions the inbox, even on an otherwise empty day`() {
         val m = Brief.compose(Brief.Kind.MORNING, emptyList(), now, inbox = 4)!!
-        assertEquals("4 new in Inbox", m.title)
-        assertEquals("Inbox: 4 new - send each to Today or Later", m.lines.last())
+        assertEquals("4 to confirm", m.title)
+        assertEquals("To confirm: 4 new - say yes or no to each", m.lines.last())
         assertNull(Brief.compose(Brief.Kind.MORNING, emptyList(), now))
     }
 }

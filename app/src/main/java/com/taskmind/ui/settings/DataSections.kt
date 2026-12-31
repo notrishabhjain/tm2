@@ -74,7 +74,7 @@ internal fun RetentionSection(
         }
         Spacer(Modifier.height(Space.snug))
         Text(
-            "They move to Inbox \u2192 Dropped rather than being deleted, so one you would " +
+            "They move to Skipped and dropped rather than being deleted, so one you would " +
                 "have accepted can still be put back.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

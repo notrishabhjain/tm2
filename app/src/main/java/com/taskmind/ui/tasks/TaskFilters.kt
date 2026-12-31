@@ -16,7 +16,7 @@ enum class TaskView(val label: String, val emptyTitle: String, val emptyBody: St
     FOCUS(
         "Today",
         "Nothing planned yet",
-        "Pick today's few from the Inbox, or add one with the button below. Suggestions appear " +
+        "Say yes to tasks under Confirm, or add one with the button below. Suggestions appear " +
             "here when something is due or pressing. Everything else is under Agenda.",
     ),
     AGENDA(

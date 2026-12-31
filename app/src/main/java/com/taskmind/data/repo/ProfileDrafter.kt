@@ -45,7 +45,7 @@ class ProfileDrafter(private val container: AppContainer) {
 
     suspend fun send(prepared: Prepared): Result {
         val settings = container.settingsRepository.current()
-        if (!settings.cloudConsent) return Result.Failed("Cloud processing is off (Settings, Privacy and security).")
+        if (!settings.cloudConsent) return Result.Failed("Cloud processing is off (Settings, Lock and privacy).")
         if (!container.secretStore.hasLlmKey()) return Result.Failed("No AI key is set.")
         val result = container.llmClient.complete(
             config = container.llmConfig(),

@@ -165,7 +165,7 @@ class TasksWidget : AppWidgetProvider() {
         )
 
         if (counts.awaitingApproval > 0) {
-            views.setTextViewText(R.id.widget_review_badge, "${counts.awaitingApproval} in Inbox")
+            views.setTextViewText(R.id.widget_review_badge, "${counts.awaitingApproval} to confirm")
             views.setViewVisibility(R.id.widget_review_badge, View.VISIBLE)
             views.setOnClickPendingIntent(R.id.widget_review_badge, openApp(context, Routes.REVIEW))
         } else {

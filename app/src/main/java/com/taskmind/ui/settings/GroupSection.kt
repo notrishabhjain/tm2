@@ -46,9 +46,8 @@ import com.taskmind.ui.design.TextButton
  */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun GroupSection(settings: Settings, viewModel: SettingsViewModel) {
+fun YourNameSection(settings: Settings, viewModel: SettingsViewModel) {
     var newName by remember { mutableStateOf("") }
-    var newGroup by remember { mutableStateOf("") }
 
     SectionCard(
         title = "What people call you",
@@ -113,6 +112,11 @@ fun GroupSection(settings: Settings, viewModel: SettingsViewModel) {
         )
     }
 
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GroupChatsSection(settings: Settings, viewModel: SettingsViewModel) {
     SectionCard(
         title = "Group chats",
         subtitle = "One-to-one messages and calls are unaffected by this.",
@@ -154,6 +158,12 @@ fun GroupSection(settings: Settings, viewModel: SettingsViewModel) {
         )
     }
 
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GroupRulesSection(settings: Settings, viewModel: SettingsViewModel) {
+    var newGroup by remember { mutableStateOf("") }
     SectionCard(
         title = "Groups with their own rule",
         subtitle = "Type the group's name exactly as WhatsApp shows it.",

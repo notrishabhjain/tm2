@@ -321,7 +321,7 @@ class ExtractionPipeline(
             if (marked > 0) {
                 rawCaptureDao.setState(capture.id, CaptureState.DONE)
             } else {
-                // v1.41: with the model's reason, for the "Not yet tasks" screen.
+                // v1.41: with the model's reason, for the "Skipped and dropped" screen.
                 rawCaptureDao.setStateNote(capture.id, CaptureState.REJECTED, com.taskmind.core.CaptureNotes.noTask(extraction.reasoning))
             }
             return Outcome.Done(0, 0, if (marked > 0) 0 else 1, marked)
@@ -679,7 +679,7 @@ class ExtractionPipeline(
                 capture.id,
                 CaptureState.REJECTED,
                 com.taskmind.core.CaptureNotes.noTask(
-                    if (dropped > 0) "what it found was set aside (Inbox, Dropped) or is already on your list" else null,
+                    if (dropped > 0) "what it found was set aside (Skipped and dropped) or is already on your list" else null,
                 ),
             )
         }

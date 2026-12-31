@@ -1,5 +1,6 @@
 package com.taskmind.ui.tasks
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TaskListScreen(
     viewModel: TaskListViewModel,
+    onBack: () -> Unit,
     onOpenTask: (String) -> Unit,
     onOpenStatus: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -94,18 +96,16 @@ fun TaskListScreen(
     onPlanDay: () -> Unit = {},
     /** A person's page: tasks between you and your chat with them. */
     onOpenPerson: (String) -> Unit = {},
-    /**
-     * The views this screen offers (v1.39). On the Tasks tab Today and People
-     * are left out: each has a tab of its own.
-     */
+    /** The views this screen offers: Today and People have screens of their own. */
     views: List<TaskView> = TaskView.entries,
-    /** Open on this view, e.g. Waiting on from Today's "See all". */
-    startView: TaskView? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(startView, views) {
-        val target = startView ?: views.firstOrNull { it == TaskView.AGENDA } ?: views.first()
-        if (startView != null || state.view !in views) viewModel.setView(target)
+    // Opened to find something: on every task, with the search box ready.
+    LaunchedEffect(Unit) {
+        if (state.view !in views) {
+            viewModel.setView(views.first())
+            viewModel.setSearching(true)
+        }
     }
     val undo by viewModel.undo.collectAsStateWithLifecycle()
     val pulse by viewModel.pulse.collectAsStateWithLifecycle()
@@ -176,7 +176,10 @@ fun TaskListScreen(
                 )
             } else {
                 TopAppBar(
-                    title = { Text("Tasks", style = MaterialTheme.typography.headlineMedium) },
+                    title = { Text("All tasks", style = MaterialTheme.typography.titleLarge) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
                     ),
@@ -408,7 +411,7 @@ fun TaskListScreen(
                                 item(key = "today-empty") {
                                     Column(Modifier.padding(horizontal = Space.edge, vertical = Space.step)) {
                                         Text(
-                                            "Nothing on today's list yet. Add from the suggestions below or from the Inbox - " +
+                                            "Nothing on today's list yet. Add from the suggestions below or from Confirm - " +
                                                 "or let the twin pick and time it around your meetings.",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,

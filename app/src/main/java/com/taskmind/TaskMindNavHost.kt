@@ -19,6 +19,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.compose.rememberNavController
+import com.taskmind.core.FollowUp
+import com.taskmind.core.TaskStatus
 import com.taskmind.di.AppContainer
 import com.taskmind.ui.twin.TwinScreen
 import com.taskmind.ui.twin.TwinViewModel
@@ -41,7 +43,7 @@ import com.taskmind.ui.onboarding.OnboardingScreen
 import com.taskmind.ui.onboarding.OnboardingViewModel
 import com.taskmind.ui.prompts.PromptScreen
 import com.taskmind.ui.prompts.PromptViewModel
-import com.taskmind.ui.review.ReviewScreen
+import com.taskmind.ui.review.ConfirmScreen
 import com.taskmind.ui.review.ReviewViewModel
 import com.taskmind.ui.settings.SettingsScreen
 import com.taskmind.ui.settings.SettingsViewModel
@@ -54,11 +56,13 @@ import com.taskmind.core.SharedItem
 import com.taskmind.ui.tasks.SaveSharedViewModel
 import com.taskmind.ui.tasks.TaskListViewModel
 import com.taskmind.ui.tasks.TaskView
-import com.taskmind.ui.today.TodayScreen
+import com.taskmind.ui.today.MyTasksScreen
+import com.taskmind.ui.waiting.WaitingScreen
+import com.taskmind.ui.more.MoreScreen
 import com.taskmind.ui.people.PeopleScreen
 import com.taskmind.ui.transparency.HowItWorksScreen
 import com.taskmind.ui.transparency.HowItWorksViewModel
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
 
 /**
  * A top-level destination: content plus the navigation bar.
@@ -74,15 +78,24 @@ private fun TopLevel(
     content: @Composable () -> Unit,
 ) {
     val container = AppContainer.get(LocalContext.current)
-    // New captured tasks waiting for a yes, shown on Today, where they are
-    // decided (v1.39). Maybes are counted on Today itself, not on the badge.
-    val inbox by container.database.taskDao()
-        .observeInboxCount()
-        .collectAsStateWithLifecycle(initialValue = 0)
+    // Everything waiting on the Confirm tab: new captures, unsure ones, and
+    // open tasks that look finished.
+    val questions = remember(container) {
+        combine(
+            container.database.taskDao().observeInboxCount(),
+            container.taskRepository.observePendingReviewCount(),
+            container.taskRepository.observeTasks(),
+        ) { new, unsure, tasks ->
+            new + unsure + tasks.count {
+                !it.inbox && it.status == TaskStatus.ACTIVE && it.parentTaskId == null && FollowUp.MAYBE_DONE_TAG in it.tags
+            }
+        }
+    }
+    val badge by questions.collectAsStateWithLifecycle(initialValue = 0)
 
     MainShell(
         current = tab,
-        todayBadge = inbox,
+        confirmBadge = badge,
         onSelect = { target ->
             navController.navigate(target.route) {
                 // Tabs are siblings, not a stack: switching between them
@@ -201,42 +214,25 @@ fun TaskMindNavHost(
             )
         }
 
-        // Today (v1.39): what to decide, what to do, who to chase. The bottom
-        // of every stack, under its old route so links and the widget land here.
+        // The Tasks tab: what you have said yes to. The bottom of every stack,
+        // under its old route so links and the widget land here.
         composable(Routes.TASKS) {
             val vm: TaskListViewModel = viewModel(factory = AppViewModels.factory)
             val review: ReviewViewModel = viewModel(factory = AppViewModels.factory)
             val saveShared: SaveSharedViewModel = viewModel(factory = AppViewModels.factory)
-            TopLevel(MainTab.TODAY, navController) {
-                TodayScreen(
+            TopLevel(MainTab.TASKS, navController) {
+                MyTasksScreen(
                     viewModel = vm,
                     review = review,
                     onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
+                    onOpenNameSettings = { navController.navigate(Routes.settingsPage("PROFILE")) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                    onOpenNameSettings = { navController.navigate(Routes.settingsPage("YOU")) },
-                    onOpenInbox = { navController.navigate(Routes.REVIEW) },
                     onOpenStatus = { navController.navigate(Routes.STATUS) },
-                    onOpenWaiting = {
-                        navController.navigate(Routes.list(TaskView.WAITING.name)) {
-                            popUpTo(Routes.TASKS) { saveState = true }
-                            launchSingleTop = true
-                        }
-                    },
                     onPlanDay = {
                         twinStart = "plan"
                         navController.navigate(Routes.twin()) { launchSingleTop = true }
                     },
-                    onNudge = { id ->
-                        twinStart = "nudge:$id"
-                        navController.navigate(Routes.twin()) { launchSingleTop = true }
-                    },
-                    onOpenNotYet = { navController.navigate(Routes.NOT_YET) { launchSingleTop = true } },
-                    onOpenList = { view ->
-                        navController.navigate(Routes.list(view)) {
-                            popUpTo(Routes.TASKS) { saveState = true }
-                            launchSingleTop = true
-                        }
-                    },
+                    onOpenSkipped = { navController.navigate(Routes.NOT_YET) { launchSingleTop = true } },
                     onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
                     startWithEditor = wantNewTask,
                     onEditorRequestHandled = { wantNewTask = false },
@@ -258,76 +254,93 @@ fun TaskMindNavHost(
             }
         }
 
-        // Tasks (v1.39): every task, with views, search and filters.
-        composable(
-            Routes.LIST,
-            arguments = listOf(
-                navArgument("view") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-        ) { entry ->
-            val vm: TaskListViewModel = viewModel(factory = AppViewModels.factory)
-            val startView = entry.arguments?.getString("view")?.let { v -> TaskView.entries.firstOrNull { it.name == v } }
-            TopLevel(MainTab.TASKS, navController) {
-                TaskListScreen(
+        composable(Routes.REVIEW) {
+            val vm: ReviewViewModel = viewModel(factory = AppViewModels.factory)
+            TopLevel(MainTab.CONFIRM, navController) {
+                ConfirmScreen(
                     viewModel = vm,
                     onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
-                    onOpenStatus = { navController.navigate(Routes.STATUS) },
-                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                    onOpenReview = { navController.navigate(Routes.REVIEW) },
-                    onOpenCalls = { navController.navigate(Routes.CALLS) },
-                    onOpenImport = { navController.navigate(Routes.IMPORT) },
-                    onOpenNameSettings = { navController.navigate(Routes.settingsPage("YOU")) },
-                    onAsk = { question -> navController.navigate(Routes.twin(question)) { launchSingleTop = true } },
                     onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
-                    onPlanDay = {
-                        twinStart = "plan"
+                )
+            }
+        }
+
+        composable(Routes.WAITING) {
+            val vm: TaskListViewModel = viewModel(factory = AppViewModels.factory)
+            TopLevel(MainTab.WAITING, navController) {
+                WaitingScreen(
+                    viewModel = vm,
+                    onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
+                    onNudge = { id ->
+                        twinStart = "nudge:$id"
                         navController.navigate(Routes.twin()) { launchSingleTop = true }
                     },
-                    views = listOf(TaskView.AGENDA, TaskView.ALL, TaskView.WAITING, TaskView.COMPLETED),
-                    startView = startView,
+                    onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
                 )
             }
         }
 
-        // Not yet tasks (v1.41): every message that is not on the list, and why.
-        composable(Routes.NOT_YET) { entry ->
-            val vm: com.taskmind.ui.capture.CaptureCheckViewModel = viewModel(factory = AppViewModels.factory)
-            com.taskmind.ui.capture.CaptureCheckScreen(
+        composable(Routes.MORE) {
+            TopLevel(MainTab.MORE, navController) {
+                MoreScreen(
+                    onPeople = { navController.navigate(Routes.PEOPLE) { launchSingleTop = true } },
+                    onAsk = { navController.navigate(Routes.twin()) { launchSingleTop = true } },
+                    onSearch = { navController.navigate(Routes.LIST) { launchSingleTop = true } },
+                    onSkipped = { navController.navigate(Routes.NOT_YET) { launchSingleTop = true } },
+                    onSettings = { navController.navigate(Routes.SETTINGS) },
+                )
+            }
+        }
+
+        // Every task, with search and filters.
+        composable(Routes.LIST) { entry ->
+            val vm: TaskListViewModel = viewModel(factory = AppViewModels.factory)
+            TaskListScreen(
                 viewModel = vm,
                 onBack = { navController.goBack(entry) },
-                onOpenInbox = { navController.navigate(Routes.REVIEW) },
-                onOpenHealth = { navController.navigate(Routes.STATUS) },
+                onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
+                onOpenStatus = { navController.navigate(Routes.STATUS) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenReview = { navController.navigate(Routes.REVIEW) },
+                onOpenCalls = { navController.navigate(Routes.CALLS) },
+                onOpenImport = { navController.navigate(Routes.IMPORT) },
+                onOpenNameSettings = { navController.navigate(Routes.settingsPage("PROFILE")) },
+                onAsk = { question -> navController.navigate(Routes.twin(question)) { launchSingleTop = true } },
                 onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
+                onPlanDay = {
+                    twinStart = "plan"
+                    navController.navigate(Routes.twin()) { launchSingleTop = true }
+                },
+                views = listOf(TaskView.ALL, TaskView.AGENDA, TaskView.WAITING, TaskView.COMPLETED),
             )
         }
 
-        // Did I miss anything? (v1.50): opened by the evening notification and the Inbox.
-        composable(Routes.MISSED) { entry ->
-            val vm: com.taskmind.ui.capture.MissedViewModel = viewModel(factory = AppViewModels.factory)
-            com.taskmind.ui.capture.MissedScreen(
-                viewModel = vm,
-                onBack = { navController.goBack(entry) },
-                onOpenAll = { navController.navigate(Routes.NOT_YET) { launchSingleTop = true } },
-            )
+        // Skipped and dropped: also where the evening "Did I miss anything?" lands.
+        listOf(Routes.NOT_YET, Routes.MISSED).forEach { route ->
+            composable(route) { entry ->
+                val vm: com.taskmind.ui.capture.CaptureCheckViewModel = viewModel(factory = AppViewModels.factory)
+                val missed: com.taskmind.ui.capture.MissedViewModel = viewModel(factory = AppViewModels.factory)
+                com.taskmind.ui.capture.SkippedScreen(
+                    viewModel = vm,
+                    missed = missed,
+                    onBack = { navController.goBack(entry) },
+                    onOpenHealth = { navController.navigate(Routes.STATUS) },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
+                )
+            }
         }
 
-        // People (v1.39): who you owe, who owes you, your priority people.
-        composable(Routes.PEOPLE) {
+        composable(Routes.PEOPLE) { entry ->
             val tasksVm: TaskListViewModel = viewModel(factory = AppViewModels.factory)
             val chatsVm: com.taskmind.ui.chats.ChatsViewModel = viewModel(factory = AppViewModels.factory)
-            TopLevel(MainTab.PEOPLE, navController) {
-                PeopleScreen(
-                    tasks = tasksVm,
-                    chats = chatsVm,
-                    onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
-                    onSearchChats = { navController.navigate(Routes.chats()) },
-                )
-            }
+            PeopleScreen(
+                tasks = tasksVm,
+                chats = chatsVm,
+                onBack = { navController.goBack(entry) },
+                onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
+                onSearchChats = { navController.navigate(Routes.chats()) },
+            )
         }
 
         composable(Routes.TASK_DETAIL) { backStackEntry ->
@@ -343,19 +356,6 @@ fun TaskMindNavHost(
                     navController.navigate(Routes.twin()) { launchSingleTop = true }
                 },
                 onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
-            )
-        }
-
-        composable(Routes.REVIEW) { entry ->
-            val vm: ReviewViewModel = viewModel(factory = AppViewModels.factory)
-            // v1.39: no longer a tab. The newest decision is on Today; this is
-            // the full Inbox behind its "See all".
-            ReviewScreen(
-                viewModel = vm,
-                onBack = { navController.goBack(entry) },
-                onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
-                onOpenPerson = { name -> navController.navigate(Routes.person(name)) },
-                onOpenMissed = { navController.navigate(Routes.MISSED) { launchSingleTop = true } },
             )
         }
 
@@ -482,19 +482,18 @@ fun TaskMindNavHost(
             ),
         ) { backStackEntry ->
             val vm: TwinViewModel = viewModel(factory = AppViewModels.factory)
-            TopLevel(MainTab.ASK, navController) {
-                TwinScreen(
-                    viewModel = vm,
-                    initialQuestion = backStackEntry.arguments?.getString("q"),
-                    startWith = twinStart ?: backStackEntry.arguments?.getString("start"),
-                    onStartHandled = {
-                        twinStart = null
-                        backStackEntry.arguments?.remove("start")
-                    },
-                    onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
-                    onSearchChats = { navController.navigate(Routes.chats()) },
-                )
-            }
+            TwinScreen(
+                viewModel = vm,
+                onBack = { navController.goBack(backStackEntry) },
+                initialQuestion = backStackEntry.arguments?.getString("q"),
+                startWith = twinStart ?: backStackEntry.arguments?.getString("start"),
+                onStartHandled = {
+                    twinStart = null
+                    backStackEntry.arguments?.remove("start")
+                },
+                onOpenTask = { id -> navController.navigate(Routes.taskDetail(id)) },
+                onSearchChats = { navController.navigate(Routes.chats()) },
+            )
         }
 
         composable(

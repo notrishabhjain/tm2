@@ -62,7 +62,7 @@ enum class PromptKind(
         key = "verify_system",
         title = "Second-opinion review",
         purpose = "A second model call that reviews each candidate task before it is created. Costs one " +
-            "extra call per batch and can be turned off entirely in Settings -> Accuracy.",
+            "extra call per batch and can be turned off entirely in Settings -> How many tasks -> Accuracy.",
         caution = "This prompt is deliberately harsher than the extraction prompts. Softening it raises " +
             "recall and lowers precision, which is the opposite of the trade-off the rest of the app makes.",
     );

@@ -68,7 +68,7 @@ object Brief {
         maybes: Int = 0,
         /** The day's top things, best first. The morning leads with up to [PICKS]. */
         picks: List<Pick> = emptyList(),
-        /** Captured tasks waiting in the Inbox for a decision. */
+        /** Captured tasks waiting on Confirm for a yes or no. */
         inbox: Int = 0,
         /** Messages read today that may have been tasks (see [Missed]). Evening only. */
         missed: Int = 0,
@@ -93,7 +93,7 @@ object Brief {
             today.size.takeIf { it > 0 }?.let { "$it due today" },
             overdue.size.takeIf { it > 0 }?.let { "$it overdue" },
             waiting.takeIf { it > 0 }?.let { "waiting on $it" },
-            inbox.takeIf { it > 0 }?.let { "$it new in Inbox" },
+            inbox.takeIf { it > 0 }?.let { "$it to confirm" },
         ).joinToString(", ").replaceFirstChar { it.uppercase() }
 
         // Meetings first: they are fixed in time, so the day is planned
@@ -111,7 +111,7 @@ object Brief {
                 overdue.filter { it.title !in picked }.sortedBy { it.dueAt }.map { "Late: ${it.title}" } +
                 today.filter { it.title !in picked }.map { line(it) }
             ).take(MAX_LINES + 2) +
-            listOfNotNull(inbox.takeIf { it > 0 }?.let { "Inbox: $it new - send each to Today or Later" })
+            listOfNotNull(inbox.takeIf { it > 0 }?.let { "To confirm: $it new - say yes or no to each" })
         return Message(title, lines, slipped = 0)
     }
 
