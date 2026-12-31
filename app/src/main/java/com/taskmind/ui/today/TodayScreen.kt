@@ -281,6 +281,23 @@ fun TodayScreen(
                     onTitle = { onOpenList("AGENDA") },
                 )
             }
+            item(key = "read-day") {
+                ReadMyDayButton(
+                    lines = {
+                        com.taskmind.core.DayReading.lines(
+                            day = mine.map { com.taskmind.core.DayReading.Item(it.title, it.dueAt) },
+                            waiting = waiting.size,
+                            toDecide = inbox.size + maybes.size,
+                            now = System.currentTimeMillis(),
+                        )
+                    },
+                    onMessage = { text ->
+                        scope.launch {
+                            snackbar.showSnackbar(text, withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long)
+                        }
+                    },
+                )
+            }
             if (mine.isEmpty()) {
                 item(key = "day-empty") {
                     Text(
