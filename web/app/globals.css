@@ -48,22 +48,6 @@ header.top { position: sticky; top: 0; z-index: 20; background: var(--rj-surface
   background: var(--rj-accent); color: var(--rj-accent-ink); font-size: var(--rj-t-s); font-weight: 700; line-height: 24px; text-align: center;
 }
 
-.me { position: relative; }
-.avatar {
-  width: var(--rj-tap); height: var(--rj-tap); border: 0; border-radius: 50%;
-  background: var(--rj-surface-2); color: var(--rj-text); font-size: var(--rj-t-s); font-weight: 700;
-}
-.menu {
-  position: absolute; right: 0; top: 52px; min-width: 240px; z-index: 30; padding: var(--rj-s2);
-  background: var(--rj-surface); border-radius: var(--rj-r-l); box-shadow: var(--rj-shadow-float);
-}
-.menu-who { padding: var(--rj-s2) var(--rj-s3); font-size: var(--rj-t-s); color: var(--rj-muted); overflow-wrap: anywhere; }
-.menu button {
-  display: flex; align-items: center; gap: var(--rj-s3); width: 100%; min-height: var(--rj-tap-l); padding: 0 var(--rj-s3);
-  border: 0; border-radius: var(--rj-r-m); background: none; text-align: left;
-}
-.menu button:hover { background: var(--rj-surface-2); }
-
 /* On a phone the tabs float along the bottom, as in the app. */
 @media (max-width: 720px) {
   .bar { height: 60px; }
@@ -96,6 +80,7 @@ header.top { position: sticky; top: 0; z-index: 20; background: var(--rj-surface
   display: inline-flex; align-items: center; gap: var(--rj-s2); min-height: var(--rj-tap); padding: var(--rj-s2) var(--rj-s4); border: 0; border-radius: var(--rj-r-l);
   background: var(--rj-ok-soft); color: var(--rj-ok); font-size: var(--rj-t-s); font-weight: 600; text-align: left;
 }
+.pulse { margin-top: var(--rj-s3); }
 .pulse.warn { background: var(--rj-warn-soft); color: var(--rj-warn); }
 
 /* -- people --------------------------------------------------------------- */
@@ -130,6 +115,13 @@ header.top { position: sticky; top: 0; z-index: 20; background: var(--rj-surface
 .btn.quiet:hover { background: var(--rj-surface-2); }
 .btn.danger { background: var(--rj-bad-soft); color: var(--rj-bad); }
 .btn.wide { width: 100%; }
+a.btn { text-decoration: none; }
+.back { margin-top: var(--rj-s3); }
+.gap-top { margin-top: var(--rj-s4); }
+.late { color: var(--rj-bad); font-weight: 600; }
+.more summary { min-height: var(--rj-tap); padding-top: var(--rj-s3); cursor: pointer; font-weight: 600; color: var(--rj-accent); }
+.page-title + .segs { width: max-content; margin-top: var(--rj-s2); }
+.segs + .list { margin-top: var(--rj-s4); }
 
 .link { display: inline-flex; align-items: center; gap: var(--rj-s2); min-height: var(--rj-tap); padding: 0 var(--rj-s2); border: 0; border-radius: var(--rj-r-s); background: none; color: var(--rj-accent); font-weight: 600; }
 .link:hover { text-decoration: underline; text-underline-offset: 4px; }

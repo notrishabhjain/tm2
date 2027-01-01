@@ -121,7 +121,7 @@ export function TasksView({
 
   return (
     <>
-      <PageTitle title="Tasks" />
+      <PageTitle title="All tasks" />
       <div className="search-box">
       <Icon name="search" />
       <input

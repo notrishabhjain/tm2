@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { Task } from "@/lib/types";
 import { people, type Person } from "@/lib/people";
 import { TaskRow } from "./TaskRow";
-import { type Mutate, Icon, PageTitle, Section, Badge, Empty } from "./parts";
+import { type Mutate, PageTitle, Section, Badge, Empty } from "./parts";
 
 export function PeopleView({
   active,
@@ -19,13 +19,11 @@ export function PeopleView({
 }) {
   const list = useMemo(() => people(active), [active]);
   const picked = list.find((p) => p.name.toLowerCase() === (open ?? "").toLowerCase()) ?? null;
-  const setOpen = onOpen;
-
   return (
     <>
       {!picked && <PageTitle title="People" line="Who you owe, and who owes you" />}
       {picked ? (
-        <PersonPage person={picked} mutate={mutate} onBack={() => setOpen(null)} />
+        <PersonPage person={picked} mutate={mutate} />
       ) : list.length === 0 ? (
         <Empty
           title="Nobody yet"
@@ -34,7 +32,7 @@ export function PeopleView({
       ) : (
         <div className="list">
           {list.map((p) => (
-            <button className="row person" key={p.name} onClick={() => setOpen(p.name)}>
+            <button className="row person" key={p.name} onClick={() => onOpen(p.name)}>
               <Badge name={p.name} size={40} />
               <span className="body">
                 <span className="title">{p.name}</span>
@@ -52,13 +50,9 @@ export function PeopleView({
   );
 }
 
-function PersonPage({ person, mutate, onBack }: { person: Person; mutate: Mutate; onBack: () => void }) {
+function PersonPage({ person, mutate }: { person: Person; mutate: Mutate }) {
   return (
     <div className="person-page">
-      <button className="link" onClick={onBack}>
-        <Icon name="chevron-left" />
-        All people
-      </button>
       <div className="person-id">
         <Badge name={person.name} size={64} />
         <h1>{person.name}</h1>
