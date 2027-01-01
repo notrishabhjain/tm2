@@ -2,6 +2,8 @@
 
 package com.taskmind.ui.people
 
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,6 +55,7 @@ import com.taskmind.ui.tasks.TaskView
 fun PeopleScreen(
     tasks: TaskListViewModel,
     chats: ChatsViewModel,
+    onBack: () -> Unit,
     onOpenPerson: (String) -> Unit,
     onSearchChats: () -> Unit,
 ) {
@@ -69,9 +72,10 @@ fun PeopleScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = Space.edge + Space.tight, end = Space.edge, top = Space.edge),
+                        .padding(start = Space.tight, end = Space.edge, top = Space.edge),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                     Column(Modifier.weight(1f)) {
                         Text(
                             "Who you owe, and who owes you",

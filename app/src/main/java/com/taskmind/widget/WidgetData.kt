@@ -61,11 +61,19 @@ object WidgetData {
             pending = tasks.size,
             overdue = tasks.count { it.dueAt != null && it.dueAt!! < now },
             dueToday = tasks.count { it.dueAt != null && it.dueAt!! in now..endOfToday },
-            // The Inbox badge: maybes waiting, plus captured tasks not yet decided on.
+            // The same number as the Confirm tab: maybes, captures not yet
+            // decided on, and open tasks that look finished.
             awaitingApproval = runCatching {
                 runBlocking {
                     val db = AppContainer.get(context).database
-                    db.reviewItemDao().observePendingCount().first() + db.taskDao().observeInboxCount().first()
+                    db.reviewItemDao().observePendingCount().first() + db.taskDao().observeInboxCount().first() +
+                        tasks.count { com.taskmind.core.FollowUp.MAYBE_DONE_TAG in it.tags } +
+                        // Promises that look kept are not in [tasks] but are asked about too.
+                        db.taskDao().observeAll().first().count {
+                            it.status == TaskStatus.ACTIVE && !it.inbox && it.parentTaskId == null &&
+                                com.taskmind.core.WaitingOn.matches(it.title, it.tags) &&
+                                com.taskmind.core.FollowUp.MAYBE_DONE_TAG in it.tags
+                        }
                 }
             }.getOrDefault(0),
         )
@@ -87,9 +95,12 @@ object WidgetData {
         runBlocking {
             AppContainer.get(context).database.taskDao().observeAll().first()
         }
-            // Your list, not the Inbox: captured items wait there until you
-            // decide on them, and a task's steps live inside the task.
-            .filter { it.status == TaskStatus.ACTIVE && !it.inbox && it.parentTaskId == null }
+            // Your tasks only: captures wait on Confirm, promises made to you
+            // are on Waiting, and a task's steps live inside the task.
+            .filter {
+                it.status == TaskStatus.ACTIVE && !it.inbox && it.parentTaskId == null &&
+                    !com.taskmind.core.WaitingOn.matches(it.title, it.tags)
+            }
             // What you put on today first, then by date.
             .sortedWith(compareBy({ if (it.plannedFor == today) 0 else 1 }, { it.dueAt ?: Long.MAX_VALUE }, { it.title }))
     }.getOrDefault(emptyList())

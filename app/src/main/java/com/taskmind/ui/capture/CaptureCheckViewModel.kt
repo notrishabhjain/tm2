@@ -26,12 +26,13 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
- * "Not yet tasks" (v1.41): every message TaskMind has that did not become a
- * task, grouped by why, each with the one action that recovers it.
+ * "Skipped and dropped" (v1.41, renamed in v1.55): every message TaskMind has
+ * that did not become a task, grouped by why, each with the one action that
+ * recovers it.
  *
  * Nothing here is new data. The captures were always kept; what was missing
- * was a place to see them. Opened from the red bar on Today, from the
- * "Listening" line, and from Health.
+ * was a place to see them. Opened from More, from the red capture card,
+ * from the evening notification and from Health.
  */
 class CaptureCheckViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -63,13 +64,17 @@ class CaptureCheckViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
-    /** What TaskMind found but set aside, newest first (Inbox, Dropped). */
+    /** What TaskMind found but set aside, newest first . */
     val setAside: StateFlow<List<ReviewItemEntity>> = container.taskRepository.observeDismissedReview(30)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Maybes waiting for a yes or no. */
-    val maybes: StateFlow<Int> = container.taskRepository.observePendingReviewCount()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    /** Puts something set aside back on Confirm, to be asked again. */
+    fun restore(item: ReviewItemEntity) {
+        viewModelScope.launch {
+            container.taskRepository.restoreReviewItem(item.id)
+            _state.update { it.copy(message = "Back under Confirm") }
+        }
+    }
 
     init {
         refresh()
@@ -174,7 +179,7 @@ class CaptureCheckViewModel(private val container: AppContainer) : ViewModel() {
                 dao.requeue(capture.id)
             }
             Scheduler.enqueueExtraction(container.context)
-            _state.update { s -> s.copy(message = "Reading it again - a task it finds appears under To decide") }
+            _state.update { s -> s.copy(message = "Reading it again - a task it finds appears under Confirm") }
             drop(item)
         }
     }
@@ -208,7 +213,7 @@ class CaptureCheckViewModel(private val container: AppContainer) : ViewModel() {
                     ),
                 )
             }
-            _state.update { it.copy(message = "Added to Maybes in the Inbox - edit it there and add it") }
+            _state.update { it.copy(message = "Added to Confirm - edit it there if you need to") }
             drop(item)
         }
     }

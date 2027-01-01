@@ -87,7 +87,7 @@ class TranscriptionPipeline(
             return@withContext park(
                 capture,
                 "offline transcription is not downloaded",
-                "Settings -> Advanced -> AI providers -> Transcribe calls on this phone.",
+                "Settings -> Calls -> Transcribe calls on this phone.",
             )
         }
         if (!onPhone && !hasAsrKey()) {
@@ -95,7 +95,7 @@ class TranscriptionPipeline(
             return@withContext park(
                 capture,
                 "no transcription API key is set",
-                "Settings -> Advanced -> AI providers -> add a key for the transcription provider.",
+                "Settings -> Calls -> add a key for the transcription provider.",
             )
         }
 

@@ -71,7 +71,7 @@ class CallPipeline(
                 Stage.CALL,
                 LogLevel.WARN,
                 "cloud processing not consented - no call will become a task",
-                "Settings -> Privacy and security -> allow sending text to the model. (trigger=$reason)",
+                "Settings -> Lock and privacy -> allow sending text to the model. (trigger=$reason)",
             )
             return@withContext 0
         }

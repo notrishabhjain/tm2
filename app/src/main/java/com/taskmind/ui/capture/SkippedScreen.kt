@@ -2,6 +2,11 @@
 
 package com.taskmind.ui.capture
 
+import com.taskmind.core.Missed
+import com.taskmind.ui.components.DateFormats
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -55,24 +59,28 @@ import com.taskmind.ui.design.Space
 import com.taskmind.ui.design.TextButton
 
 /**
- * "Not yet tasks" (v1.41): what TaskMind has that is not on your list, and
- * why, with one tap to recover each. See [CaptureCheckViewModel].
+ * "Skipped and dropped" (v1.55): messages that did not become tasks.
+ *
+ * Nothing here needs action, so nothing is counted on a tab. The few that may
+ * have been tasks are on top; everything else is one line per reason, opened
+ * when you want to look. See [CaptureCheckViewModel].
  */
 @Composable
-fun CaptureCheckScreen(
+fun SkippedScreen(
     viewModel: CaptureCheckViewModel,
+    missed: MissedViewModel,
     onBack: () -> Unit,
-    onOpenInbox: () -> Unit,
     onOpenHealth: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPerson: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val missedState by missed.state.collectAsStateWithLifecycle()
     val setAside by viewModel.setAside.collectAsStateWithLifecycle()
-    val maybes by viewModel.maybes.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
-    // Which sections are opened past their first few rows.
+    // Which reasons are opened, and which are opened past their first few.
+    val open = remember { mutableStateMapOf<String, Boolean>() }
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
 
     LaunchedEffect(state.message) {
@@ -80,12 +88,21 @@ fun CaptureCheckScreen(
         snackbar.showSnackbar(text)
         viewModel.clearMessage()
     }
+    LaunchedEffect(missedState.message) {
+        val text = missedState.message ?: return@LaunchedEffect
+        snackbar.showSnackbar(text)
+        missed.clearMessage()
+    }
+
+    val picks = missedState.picks
+    // A message offered on top is not listed again underneath.
+    val picked = picks.map { it.message.id }.toSet()
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Not yet tasks") },
+                title = { Text("Skipped and dropped") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
@@ -101,8 +118,7 @@ fun CaptureCheckScreen(
         ) {
             item(key = "intro") {
                 Text(
-                    "Everything TaskMind has read in the last few days that is not on your list, and why. " +
-                        "Nothing here is lost: each one can be read again or made into a task.",
+                    "Messages that did not become tasks. Nothing here needs action.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Space.edge + Space.tight, vertical = Space.snug),
@@ -127,32 +143,34 @@ fun CaptureCheckScreen(
                 }
             }
 
-            // Quick links to what is already waiting for a decision.
-            item(key = "links") {
-                Column(Modifier.padding(horizontal = Space.edge, vertical = Space.snug), verticalArrangement = Arrangement.spacedBy(Space.snug)) {
-                    LinkRow(
-                        title = if (maybes == 1) "1 maybe to decide" else "$maybes maybes to decide",
-                        body = "Found, but not sure enough to add without you.",
-                        onClick = onOpenInbox,
-                    )
+            if (picks.isNotEmpty()) {
+                item(key = "may-head") {
+                    SectionHeader(title = "Looks like it may be a task", action = "None of these", onAction = missed::dismissAll)
+                }
+                items(picks, key = { "may-" + it.message.id }) { pick ->
+                    MayBeRow(pick, onAdd = { missed.add(pick) }, onDismiss = { missed.dismiss(pick) })
                 }
             }
 
-            section(
+            item(key = "else-head") { SectionHeader(title = "Everything else") }
+
+            reason(
                 key = "waiting",
                 title = "Waiting to be read",
                 rows = state.waiting,
+                open = open,
                 expanded = expanded,
-                action = if (state.waiting.isNotEmpty()) "Read now" else null,
+                action = "Read now",
                 onAction = viewModel::readAllNow,
                 empty = "Nothing waiting. New messages are read within a minute or two.",
                 row = { item -> CaptureRow(item, onOpenPerson) },
             )
             if (state.stuck.isNotEmpty()) {
-                section(
+                reason(
                     key = "stuck",
                     title = "Stuck",
                     rows = state.stuck,
+                    open = open,
                     expanded = expanded,
                     action = "Try again",
                     onAction = viewModel::readAllNow,
@@ -160,10 +178,11 @@ fun CaptureCheckScreen(
                 )
             }
             if (state.failed.isNotEmpty()) {
-                section(
+                reason(
                     key = "failed",
                     title = "Could not be read",
                     rows = state.failed,
+                    open = open,
                     expanded = expanded,
                     action = "Try all again",
                     onAction = viewModel::retryAllFailed,
@@ -175,23 +194,28 @@ fun CaptureCheckScreen(
                 )
             }
 
-            if (setAside.isNotEmpty()) {
-                item(key = "aside-head") {
-                    SectionHeader(title = "Set aside", note = "${setAside.size}", action = "Open", onAction = onOpenInbox)
+            item(key = "aside-head") {
+                ReasonRow("Dropped or set aside", setAside.size, open["aside"] == true) { open["aside"] = open["aside"] != true }
+            }
+            if (open["aside"] == true) {
+                if (setAside.isEmpty()) {
+                    item(key = "aside-empty") { Note("Nothing dropped.") }
                 }
-                item(key = "aside-note") { Note("Found but judged probably not a task. Add any that are.") }
-                items(setAside.take(if (expanded["aside"] == true) 30 else 4), key = { "a-" + it.id }) { item ->
-                    SetAsideRow(item, onAdd = { viewModel.addSetAside(item) }, onOpenPerson = onOpenPerson)
-                }
-                if (setAside.size > 4 && expanded["aside"] != true) {
-                    item(key = "aside-more") { MoreButton(setAside.size - 4) { expanded["aside"] = true } }
+                items(setAside, key = { "a-" + it.id }) { item ->
+                    SetAsideRow(
+                        item,
+                        onAdd = { viewModel.addSetAside(item) },
+                        onAskAgain = { viewModel.restore(item) },
+                        onOpenPerson = onOpenPerson,
+                    )
                 }
             }
 
-            section(
+            reason(
                 key = "notask",
-                title = "Read, no task found",
-                rows = state.noTask,
+                title = "No task found",
+                rows = state.noTask.filter { it.id !in picked },
+                open = open,
                 expanded = expanded,
                 note = "The AI read these and saw no task. If it missed one, make it a task.",
                 empty = "None in the last three days.",
@@ -202,10 +226,11 @@ fun CaptureCheckScreen(
                     }
                 },
             )
-            section(
+            reason(
                 key = "skipped",
-                title = "Skipped by the filter",
-                rows = state.skipped,
+                title = "Skipped messages",
+                rows = state.skipped.filter { it.id !in picked },
+                open = open,
                 expanded = expanded,
                 note = "Group messages that did not name you, and very short ones, are not sent to the AI. Read any that matter.",
                 empty = "None in the last three days.",
@@ -220,11 +245,12 @@ fun CaptureCheckScreen(
     }
 }
 
-/** A titled list of captures: four rows, then "show more". */
-private fun LazyListScope.section(
+/** One reason: a line with its count that opens to the messages under it. */
+private fun LazyListScope.reason(
     key: String,
     title: String,
     rows: List<CaptureCheckViewModel.Item>,
+    open: MutableMap<String, Boolean>,
     expanded: MutableMap<String, Boolean>,
     note: String? = null,
     empty: String? = null,
@@ -233,17 +259,45 @@ private fun LazyListScope.section(
     row: @Composable (CaptureCheckViewModel.Item) -> Unit,
 ) {
     item(key = "$key-head") {
-        SectionHeader(title = title, note = if (rows.isEmpty()) null else "${rows.size}", action = action, onAction = onAction)
+        ReasonRow(title, rows.size, open[key] == true) { open[key] = open[key] != true }
     }
-    note?.let { item(key = "$key-note") { Note(it) } }
+    if (open[key] != true) return
     if (rows.isEmpty()) {
         empty?.let { item(key = "$key-empty") { Note(it) } }
         return
     }
-    val open = expanded[key] == true
-    items(rows.take(if (open) rows.size else 4), key = { "$key-" + it.id }) { row(it) }
-    if (!open && rows.size > 4) {
-        item(key = "$key-more") { MoreButton(rows.size - 4) { expanded[key] = true } }
+    note?.let { item(key = "$key-note") { Note(it) } }
+    if (action != null) {
+        item(key = "$key-action") {
+            TextButton(onClick = onAction, modifier = Modifier.padding(horizontal = Space.snug)) { Text(action) }
+        }
+    }
+    val all = expanded[key] == true
+    items(rows.take(if (all) rows.size else 10), key = { "$key-" + it.id }) { row(it) }
+    if (!all && rows.size > 10) {
+        item(key = "$key-more") { MoreButton(rows.size - 10) { expanded[key] = true } }
+    }
+}
+
+@Composable
+private fun ReasonRow(title: String, count: Int, isOpen: Boolean, onToggle: () -> Unit) {
+    Surface(
+        onClick = onToggle,
+        shape = RoundedCornerShape(Radius.card),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.edge, vertical = Space.tight),
+    ) {
+        Row(
+            Modifier.heightIn(min = 56.dp).padding(horizontal = Space.edge, vertical = Space.snug),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("$title · $count", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Icon(
+                if (isOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = if (isOpen) "Close" else "Open",
+                tint = MaterialTheme.colorScheme.outline,
+            )
+        }
     }
 }
 
@@ -278,24 +332,6 @@ private fun ProblemCard(problem: CapturePulse.Problem, onAction: () -> Unit) {
                 onClick = onAction,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
             ) { Text(problem.actionLabel) }
-        }
-    }
-}
-
-@Composable
-private fun LinkRow(title: String, body: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(Radius.card),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(horizontal = Space.edge, vertical = Space.step), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
         }
     }
 }
@@ -347,27 +383,64 @@ private fun CaptureRow(
 }
 
 @Composable
-private fun SetAsideRow(item: ReviewItemEntity, onAdd: () -> Unit, onOpenPerson: (String) -> Unit) {
+private fun SetAsideRow(item: ReviewItemEntity, onAdd: () -> Unit, onAskAgain: () -> Unit, onOpenPerson: (String) -> Unit) {
     val who = com.taskmind.intake.AlertCopy.from(item.sourceType, item.sourceLabel)
     Surface(
         shape = RoundedCornerShape(Radius.card),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth().padding(horizontal = Space.edge, vertical = Space.tight),
     ) {
-        Row(Modifier.padding(start = Space.edge, end = Space.snug, top = Space.step, bottom = Space.step), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                val line = listOfNotNull(who, item.reasoning?.take(120)).joinToString(" · ")
-                if (line.isNotBlank()) {
-                    Text(
-                        line,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clickable(enabled = who != null && !who.contains(" in ")) { who?.let(onOpenPerson) },
-                    )
-                }
+        Column(Modifier.padding(start = Space.edge, end = Space.snug, top = Space.step, bottom = Space.tight)) {
+            Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            val line = listOfNotNull(who, item.reasoning?.take(120)).joinToString(" · ")
+            if (line.isNotBlank()) {
+                Text(
+                    line,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable(enabled = who != null && !who.contains(" in ")) { who?.let(onOpenPerson) },
+                )
             }
-            PlainButton(onClick = onAdd) { Text("Add") }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.tight)) {
+                TextButton(onClick = onAdd) { Text("Add as task") }
+                TextButton(onClick = onAskAgain) { Text("Ask me again") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MayBeRow(pick: Missed.Pick, onAdd: () -> Unit, onDismiss: () -> Unit) {
+    val m = pick.message
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        shape = RoundedCornerShape(Radius.card),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.edge, vertical = Space.tight),
+    ) {
+        Column(
+            Modifier.padding(start = Space.edge, end = Space.edge, top = Space.step, bottom = Space.snug),
+            verticalArrangement = Arrangement.spacedBy(Space.tight),
+        ) {
+            Text(pick.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PersonBadge(m.sender, size = 32.dp)
+                Spacer(Modifier.width(Space.tight))
+                Text(
+                    listOfNotNull(
+                        m.sender + (m.group?.let { " in $it" } ?: ""),
+                        RelativeTime.ago(m.at, System.currentTimeMillis()),
+                        pick.dueAt?.let { "due " + DateFormats.due(it) },
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = quiet,
+                )
+            }
+            Text("\"${m.text.trim()}\"", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = quiet)
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.snug)) {
+                Button(onClick = onAdd) { Text("Add as task") }
+                PlainButton(onClick = onDismiss) { Text("No") }
+            }
         }
     }
 }

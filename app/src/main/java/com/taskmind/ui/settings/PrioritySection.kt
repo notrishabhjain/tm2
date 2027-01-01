@@ -60,7 +60,7 @@ fun PrioritySection(settings: Settings, viewModel: SettingsViewModel) {
     SectionCard(
         title = "Priority people and groups",
         subtitle = "Tasks from these go straight onto your list, at High priority, and alert you at once - " +
-            "no Inbox, no waiting as a maybe. Priority groups are read in full. Each morning, after WhatsApp's " +
+            "no Confirm, no waiting as a maybe. Priority groups are read in full. Each morning, after WhatsApp's " +
             "nightly backup, TaskMind also checks these chats for messages no notification showed you.",
     ) {
         if (settings.priorityChats.isEmpty()) {

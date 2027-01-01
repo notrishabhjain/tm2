@@ -43,18 +43,11 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BehaviourSection() {
+fun SwipeSection() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { UiPreferences(context) }
-    val twinStore = remember(context) { AppContainer.get(context).twinStore }
     val state by prefs.state.collectAsStateWithLifecycle(initialValue = UiPreferences.State())
-    // Asked for only when the switch is turned on, and the switch only turns
-    // on if it is granted.
-    val calendarPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) scope.launch { prefs.setCalendarInBrief(true) }
-    }
-
     SectionCard(
         title = "Swipe on a task",
         subtitle = "What happens when you swipe a row left or right.",
@@ -75,6 +68,21 @@ fun BehaviourSection() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+
+}
+
+@Composable
+fun BriefSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember(context) { UiPreferences(context) }
+    val twinStore = remember(context) { AppContainer.get(context).twinStore }
+    val state by prefs.state.collectAsStateWithLifecycle(initialValue = UiPreferences.State())
+    // Asked for only when the switch is turned on, and the switch only turns
+    // on if it is granted.
+    val calendarPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) scope.launch { prefs.setCalendarInBrief(true) }
     }
 
     SectionCard(
@@ -141,8 +149,6 @@ fun BehaviourSection() {
             description = "Reads your calendar on the phone for that one notification. Nothing is stored or sent.",
         )
     }
-
-    WidgetSection()
 }
 
 /**
@@ -154,7 +160,7 @@ fun BehaviourSection() {
  * so the way back has to be a switch the user can reach.
  */
 @Composable
-private fun WidgetSection() {
+fun WidgetSection() {
     val context = LocalContext.current
     var scrolling by remember(context) { mutableStateOf(WidgetPaging.scrolling(context)) }
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Long-press the app icon: straight to a brain dump, the Inbox, or a plan for the day. -->
+<!-- Long-press the app icon: straight to a brain dump, Confirm, or a plan for the day. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="brain_dump"

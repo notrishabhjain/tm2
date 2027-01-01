@@ -48,7 +48,7 @@ internal fun HowManySection(settings: Settings, viewModel: SettingsViewModel) {
         Spacer(Modifier.height(Space.snug))
         Text(
             (current ?: AccuracyPreset.BALANCED).let {
-                if (current == null) "Custom thresholds are set under Advanced → Accuracy." else it.explanation
+                if (current == null) "Custom thresholds are set below, under Accuracy." else it.explanation
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -56,7 +56,7 @@ internal fun HowManySection(settings: Settings, viewModel: SettingsViewModel) {
         Spacer(Modifier.height(Space.snug))
         LabeledSwitch(
             label = "Instant first read on the phone",
-            description = "A clear ask or promise becomes an Inbox task the moment the message arrives. " +
+            description = "A clear ask or promise becomes a task under Confirm the moment the message arrives. " +
                 "The AI reads it a few seconds later and rewrites it, or takes it back if it is not a task.",
             checked = settings.instantCapture,
             onCheckedChange = viewModel::setInstantCapture,
@@ -219,7 +219,7 @@ internal fun QualitySection(settings: Settings, viewModel: SettingsViewModel) {
             value = settings.autoCreateThreshold.toFloat(),
             onValueChange = { viewModel.setThresholds(it.toDouble(), settings.reviewThreshold) },
             valueRange = 0.3f..1f,
-            description = "At or above this, it becomes a task: under To decide for your yes, or straight onto " +
+            description = "At or above this, it becomes a task: under Confirm for your yes, or straight onto " +
                 "your list from a priority chat. A maybe this sure becomes a task too.",
         )
         SliderRow(
@@ -227,14 +227,14 @@ internal fun QualitySection(settings: Settings, viewModel: SettingsViewModel) {
             value = settings.reviewThreshold.toFloat(),
             onValueChange = { viewModel.setThresholds(settings.autoCreateThreshold, it.toDouble()) },
             valueRange = 0f..0.9f,
-            description = "Between the two, it waits in Inbox \u2192 Maybes. Below this, it is set aside under " +
-                "Inbox \u2192 Dropped, where you can put it back.",
+            description = "Between the two, it waits under Confirm as unsure. Below this, it is set aside under " +
+                "Skipped and dropped, where you can put it back.",
         )
         Spacer(Modifier.height(Space.snug))
         Text("Grounding tolerance", style = MaterialTheme.typography.labelLarge)
         Text(
             "TaskMind looks for the quote the model gave in the original text. If it is not found, even a " +
-                "sure task never goes straight onto your list: it waits under To decide with a note. These " +
+                "sure task never goes straight onto your list: it waits under Confirm with a note. These " +
                 "control how exact the match has to be.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

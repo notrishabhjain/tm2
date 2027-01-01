@@ -596,7 +596,7 @@ class Notifier(private val context: Context) : TaskCreatedNotifier {
             style.addLine("$stale task${if (stale == 1) "" else "s"} untouched for 3 weeks - tidy up from the task list")
         }
         if (ruleIdeas > 0) {
-            style.addLine("$ruleIdeas rule idea${if (ruleIdeas == 1) "" else "s"} from what you kept and dropped - Settings, You")
+            style.addLine("$ruleIdeas rule idea${if (ruleIdeas == 1) "" else "s"} from what you kept and dropped - Settings, How many tasks")
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_BRIEF)
             .setSmallIcon(R.drawable.ic_stat_taskmind)

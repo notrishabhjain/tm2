@@ -72,7 +72,7 @@ fun EmailSection(settings: Settings) {
 
     SectionCard(
         title = "Email",
-        subtitle = "Asks and promises in your email reach the Inbox, like messages do. " +
+        subtitle = "Asks and promises in your email reach Confirm, like messages do. " +
             "Newsletters, receipts and notifications are skipped before anything is sent to the AI.",
     ) {
         LabeledSwitch(
@@ -99,7 +99,7 @@ fun EmailSection(settings: Settings) {
             Text("Connected: ${state.address}", style = MaterialTheme.typography.bodyMedium)
             Text(
                 "${state.host} · checked ${EmailSync.formatWhen(state.lastCheckAt)} · " +
-                    "${state.readTotal} read, ${state.capturedTotal} sent to the Inbox so far",
+                    "${state.readTotal} read, ${state.capturedTotal} sent to be confirmed so far",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -114,7 +114,7 @@ fun EmailSection(settings: Settings) {
                 checked = state.readSent,
                 onCheckedChange = { on -> scope.launch { store.setReadSent(on) } },
                 description = "Only sent mail that promises something (\"I'll send it by Friday\") is read, " +
-                    "so your own commitments land in the Inbox too.",
+                    "so your own commitments land on your list too.",
             )
             LabeledSwitch(
                 label = "Only mail addressed to me",

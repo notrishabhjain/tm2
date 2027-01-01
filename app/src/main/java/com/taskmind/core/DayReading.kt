@@ -34,7 +34,7 @@ object DayReading {
             item.dueAt?.let { add(Line(due(it, now))) }
         }
         if (waiting > 0) add(Line("You are waiting on others for $waiting ${plural(waiting)}."))
-        if (toDecide > 0) add(Line("$toDecide ${plural(toDecide)} to decide."))
+        if (toDecide > 0) add(Line("$toDecide ${plural(toDecide)} to confirm."))
     }
 
     private fun plural(n: Int) = if (n == 1) "thing" else "things"

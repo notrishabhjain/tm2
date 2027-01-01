@@ -4,6 +4,7 @@ import com.taskmind.data.repo.ReviewEdit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.taskmind.core.DateResolver
+import com.taskmind.core.FollowUp
 import com.taskmind.core.TaskStatus
 import com.taskmind.data.db.entity.ReviewItemEntity
 import com.taskmind.data.db.entity.TaskEntity
@@ -44,15 +45,6 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
     val items: StateFlow<List<ReviewItemEntity>> = container.taskRepository.observePendingReview()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /**
-     * What you said no to, and what the app said no to on your behalf after
-     * nobody answered it for a week. The second is why this list exists: an
-     * auto-dismissal has to be recoverable, or it is just a silent deletion
-     * with a longer fuse.
-     */
-    val dismissed: StateFlow<List<ReviewItemEntity>> = container.taskRepository.observeDismissedReview()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
     /** Captured tasks waiting for a decision, newest first. */
     val newTasks: StateFlow<List<TaskEntity>> = container.taskRepository.observeTasks()
         .map { all ->
@@ -61,13 +53,53 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /**
+     * Open tasks a later message suggests are finished (v1.55): asked about
+     * here, never closed on the app's own word.
+     */
+    val maybeDone: StateFlow<List<TaskEntity>> = container.taskRepository.observeTasks()
+        .map { all ->
+            all.filter {
+                !it.inbox && it.status == TaskStatus.ACTIVE && it.parentTaskId == null && FollowUp.MAYBE_DONE_TAG in it.tags
+            }.sortedByDescending { it.updatedAt }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The task just marked done from here, so it can be put back. */
+    private val _justDone = MutableStateFlow<TaskEntity?>(null)
+    val justDone: StateFlow<TaskEntity?> = _justDone.asStateFlow()
+
+    fun markDone(task: TaskEntity) {
+        viewModelScope.launch {
+            container.taskRepository.complete(task.id)
+            _justDone.value = task
+        }
+    }
+
+    fun undoDone(task: TaskEntity) {
+        _justDone.value = null
+        viewModelScope.launch { container.taskRepository.reopen(task.id) }
+    }
+
+    fun clearJustDone() {
+        _justDone.value = null
+    }
+
+    fun stillOpen(task: TaskEntity) {
+        viewModelScope.launch {
+            val now = container.taskRepository.byId(task.id) ?: return@launch
+            container.taskRepository.update(now.copy(tags = now.tags - FollowUp.MAYBE_DONE_TAG))
+            _message.value = "Kept open"
+        }
+    }
+
     /** Today, Later or Drop for one captured task. */
     fun triage(task: TaskEntity, choice: TaskRepository.Triage) {
         viewModelScope.launch {
             container.taskRepository.triage(task.id, choice, DateResolver.dayKey(System.currentTimeMillis()))
             _message.value = when (choice) {
-                TaskRepository.Triage.TODAY -> "On today's list"
-                TaskRepository.Triage.LATER -> "Kept for later"
+                TaskRepository.Triage.TODAY -> "Added to Today"
+                TaskRepository.Triage.LATER -> "Added to your tasks"
                 TaskRepository.Triage.DROP -> "Dropped"
             }
         }
@@ -77,7 +109,7 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
     fun setOwner(task: TaskEntity, mine: Boolean) {
         viewModelScope.launch {
             container.taskRepository.setOwner(task.id, mine)
-            _message.value = if (mine) "Yours - on your list" else "Theirs - under Waiting on"
+            _message.value = if (mine) "Yours - on your list" else "Theirs - under Waiting"
         }
     }
 
@@ -90,11 +122,6 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
             _message.value = if (ids.size == 1) "Kept 1 for later" else "Kept ${ids.size} for later"
         }
     }
-
-    /** The "ask me" bar from Settings (v1.43), for the confidence pill's colour. */
-    val askBar: StateFlow<Double> = container.settingsRepository.settings
-        .map { it.reviewThreshold }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.taskmind.data.settings.Settings.DEFAULT.reviewThreshold)
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -156,13 +183,6 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun restore(item: ReviewItemEntity) {
-        viewModelScope.launch {
-            container.taskRepository.restoreReviewItem(item.id)
-            _message.value = "Back in the queue"
-        }
-    }
-
     /**
      * Clears everything past the window now, rather than waiting for the
      * retention worker's next run.
@@ -178,8 +198,8 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
             val count = container.taskRepository.dismissStaleReviewItems(cutoff)
             _message.value = when (count) {
                 0 -> "Nothing was past $days days"
-                1 -> "Dismissed 1 item - it is in the Dropped tab"
-                else -> "Dismissed $count items - they are in the Dropped tab"
+                1 -> "Dismissed 1 item - it is under More, Skipped and dropped"
+                else -> "Dismissed $count items - they are under More, Skipped and dropped"
             }
         }
     }
@@ -187,15 +207,15 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * The digest's last step: after keeping the few worth keeping, everything
      * else goes in one tap. Dismissed, not deleted - each one can be put back
-     * from the Dismissed tab.
+     * from Skipped and dropped.
      */
     fun dropTheRest() {
         viewModelScope.launch {
             val count = container.taskRepository.dismissStaleReviewItems(System.currentTimeMillis() + 1)
             _message.value = when (count) {
                 0 -> "Nothing left to drop"
-                1 -> "Dropped 1 - it is in the Dropped tab"
-                else -> "Dropped $count - they are in the Dropped tab"
+                1 -> "Dropped 1 - it is under More, Skipped and dropped"
+                else -> "Dropped $count - they are under More, Skipped and dropped"
             }
         }
     }

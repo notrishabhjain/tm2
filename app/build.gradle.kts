@@ -8,8 +8,8 @@ plugins {
 
 // versionCode / versionName are the contract the self-updater (spec S19) checks
 // against update.json. Bump both together.
-val appVersionCode = 63
-val appVersionName = "1.54.0"
+val appVersionCode = 64
+val appVersionName = "1.55.0"
 
 android {
     namespace = "com.taskmind"

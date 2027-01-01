@@ -30,7 +30,7 @@ class DayReadingTest {
                 "Due today at 5:30 PM.",
                 "2. Call Rahul.",
                 "You are waiting on others for 1 thing.",
-                "3 things to decide.",
+                "3 things to confirm.",
             ),
             said(
                 listOf(DayReading.Item("Send the deck.", at(15, 17, 30)), DayReading.Item("Call Rahul", null)),

@@ -116,7 +116,7 @@ private fun Results(ui: ChatsViewModel.SearchState, viewModel: ChatsViewModel) {
         if (ui.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
         when {
             ui.memoryEmpty -> Hint(
-                "Nothing to search yet. Import your WhatsApp history in Settings, You and your chats, " +
+                "Nothing to search yet. Import your WhatsApp history in Settings, Chat history, " +
                     "or wait for captured messages to be kept.",
             )
             !ui.searched -> Hint(

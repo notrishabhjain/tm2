@@ -109,7 +109,7 @@ private fun ProfileDraftDialog(
                     ProfileDraftState.Preparing -> Text("Picking a sample of your own messages, on the phone...")
                     ProfileDraftState.NothingToSend -> Text(
                         "There are no messages of yours from the last six months to learn from. " +
-                            "Import your WhatsApp history first (Settings, You and your chats, WhatsApp history).",
+                            "Import your WhatsApp history first (Settings, Chat history, WhatsApp history).",
                     )
                     is ProfileDraftState.Preview -> {
                         val s = state.prepared.sample

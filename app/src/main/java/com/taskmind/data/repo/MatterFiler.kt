@@ -28,7 +28,7 @@ class MatterFiler(private val container: AppContainer) {
     suspend fun suggest(unfiled: List<TaskEntity>): Result {
         val settings = container.settingsRepository.current()
         if (!settings.cloudConsent) {
-            return Result.Failed("Sorting into matters uses the cloud model, and cloud processing is off (Settings, Privacy).")
+            return Result.Failed("Sorting into matters uses the cloud model, and cloud processing is off (Settings, Lock and privacy).")
         }
         val matters = container.database.projectDao().all().map { ChatContext.Matter(it.id, it.name) }
         val out = mutableListOf<Cleanup.Assignment>()

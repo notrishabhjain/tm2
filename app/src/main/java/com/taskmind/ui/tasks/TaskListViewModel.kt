@@ -3,6 +3,7 @@ package com.taskmind.ui.tasks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.taskmind.core.DateResolver
+import com.taskmind.core.MyTasks
 import com.taskmind.core.Priority
 import com.taskmind.core.SmartReminder
 import com.taskmind.core.Cleanup
@@ -181,11 +182,6 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** The user's initials, for the settings button on Today (v1.39); empty until a name is set. */
-    val initials: StateFlow<String> = container.settingsRepository.settings
-        .map { s -> s.ownNames.firstOrNull()?.let { com.taskmind.core.Initials.of(it) }.orEmpty() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-
     init {
         viewModelScope.launch {
             while (true) {
@@ -231,6 +227,43 @@ class TaskListViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private val profiles = ProfileStore(container.context)
+
+    /** The Tasks tab: your confirmed tasks by when, and what is finished. */
+    data class Home(
+        val sections: List<Pair<MyTasks.Section, List<TaskEntity>>> = emptyList(),
+        val done: List<TaskEntity> = emptyList(),
+        val loaded: Boolean = false,
+    )
+
+    /**
+     * Only what you have said yes to and that is yours: new captures are on
+     * Confirm and promises made to you are on Waiting (v1.55).
+     */
+    val home: StateFlow<Home> by lazy {
+        combine(container.taskRepository.observeTasks(), filters) { all, current ->
+            val top = all.filter { task ->
+                task.parentTaskId == null &&
+                    (current.profile == null || ProfileRules.matches(TaskFilters.autoTags(task), current.profileBook, current.profile))
+            }
+            val mine = top.filter {
+                it.status == TaskStatus.ACTIVE && !it.inbox && !com.taskmind.core.WaitingOn.matches(it.title, it.tags)
+            }
+            Home(
+                sections = MyTasks.sections(
+                    mine,
+                    System.currentTimeMillis(),
+                    dueAt = { it.dueAt },
+                    plannedFor = { it.plannedFor },
+                    rank = { TaskFilters.priorityRank(it.priority) },
+                ),
+                done = top.filter { it.status == TaskStatus.COMPLETED || it.status == TaskStatus.ARCHIVED }
+                    .sortedByDescending { it.completedAt ?: it.updatedAt },
+                loaded = true,
+            )
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Home())
+    }
 
     init {
         // Folded into the filter state rather than combined separately, so

@@ -100,7 +100,7 @@ class HowItWorksViewModel(private val container: AppContainer) : ViewModel() {
                 Rule(
                     "Instant first read on the phone",
                     "A plain ask or promise (\"can you send the PO by 5\", \"kal tak bhej dena\", \"I'll " +
-                        "send it tomorrow\") becomes an Inbox task and a notification the moment it arrives, " +
+                        "send it tomorrow\") becomes a task under Confirm, with a notification the moment it arrives, " +
                         "read by rules on the phone with no model call. The model reads the same message a few " +
                         "seconds later and either rewrites the task or takes it back.",
                     if (s.instantCapture) "on" else "off",
@@ -193,7 +193,7 @@ class HowItWorksViewModel(private val container: AppContainer) : ViewModel() {
                     "Case, punctuation, spacing and digit grouping are normalised, and Devanagari is " +
                         "handled the same as Latin. If the quote is not found outright, a sliding window " +
                         "scores how much of it appears. Below the threshold the task never goes straight " +
-                        "onto your list: if it is sure enough it waits under To decide with a note, " +
+                        "onto your list: if it is sure enough it waits under Confirm with a note, " +
                         "otherwise it is a maybe.",
                 ),
                 Rule("Messages must match closely", "The text is exact, so the model has no excuse.", "${(s.notificationTolerance * 100).toInt()}%"),
@@ -211,11 +211,11 @@ class HowItWorksViewModel(private val container: AppContainer) : ViewModel() {
             rules = listOf(
                 Rule("Created without asking", "The model's confidence is at or above this.", "${(s.autoCreateThreshold * 100).toInt()}%"),
                 Rule("Sent to Maybes", "Between the two thresholds: real enough to keep, not certain enough to assert."),
-                Rule("Set aside", "Below this, it is kept under Inbox, Dropped, where you can put it back.", "${(s.reviewThreshold * 100).toInt()}%"),
+                Rule("Set aside", "Below this, it is kept under More, Skipped and dropped, where you can put it back.", "${(s.reviewThreshold * 100).toInt()}%"),
                 Rule(
                     "Sure maybes become tasks",
-                    "A maybe at or above the first threshold moves to To decide as a task, when Today or the " +
-                        "Inbox opens and once a day.",
+                    "A maybe at or above the first threshold moves to Confirm as a task, when Confirm or the " +
+                        "app opens and once a day.",
                 ),
                 Rule(
                     "Missing confidence counts as uncertain",
@@ -287,7 +287,7 @@ class HowItWorksViewModel(private val container: AppContainer) : ViewModel() {
                 ),
                 Rule(
                     "Maybes nobody answered",
-                    "Dismissed, not deleted - they move to Inbox \u2192 Dropped where you can put " +
+                    "Dismissed, not deleted - they move to Skipped and dropped, where you can put " +
                         "one back.",
                     if (s.reviewExpiryDays == 0) "never" else "${s.reviewExpiryDays} days",
                 ),

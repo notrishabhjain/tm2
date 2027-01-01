@@ -3,7 +3,7 @@
 > This file is an export of the living manual, refreshed with each release and attached to every
 > GitHub release as `TaskMind-User-Manual.md`.
 
-Dec 31, 2026 · @RJ · For TaskMind 1.54.0
+Dec 31, 2026 · @RJ · For TaskMind 1.55.0
 
 ## Welcome
 
@@ -12,7 +12,7 @@ TaskMind turns the promises in your messages, calls, email and your own words in
 Three ideas run through the whole app:
 
 - **Capture what you are committed to, wherever it was said.** WhatsApp and SMS, call recordings, email, a spoken brain dump, a shared screenshot, a meeting. Each proposed task carries the exact words that justify it.
-- **Nothing reaches your list without you.** Everything captured lands in the **Inbox** first. You send each item to **Today**, keep it for **Later**, or **Drop** it.
+- **Nothing reaches your list without you.** Everything captured waits on the **Confirm** tab first. You say **Yes, add** or **No**.
 - **The Twin acts, you decide.** It plans your day around your meetings, drafts the follow-up to someone who owes you, and answers questions. Every change it proposes waits for your tap, and every change can be undone.
 
 Hindi, English and Hinglish are normal input everywhere: in chats, on calls, in email and when you speak.
@@ -22,7 +22,7 @@ Hindi, English and Hinglish are normal input everywhere: in chats, on calls, in 
 | If you want to… | Read |
 | --- | --- |
 | Understand where tasks come from | How capture works, Email, Calls, Voice and screenshots, Meetings |
-| Decide on what was captured | The Inbox |
+| Say yes or no to what was captured | Confirm |
 | Work your list and plan the day | Your task list, Planning, The Twin |
 | Organise and repeat things | Reminders, Categories and routines |
 | Make it smarter about you | Teaching TaskMind |
@@ -58,34 +58,34 @@ Install TaskMind once from GitHub; after that it updates itself. Setup takes abo
 
 ### Five minutes that make it much better
 
-1. **Settings, You and your chats, About you.** Your role, the people who matter, current work, and what to ignore. Every AI call reads it.
+1. **Settings, About you.** Your role, the people who matter, current work, and what to ignore. Every AI call reads it.
 2. **Settings, Routines and categories.** Rename or add categories (Work, Personal, Job, Home, Money, Health, Family) and add the bills and renewals that repeat.
 3. **Settings, Email.** Leave mail-app notifications on, or connect your mailbox for full email.
-4. **Settings, Reminders and swipes.** Turn on the morning brief, the evening wrap-up and *Today's meetings in the morning brief*. That last switch asks for calendar access, which meeting prep and day planning also use.
-5. **Open the Twin tab** and tap **Plan my day** once, to see what it does.
+4. **Settings, Reminders, swipes and widget.** Turn on the morning brief, the evening wrap-up and *Today's meetings in the morning brief*. That last switch asks for calendar access, which meeting prep and day planning also use.
+5. **Open More, Ask TaskMind** and tap **Plan my day** once, to see what it does.
 
 ### Updates
 
-TaskMind checks its GitHub releases once a day on Wi-Fi. To update, open **Settings, Advanced, Health and diagnostics**, tap **Check for updates** in the App version card, then **Download and install**. Each download is checked against the release checksum before it installs. A notification appears only when a release is marked as required. The daily check is switched on or off in **Settings, Advanced, Updates**, which also shows the version you have.
+TaskMind checks its GitHub releases once a day on Wi-Fi. To update, open **Settings, Health and updates, Health and diagnostics**, tap **Check for updates** in the App version card, then **Download and install**. Each download is checked against the release checksum before it installs. A notification appears only when a release is marked as required. The daily check is switched on or off in **Settings, Health and updates**, which also shows the version you have.
 
 ## The app at a glance
 
-From 1.39 four tabs sit along the bottom (from 1.40 every other screen - the task list, a task, the Inbox, Ask, Settings, Health and the rest - uses the same look: white rounded cards on a soft plum-grey ground, plum buttons, bold headings, and a badge colour per person): **Today**, **People**, **Ask** and **Tasks**. Settings is behind your initials at the top right of Today. The Today tab's badge counts new captured tasks waiting for a decision.
+From 1.55 there are four tabs along the bottom, one question each. A task shows in one place only (a task that looks finished is also asked about on Confirm until you answer).
 
-| Tab | What it is for | You use it |
+| Tab | The question | What is on it |
 | --- | --- | --- |
-| Today | **To decide**: the newest captured task, settled with **Add to list**, **Theirs** or **Not a task**, and the ones TaskMind was not sure of (**See all** opens the full Inbox). **Your day**: today's list and what is left from before, with suggestions. **Waiting on**: who owes you, with **Nudge**. One **New** button to type a task, hold to speak, or brain dump | All day |
-| People | Your priority people, then everyone with something open between you: what you owe them and what they owe you. **Chats** searches your chat history | When you deal with someone |
-| Ask | The Twin: ask a question, Plan my day, Plan my week, nudges, the history of changes with Undo | Morning, and whenever you need a hand |
-| Tasks | Every task: Agenda, All, Waiting on, Done. Search, filter, sort, group | When you go looking |
+| Tasks | What have I said yes to? | **My tasks**, in three views: **Today** (late first, then today), **Upcoming** (tomorrow, this week, later, and tasks with no date) and **Done**. **Read my day** at the top, **New** at the bottom |
+| Confirm | What needs my yes? | New captured tasks, ones TaskMind is not sure of, and tasks that look finished. The number on the tab counts them |
+| Waiting | What do others owe me? | Each promise made to you, with **Nudge** and **Received** |
+| More | Everything else | **People**, **Ask TaskMind**, **Search all tasks**, **Skipped and dropped**, **Settings** |
 
-Each person's page shows what you owe each other, their calls in the last 30 days with what was said, and your chat with them, with **Call**, **WhatsApp** and **Ask** at the top. Open it from People, from a notification while they call, or from a task.
+Each person's page shows what you owe each other, their calls in the last 30 days with what was said, and your chat with them, with **Call**, **WhatsApp** and **Ask** at the top. Open it from More, People, from a notification while they call, or from a task.
 
-**Health** is the screen that answers "is it working?". Open it from **Settings, Advanced, Health and diagnostics**. It shows permissions, today's AI usage, the capture queue, how useful capture has been, and the mailbox status.
+**Health** is the screen that answers "is it working?". Open it from **Settings, Health and updates**. It shows permissions, today's AI usage, the capture queue, how useful capture has been, and the mailbox status.
 
 ### Outside the app
 
-- **Home-screen widget.** Your list with Today first, a tick to finish a task, **+** for a new task, a microphone for a brain dump, and an Inbox badge.
+- **Home-screen widget.** Your own tasks with today's first, a tick to finish a task, **+** for a new task, a microphone for a brain dump, and a count of what is waiting on Confirm.
 - **Look.** From 1.52 you choose how the app looks, in **Settings, Look**. Every choice shows at once:
   - **Colour:** Plum, Indigo, Blue, Teal, Green or Graphite. Red, amber and green for late, waiting and done never change.
   - **Text size:** Small, Medium, Large or Extra large. Your phone's own text size still works on top.
@@ -93,7 +93,7 @@ Each person's page shows what you owe each other, their calls in the last 30 day
   - **Light or dark:** the same as your phone, or fixed one way.
 
   Medium and Compact are where it starts, so more fits than before. **Large** with **Roomy** gives the 1.51 size back. Colour and text size also change the home-screen widget. The choice stays on this phone; the web page has its own.
-- **Launcher shortcuts.** Long-press the TaskMind icon for **Brain dump**, **Inbox** and **Plan my day**.
+- **Launcher shortcuts.** Long-press the TaskMind icon for **Brain dump**, **To confirm** and **Plan my day**.
 - **Share to TaskMind.** From any app, share text or screenshots to TaskMind to pull tasks out of them.
 - **Notifications.** New tasks, reminders, the morning brief, the evening wrap-up, the Sunday review, meeting prep, after-meeting and after-call prompts, and who to chase. Most carry buttons, so you can act without opening the app. *Reminders, notifications and the widget* lists them all.
 
@@ -101,20 +101,38 @@ Each person's page shows what you owe each other, their calls in the last 30 day
 
 | Where | Button | Does |
 | --- | --- | --- |
-| Today, bottom right | New | Opens three choices: **Type a task** (plain language works: "call Rahul tomorrow 5pm"), **Hold to speak** a voice note, or **Brain dump** everything on your mind |
-| Today, top right | Your initials | Settings |
-| Today, To decide | Add to list / Theirs / Not a task | Your decision on the newest captured task |
-| A task | Whose move: Mine / *Name*'s | Says whose job it is; theirs moves it to Waiting on |
-| Tasks, bottom right | New task | Opens the task editor |
-| Tasks, top bar | Microphone | Brain dump: say or paste everything on your mind |
-| Tasks, top bar | Search | Finds tasks; a question gets an *Ask TaskMind* button that hands it to the Twin |
-| Tasks, top bar | Filter, sort and group | Category, matter, tag, sort order and grouping |
-| Inbox card | Today / Later / Theirs / Drop | Your decision on one captured item |
-| Twin | Plan my day | Proposes today's list, timed around your meetings |
+| Tasks, bottom right | New | Opens three choices: **Type a task** (plain language works: "call Rahul tomorrow 5pm"), **Hold to speak** a voice note, or **Brain dump** everything on your mind |
+| Tasks, top right | Read my day | Reads today's list aloud |
+| Tasks, a row | The circle | Marks it done; under Done it reopens it |
+| Confirm, a card | Yes, add / No | Your answer. Yes puts it on Tasks (Today if it is due, otherwise Upcoming) |
+| Confirm, a card | Theirs, I am waiting | It is the other person's job: it moves to Waiting |
+| Waiting, a card | Nudge / Received | Drafts a follow-up / closes it |
+| A task | Whose move: Mine / *Name*'s | Says whose job it is; theirs moves it to Waiting |
+| Ask TaskMind | Plan my day | Proposes today's list, timed around your meetings |
+
+## The Settings screen
+
+Open it from **More, Settings**. Type in **Search settings** to find any setting by a plain word ("swipe", "fingerprint", "api key", "export"); tapping a result opens its page at that setting.
+
+| Heading | Page | What is on it |
+| --- | --- | --- |
+| You | About you | About you, what people call you |
+| You | People and groups | Priority people, group chats, always or never read a group, work and personal |
+| What TaskMind reads | Messages and email | Which apps to read, email |
+| What TaskMind reads | Calls | Call capture, the transcription provider, transcribing on this phone |
+| What TaskMind reads | Chat history | Your WhatsApp history, search by meaning |
+| How tasks are made | How many tasks | Fewer, Balanced or More, your rules, accuracy |
+| How tasks are made | Routines and categories | What repeats, your categories |
+| Look and alerts | Look | Colour, text size, spacing, light or dark |
+| Look and alerts | Reminders, swipes and widget | Daily brief and reminders, swipes, the widget |
+| Privacy and system | Lock and privacy | App lock, permission to send text to your AI provider |
+| Privacy and system | Your data and web | Export and restore, web access, keeping and deleting |
+| Privacy and system | AI keys and models | Your AI provider and the backup |
+| Privacy and system | Health and updates | Health and diagnostics, updates |
 
 ## How capture works
 
-Every source goes through the same journey: a free filter on the phone, one AI reading, a check that the quoted words really are in the source, and then a confidence gate that decides where it lands. Nothing captured goes straight onto your list; it waits in the Inbox.
+Every source goes through the same journey: a free filter on the phone, one AI reading, a check that the quoted words really are in the source, and then a confidence gate that decides where it lands. Nothing captured goes straight onto your list; it waits under Confirm.
 
 ```mermaid
 flowchart TD
@@ -125,44 +143,44 @@ flowchart TD
     D -->|"no task in it"| X
     D --> E["4. Evidence check: are the quoted words in the source?"]
     E --> F["5. Confidence gate, at your thresholds"]
-    F -->|"at or above Create"| N["Inbox, To decide: new tasks"]
-    F -->|"between the two"| M["Inbox, To decide: Is this a task?"]
-    F -->|"below Ask me"| S["Inbox, Dropped (set aside)"]
+    F -->|"at or above Create"| N["Confirm: new tasks"]
+    F -->|"between the two"| M["Confirm: Not sure this is a task"]
+    F -->|"below Ask me"| S["Skipped and dropped (set aside)"]
 ```
 
-Read it top to bottom: every capture passes the same checks, and even the confident ones stop in the Inbox until you say Today, Later or Drop.
+Read it top to bottom: every capture passes the same checks, and even the confident ones stop on Confirm until you say yes or no.
 
 ### Where tasks come from
 
 | Source | What TaskMind reads | Set it up in |
 | --- | --- | --- |
-| Messages | Notifications from the apps you allow: WhatsApp, WhatsApp Business, SMS, Telegram, Signal and others | Settings, You and your chats, Which apps to read |
+| Messages | Notifications from the apps you allow: WhatsApp, WhatsApp Business, SMS, Telegram, Signal and others | Settings, Messages and email, Which apps to read |
 | Calls | The recordings your dialer makes, transcribed | Settings, Calls |
 | Email | Mail-app notifications, and optionally your whole mailbox | Settings, Email |
-| Your voice and typing | A brain dump: say or paste everything at once | Tasks tab, microphone |
+| Your voice and typing | A brain dump: say or paste everything at once | Tasks tab, New, Brain dump |
 | Screenshots and shared text | Anything you share to TaskMind, saved as one task for you to check | Share sheet (job posts, links, posts, screenshots), or Settings, Calls, Import |
-| Meetings | A prompt after each meeting to say what was agreed | Settings, Reminders and swipes |
-| Typed | The task editor, the widget's +, quick add | Tasks tab, + |
+| Meetings | A prompt after each meeting to say what was agreed | Settings, Reminders, swipes and widget |
+| Typed | The task editor, the widget's +, quick add | Tasks tab, New |
 
 ### What happens to each one
 
 1. **The cheap filter (free, on the phone).** One-time codes, bank and delivery alerts, adverts, system notifications and very short texts are thrown away before any AI call. Each rejection is logged with its rule.
 2. **Reading a chat as a whole.** When someone sends several lines in a row, TaskMind waits until the chat has been quiet for eight seconds and reads the burst together (up to 12 messages within 10 minutes).
 3. **The AI reading.** One call decides whether there is a task, whose it is, the title, the due date and the priority. It also sees the earlier messages in that chat, your open tasks with that person, your matters, what you wrote in About you, and your approved rules. A message about an existing task updates that task instead of creating a second one.
-4. **The evidence check.** The AI must quote the exact words that justify the task. Software checks the quote against the original message. From 1.43 a quote that cannot be found no longer overrides your thresholds: a task at or above **Create a task** still becomes a task, but always waits under **To decide** (even from a priority chat) with a note saying the words were not found.
-5. **The confidence gate.** Your two thresholds in **Settings, Advanced, Accuracy** decide, and nothing else does. At or above **Create a task**: a new task under **To decide**, or straight onto your list from a priority chat. Between the two: a maybe, lower in the same list. Below **Ask me**: set aside under **Inbox, Dropped**, where you can put it back. A maybe that is at or above **Create a task** (for example one from before 1.43, or after you lower the threshold) moves to **To decide** as a task when Today or the Inbox opens, and once a day.
+4. **The evidence check.** The AI must quote the exact words that justify the task. Software checks the quote against the original message. From 1.43 a quote that cannot be found no longer overrides your thresholds: a task at or above **Create a task** still becomes a task, but always waits under **Confirm** (even from a priority chat) with a note saying the words were not found.
+5. **The confidence gate.** Your two thresholds in **Settings, How many tasks, Accuracy** decide, and nothing else does. At or above **Create a task**: a new task under **Confirm**, or straight onto your list from a priority chat. Between the two: a maybe, also under Confirm, marked **Not sure this is a task**. Below **Ask me**: set aside under **Skipped and dropped**, where you can get it back. A maybe that is at or above **Create a task** (for example one from before 1.43, or after you lower the threshold) becomes an ordinary new task when Confirm opens, and once a day.
 
 ### The instant first read
 
-A plain ask or promise does not wait for any of this. Rules on the phone spot it the moment the message arrives ("can you send the PO by 5", "kal tak bhej dena", "I'll send it tomorrow") and it becomes an Inbox task with its notification at once, with no AI call. A few seconds later the AI reads the same message and has the last word: it rewrites the task with better words and a firmer date, or quietly takes it back if it is not a task. A task you have already acted on is left as you made it.
+A plain ask or promise does not wait for any of this. Rules on the phone spot it the moment the message arrives ("can you send the PO by 5", "kal tak bhej dena", "I'll send it tomorrow") and it becomes a task under Confirm, with its notification, at once, with no AI call. A few seconds later the AI reads the same message and has the last word: it rewrites the task with better words and a firmer date, or quietly takes it back if it is not a task. A task you have already acted on is left as you made it.
 
-**What changed in 1.48.** One message can now give several tasks ("send the PO, forward the deck and book the room" is three). When several messages arrive in one notification, every unread one is read, not only the newest. The same words sent again ten minutes later or more ("any update?") are read again. Only one-time codes and bank alerts are thrown away unseen; anything else skipped on the phone is listed under **Not yet tasks**, where you can recover it. A call made while you were offline, or while your transcription provider was out of quota, waits as long as it takes. Changing only the AI key restarts messages that were stuck on the old one.
+**What changed in 1.48.** One message can now give several tasks ("send the PO, forward the deck and book the room" is three). When several messages arrive in one notification, every unread one is read, not only the newest. The same words sent again ten minutes later or more ("any update?") are read again. Only one-time codes and bank alerts are thrown away unseen; anything else skipped on the phone is listed under **Skipped and dropped**, where you can recover it. A call made while you were offline, or while your transcription provider was out of quota, waits as long as it takes. Changing only the AI key restarts messages that were stuck on the old one.
 
 Everything else is read straight away too. TaskMind no longer waits for Android to schedule background work, and whatever arrived while you were offline is read the moment the network is back.
 
 ### How much it captures
 
-**Settings, You and your chats, How many tasks** sets the bar in one choice:
+**Settings, How many tasks** sets the bar in one choice:
 
 | Choice | A task when confidence is at least | A maybe when at least | Use it when |
 | --- | --- | --- | --- |
@@ -176,102 +194,61 @@ TaskMind reads notifications, so it misses what never notifies the phone: a chat
 
 ## When capture stops
 
-If something stops messages becoming tasks, a red card at the top of the task list says what and offers the fix: notification access switched off by the phone (**Turn it on**), the AI paused by its daily limit until a time (**Details**), messages waiting longer than 15 minutes (**Read them now**), a rejected key or model (**Check the provider**), or no WhatsApp message seen for 12 hours in the daytime (**Open Health**). When everything works, there is no card.
+If something stops messages becoming tasks, a red card at the top of the Tasks tab says what and offers the fix: notification access switched off by the phone (**Turn it on**), the AI paused by its daily limit until a time (**Details**), messages waiting longer than 15 minutes (**Read them now**), a rejected key or model (**Check the provider**), or no WhatsApp message seen for 12 hours in the daytime (**Open Health**). When everything works, there is no card.
 
-From 1.41 the whole card can be tapped: it opens **Not yet tasks** (below), which lists the messages affected. When nothing is wrong, the plum **Listening to your chats, calls and email** line on Today opens the same screen.
+The whole card can be tapped: it opens **Skipped and dropped** (below), which lists the messages affected. When nothing is wrong, there is no card and nothing to read.
 
-### Not yet tasks (from 1.41)
+### Skipped and dropped
 
-Nothing TaskMind reads is thrown away without a trace. **Not yet tasks** (from the red card, the **Listening** line, or the card at the bottom of Today) lists everything from the last few days that is not on your list, grouped by why, with the one tap that recovers each.
+Nothing TaskMind reads is thrown away without a trace. **More, Skipped and dropped** holds every message that did not become a task. Nothing there needs action.
 
-| Section | What it is | What you can do |
+At the top, **Looks like it may be a task** shows at most twelve messages from the last day that ask or promise something, carry your name or come from a priority chat. **Add as task** puts it on your list, **No** takes it off and it is not offered again, and **None of these** clears the rest. The evening notification's **Did I miss anything?** button opens this screen.
+
+Under **Everything else**, one line per reason with its count. Tap a line to open it:
+
+| Line | What it is | What you can do |
 | --- | --- | --- |
-| Waiting to be read | Messages and calls still in the queue, or held while the AI is paused | **Read now**: sends every waiting message to the AI this instant (retry timers, "chat still talking" waits and rate-limit holds are lifted), then says what happened, for example "Read 5 messages: 2 tasks added, 1 maybe to decide", or why nothing could be read |
+| Waiting to be read | Messages and calls still in the queue, or held while the AI is paused | **Read now** sends every waiting message to the AI and says what happened |
 | Stuck | The AI provider refused them (a key, model or billing problem) | **Try again** once it is fixed |
 | Could not be read | Tried several times and given up on | **Try again** on one, or **Try all again** |
-| Set aside | The AI found a task but judged it probably not one: not sure enough to ask you, rejected by the second check, or your phone's quick read the AI disagreed with | **Add** (all of them are also under Inbox, **Dropped**) |
-| Read, no task found | The AI read the message and saw no task, with its reason | **Make it a task** (a maybe you edit and add) or **Read again** |
-| Skipped by the filter | Group messages that did not name you, and very short messages, which are not sent to the AI | **Read it** or **Make it a task** |
+| Dropped or set aside | What you said no to, and what was judged probably not a task | **Add as task**, or **Ask me again** to put it back on Confirm |
+| No task found | The AI read the message and saw no task, with its reason | **Make it a task** or **Read again** |
+| Skipped messages | Group messages that did not name you, and very short ones, which are not sent to the AI | **Read it** or **Make it a task** |
 
-Your name or a person's badge opens their page here, as everywhere.
+## Confirm
 
-### Did I miss anything? (from 1.50)
+Everything TaskMind captures waits here for one answer from you. The number on the tab counts it. PM Workspace shows the same new and unsure items.
 
-The list above is everything. **Did I miss anything?** is the short version: at most twelve messages from the last day that were read, made no task, and look as if they might have been one, because they ask for something, promise something, carry your name or come from a priority chat. The likeliest is first.
+### New tasks
 
-- **Add** puts it on your list, with a title made from the message.
-- **Not a task** takes it off this list; it is not offered again.
-- **None of these** clears the rest. Leaving them alone is fine too.
-
-The evening notification says how many there are and has a **Did I miss anything?** button. You can also open the list any time from the bottom of the Inbox. Picking them is done on the phone, without the AI.
-
-## The Inbox
-
-The Inbox is where everything TaskMind captures waits for one decision from you. From 1.39 the newest one is at the top of **Today** as **To decide**, so most days you never open the Inbox itself; **See all** there opens it. From 1.48 it has two tabs: **To decide**, with everything that needs a yes or no in one list and one count (new tasks first, then the ones TaskMind was not sure of), and **Dropped**. PM Workspace shows the same list.
-
-### New: captured tasks
-
-Each card shows the task, who it came from, when, and the exact words it came from. Tap **Show the message and why** to see the original message and the AI's reasoning.
+Each card shows the task, the exact words it came from, who said them and when. Tap the card to open the task and fix the title, date or anything else first.
 
 | Button | What happens |
 | --- | --- |
-| Today | Goes onto today's list, at the top of the Tasks tab |
-| Later | Goes onto your list unplanned; it shows in Agenda and All, and Today may suggest it when it is due |
-| Drop | Deleted. Dropping within a day counts as a "no" that TaskMind learns from (see *Teaching TaskMind*) |
-| Edit | Opens the task to fix the title, date, area or anything else first |
+| Yes, add | Goes onto the Tasks tab: under Today if it is due or late, otherwise Upcoming |
+| No | Deleted. Saying no within a day is something TaskMind learns from (see *Teaching TaskMind*) |
+| Theirs, I am waiting | It moves to Waiting. **It is mine** turns it back |
 
-From 1.42 you can also swipe: right to add it to your list (as **Later**), left to drop it. The same works on the **To decide** card on Today.
+You can also swipe: right for yes, left for no. **Yes to all new** clears a backlog in one tap.
 
-With a backlog, **Keep all for later** clears the new tasks in one tap, and **Drop these** removes the maybes you did not keep. **Brain dump** sits at the top for anything you think of while you are here.
+### Not sure this is a task
 
-### Maybes: possible tasks
+Ones TaskMind was not sure enough about, such as a request in a busy group with nobody named. **Yes, add** and **No** work as above. **Edit first** lets you correct it, and **Show the message** shows the original and the AI's reasoning. **No to all the unsure ones** clears them. Ones nobody answers are dismissed after 7 days (change this in **Settings, Your data and web**); they stay under Skipped and dropped.
 
-Maybes are possible tasks TaskMind was not sure enough to add, such as a request in a busy group with nobody named, or a promise someone made you. They wait here for one look, and the evening wrap-up reminds you how many there are.
+The same unsure ones are at the top of Today in the PM Workspace app. **Add** in PM puts the task on PM's list at once, and the phone adds its own copy at its next sync, linked to PM's so it is not added twice.
 
-- **Add** makes it a task as it is; **Edit and add** lets you correct it first. Your yes is final: from 1.43 the task always goes onto your list, even when TaskMind could not find the quoted words (in 1.42 and earlier such a maybe came straight back as a new maybe). Copies of the same maybe go with it, and if you had added it before and deleted it since, the task comes back.
-- **Dismiss** says no. It moves to Dropped.
-- From 1.42, swipe a maybe right to add it or left to dismiss it. In Dropped, swipe right to put one back.
-- Maybes are also at the top of **Today**, in the same **To decide** list and marked **Is this a task?**: the title and the words they came from in full, each with **Add** and **Not a task**. The same maybes are at the top of Today in the PM Workspace app. Decide on either: **Add** in PM puts the task on PM's list at once, and the phone adds its own copy at its next sync, linked to PM's so it is not added twice.
-- From 1.47 a task's heading is no longer cut at 60 characters with "…". The AI is still asked for a short heading, but a longer one is shown whole; only a heading over 120 characters is cut, and then its full wording is kept in the task's notes.
-- Maybes nobody answers are dismissed after 7 days (change this in **Settings, Privacy and security**). After a week the tab offers to clear them in one go.
+### Looks done
 
-### Dropped: second chances
-
-Everything you dropped or dismissed, and what TaskMind dismissed for you, is listed here. **Put back** returns an item, so nothing is lost by a wrong tap.
-
-From 1.41 this also holds what TaskMind found but set aside instead of throwing away. These are tasks it was not sure enough to ask about, ones the second AI check rejected, and the phone's quick reads that the AI disagreed with. Each says why.
+When a later message suggests a task has been taken care of, Confirm asks. **Mark done** closes it (with Undo); **Still open** keeps it. TaskMind never closes a task on its own word.
 
 ### When a task is not yours
 
-There are two different "not mine"s, and from 1.38 they have their own buttons:
-
-- **It is the other person's job.** Tap **Theirs** on the notification, on the Inbox card, or **It's theirs** on the task screen. The task becomes a Waiting on task titled for them (*Priya to send the revised quote*), so you can still chase it. **Mine** (or **It's mine**) turns it back.
-- **It is not a task at all.** Tap **Not a task** on the notification or the task screen, or **Drop** in the Inbox. The task is deleted and TaskMind learns that this kind of message is not for you. If it came from a group, TaskMind offers **Stop watching this group** for the next two minutes.
-
-When the AI could not tell who does a task from a call, the notification asks **Yours or theirs?** and the Inbox card says so.
-
-### Tips
-
-- Clear the Inbox before planning the day. The Twin plans from your list, and Inbox items are planned only if you ask.
-- A clean Inbox does not mean nothing was captured. Health shows how many captures were read, kept and dropped.
-- With the web page set up, you can also clear the Inbox from a laptop.
+- **It is the other person's job.** Tap **Theirs** on the notification, on the Confirm card, or **It's theirs** on the task screen. It moves to Waiting, titled for them (*Priya to send the revised quote*), so you can still chase it.
+- **It is not a task at all.** Tap **No** on Confirm, or **Not a task** on the notification or the task screen. TaskMind learns that this kind of message is not for you. If it came from a group, it offers **Stop watching this group** for the next two minutes.
 
 ## Your task list
 
-The Tasks tab is your whole list. From 1.39 it opens on Agenda and offers Agenda, All, Waiting on and Done; Today and People have tabs of their own, laid out as described below. Inbox items never appear here until you have decided on them.
-
-### The six views
-
-| View | Shows | Best for |
-| --- | --- | --- |
-| Today | What you put on today's list, what is still open from earlier days, and suggestions | Doing the day |
-| Agenda | Everything open in sections: Overdue, Today, Tomorrow, This week, Later, No date | Seeing what is coming |
-| All | Every open task | Searching and tidying |
-| Waiting on | Promises other people made you ("I'll confirm by tomorrow") | Knowing who to chase |
-| Done | What you ticked off, newest first | Checking what happened |
-| People | Everyone with something open between you: what you owe them and what they owe you | Before a call or a meeting |
-
-In Agenda, **Move to today** beside Overdue brings every late task to today in one tap.
+The **Tasks** tab is what you have said yes to and have to do yourself: **Today**, **Upcoming** and **Done**. What still needs your yes is on Confirm, and what others owe you is on Waiting. For every task at once, with search and filters, open **More, Search all tasks**, which offers All, Agenda, Waiting on and Done.
 
 ### Finding things
 
@@ -285,9 +262,9 @@ In Agenda, **Move to today** beside Overdue brings every late task to today in o
 ### Acting on tasks
 
 - **Tick** a task to complete it. A repeating task creates its next one when you do.
-- **Swipe** a row left or right to complete it, delete it or snooze it a day. From 1.42 this works on every task on Today (your day, suggestions and Waiting on), in Tasks and on a person's page; the **To decide** card and the Inbox swipe right to add and left to drop. The row follows your finger and the action's colour shows underneath. Once it has gone far enough, about a third of the way across, the colour deepens and the phone gives a short buzz: let go and it happens. Let go before that and nothing happens. A quick flick works too. Choose what each direction does in **Settings, Reminders and swipes, Swipe on a task**. With TalkBack, the same actions are in the row's actions menu.
-- **Long-press** to select several, on Today and in Tasks. Then complete or delete them together, put them on today's list, or tap **Select all** to take every task shown.
-- **Tap a name or badge** under a task to open that person's page. Tap a section heading (**Your day**, **Waiting on**, **To decide**) to open the full list behind it. On a task, the date chip opens the date, and the source opens the person.
+- **Swipe** a row left or right to complete it, delete it or snooze it a day. From 1.42 this works on every task on Tasks, Waiting, Search all tasks and a person's page; Confirm cards swipe right for yes and left for no. The row follows your finger and the action's colour shows underneath. Once it has gone far enough, about a third of the way across, the colour deepens and the phone gives a short buzz: let go and it happens. Let go before that and nothing happens. A quick flick works too. Choose what each direction does in **Settings, Reminders, swipes and widget, Swipe on a task**. With TalkBack, the same actions are in the row's actions menu.
+- **Long-press** to select several, on Tasks and in Search all tasks. Then complete or delete them together, put them on today's list, or tap **Select all** to take every task shown.
+- **Tap a name or badge** under a task to open that person's page. On a task, the date chip opens the date, and the source opens the person.
 
 ### Adding a task
 
@@ -306,7 +283,7 @@ The phone is for reading at a glance, so what you see on a task is its **heading
 - **A short command**: a verb, the thing and the person, usually 30 to 50 characters and never more than 60. *Send signed PO and bank details to Priya*, *Pay Sharma Ji 25,000*, *Check Abhishek confirmed FARPS*. The due date, "please", greetings and "as discussed" are left out, because the row already shows the date.
 - **A note only when it is needed**: one short line for an amount, a reference or "per Monday's call". Most tasks have none.
 - **A safety net**: if the AI writes a sentence anyway, TaskMind strips "Task:", "Reminder:" and "please" and cuts it at a word with "…". A heading you typed or approved yourself is never touched.
-- **Same task, same heading in both apps.** PM keeps the task linked; a heading edited in either place shows in the other. PM has its own lists (To confirm, Waiting, Later and so on) because it is used differently; the phone keeps its own Today, Agenda and Inbox, and the two only share the task and the decisions you make on it.
+- **Same task, same heading in both apps.** PM keeps the task linked; a heading edited in either place shows in the other. PM has its own lists (To confirm, Waiting, Later and so on) because it is used differently; the phone keeps its own Tasks, Confirm and Waiting, and the two only share the task and the decisions you make on it.
 - **Type**: a task that is a commitment, a deliverable or a follow-up is also tagged that way (the same rules as PM), so you can filter by it. It adds nothing to the row.
 
 A prompt you have edited yourself (Health, Diagnostics, **Prompts**) stays as you wrote it. To get the new wording, open that prompt and choose **Reset**. Prompts you never edited update by themselves.
@@ -345,48 +322,29 @@ When open tasks pile up, the list offers **Tidy up your list**. It does two thin
 
 ## Planning your day and week
 
-You choose a short list for today each morning, TaskMind suggests what belongs on it, and the evening wrap-up rolls what slipped to tomorrow. Nothing joins Today unless you or the Twin, with your tap, puts it there.
+You choose a short list for today each morning, and the evening wrap-up rolls what slipped to tomorrow. What is due or late is there by itself; nothing else joins Today unless you or the Twin, with your tap, puts it there.
 
-### The Today list
+### The Today view
 
-The Today view has three parts:
-
-1. **Today** — what you put on today's list, most pressing first.
-2. **Still open from earlier** — tasks planned for an earlier day and not done. **Move to today** carries them over.
-3. **Suggested** — up to six tasks worth a look, each with its reason. Tap **+ Today** on one, or **Add all**.
-
-When nothing is planned yet, tap **Plan my day** and the Twin proposes a list timed around your meetings. When there is a list, **Plan with twin** beside the Today heading does the same.
+**Late** comes first, then **Today**: what is due today, what you put on today's list, and what was left open from earlier days. A task with no date is under **Upcoming**; long-press it and choose Today to bring it forward. Tap **Plan** beside the Today heading and Ask TaskMind proposes a list timed around your meetings.
 
 ### Read my day (from 1.53)
 
-Tap **Read my day** under **Your day** on the Today tab to hear the list: each task on today's list and left from before, when it is due, then how many things you are waiting on and how many are waiting for your decision. Tap **Stop reading** to end it; leaving the app stops it too.
+Tap **Read my day** at the top of the Tasks tab to hear the list: each late and today task, when it is due, then how many things you are waiting on and how many are waiting on Confirm. Tap **Stop reading** to end it; leaving the app stops it too.
 
 It uses your phone's own voice, and only one that works without internet, so nothing is sent anywhere. If it says no offline voice was found, open your phone's Settings, search **Text-to-speech**, and download **English (India)**, plus **Hindi** to hear titles written in Hindi.
-
-### Why a task is suggested
-
-Every open task gets a score from rules you can read, shown as one line under the task:
-
-| Reason shown | What it means |
-| --- | --- |
-| Overdue / Due today / Due tomorrow | The deadline is close or passed |
-| Marked urgent / High priority | Its priority |
-| Rahul followed up 2 times | The person chased it again after it was captured |
-| Priya is a key person | She is named in About you, or approved as a key person in Rules |
-
-At most five tasks make the Focus picks. A task that has sat untouched for weeks loses points, so the list does not fill up with old ones.
 
 ### The daily rhythm
 
 | When | What arrives | What to do |
 | --- | --- | --- |
-| 9:00 | **Morning brief**: your top three, today's meetings, what is due, what is late, who you are waiting on, how many are in the Inbox | Tap **Plan my day**, or open the Inbox |
+| 9:00 | **Morning brief**: your top three, today's meetings, what is due, what is late, who you are waiting on, how many wait on Confirm | Tap **Plan my day**, or open Confirm |
 | 11:30 | **Waiting on people**, when someone's promise has aged | **Draft a nudge** |
 | Before and after meetings | Prep notes; then *Anything you agreed?* | Read the prep; say what was agreed |
 | 18:30 | **Evening wrap-up and digest**: what is still open from today and today's list, how many maybes wait, and how many messages may have been missed | **Move all to tomorrow**, **Look at N maybes**, and **Did I miss anything?** |
 | Sunday 18:00 | **Weekly review**: what got done, what has been open longest, who asks the most, stale tasks, rule ideas | Five minutes of tidying |
 
-Turn each one on or off in **Settings, Reminders and swipes**. A brief with nothing to say is not sent.
+Turn each one on or off in **Settings, Reminders, swipes and widget**. A brief with nothing to say is not sent.
 
 ### Moving what slipped
 
@@ -394,15 +352,15 @@ Turn each one on or off in **Settings, Reminders and swipes**. A brief with noth
 
 ### Planning a week
 
-In the Twin tab, **Plan my week** spreads your open tasks over the next seven days: at most four a day, each before its due date, and lighter on days full of meetings. Apply the plan and each task shows on its day's Today list when the day comes. Tasks planned for a later day stay on your list in Agenda and All until then.
+In Ask TaskMind, **Plan my week** spreads your open tasks over the next seven days: at most four a day, each before its due date, and lighter on days full of meetings. Apply the plan and each task shows on its day's Today list when the day comes. Tasks planned for a later day stay under Upcoming until then.
 
 ## The Twin
 
-The Twin tab is an assistant that knows your list, your calendar and your recent messages; ask it anything, tell it what to change, or let it plan and chase. It proposes and you apply: nothing changes until you tap **Apply**, and every change can be undone.
+Ask TaskMind (under More), also called the Twin, is an assistant that knows your list, your calendar and your recent messages; ask it anything, tell it what to change, or let it plan and chase. It proposes and you apply: nothing changes until you tap **Apply**, and every change can be undone.
 
 ### What it knows
 
-- Your open, Inbox and recently finished tasks, with who each came from and the words it came from.
+- Your open, unconfirmed and recently finished tasks, with who each came from and the words it came from.
 - Today's meetings and your free time between them; the coming week's meetings when you plan a week.
 - Your matters, with a line on where each stands.
 - When a question needs it, a few short snippets of your own messages and email found on the phone (see *Search my messages* below).
@@ -436,7 +394,7 @@ Proposals appear as a list of plain lines with tick boxes, such as *Plan for tod
 
 ### What TaskMind changed (history and undo)
 
-The Twin tab keeps a list of every change TaskMind made on its own:
+Ask TaskMind keeps a list of every change TaskMind made on its own:
 
 - changes you applied from the Twin
 - a message that moved a deadline or marked a task *maybe done*
@@ -460,7 +418,7 @@ You press send, never TaskMind. A note (*Nudged Rahul 3 Nov, WhatsApp*) is added
 
 ### Search my messages
 
-At the bottom of the Twin tab, **Search my messages when I ask** decides whether a question may include a few short snippets (about 280 characters each) of your own messages and email found on the phone. It is on by default; turn it off and the Twin answers from your tasks alone.
+At the bottom of Ask TaskMind, **Search my messages when I ask** decides whether a question may include a few short snippets (about 280 characters each) of your own messages and email found on the phone. It is on by default; turn it off and the Twin answers from your tasks alone.
 
 
 ### Your WhatsApp history
@@ -471,7 +429,7 @@ TaskMind can read every WhatsApp chat at once, both sides, from WhatsApp's own b
 2. Tap **End-to-end encrypted backup**, then **Turn on**. If it is already on with a password, turn it off and on again.
 3. Choose **Use 64-digit encryption key instead** and generate the key. Write it down or screenshot it; WhatsApp cannot show it again, and you need it to restore your own chats.
 4. Finish, tap **Back up**, and wait for it to complete.
-5. In TaskMind, open **Settings, You and your chats, Your WhatsApp history**, type the key and tap **Read my chats**.
+5. In TaskMind, open **Settings, Chat history, Your WhatsApp history**, type the key and tap **Read my chats**.
 
 A large backup takes a few minutes. When it finishes the card shows how many messages and chats were read. After that it **keeps itself up to date**: WhatsApp writes a new backup every night (unless you changed that in WhatsApp), and TaskMind reads the new messages from it on its own, a few hours later, while the battery is not low. **Read again** still does it at once. The key is remembered.
 
@@ -487,7 +445,7 @@ Your own WhatsApp messages reach TaskMind through the nightly backup (see Your W
 
 ### Your own promises (from 1.50)
 
-"I'll send it Friday", typed by you, is a task too, but no notification ever shows it. After each nightly backup TaskMind looks through what you wrote in the last three days, on the phone, and sends only the messages that sound like a promise to your AI provider to be read like any other. What it finds waits under **To decide** with the person's name, and says **You promised this** on the task.
+"I'll send it Friday", typed by you, is a task too, but no notification ever shows it. After each nightly backup TaskMind looks through what you wrote in the last three days, on the phone, and sends only the messages that sound like a promise to your AI provider to be read like any other. What it finds waits under **Confirm** with the person's name, and says **You promised this** on the task.
 
 This needs your WhatsApp history connected (above). Because it comes from the nightly backup, a promise you type today usually arrives tomorrow morning; **Read again** after a backup brings it at once. What you promise in a call or by email is caught as those are read.
 
@@ -497,7 +455,7 @@ If you use PM Workspace, a promise you keep appears there under **Commitments**:
 
 With search by meaning on, the Twin finds a conversation by what it was about, not only by its words: "is the payment stuck" finds "invoice abhi tak clear nahi hua", and "electricity bill" finds "बिजली का बिल". A model runs on the phone for this; no message is sent anywhere to search it.
 
-1. Open **Settings, You and your chats, Search by meaning**.
+1. Open **Settings, Chat history, Search by meaning**.
 2. Tap **Download the model**. It is a one-time download of about 135 MB from Hugging Face; Wi-Fi is best.
 3. TaskMind then prepares your history: it cuts each chat into short stretches of conversation and gives each one a vector. The card shows how far it has got.
 
@@ -505,7 +463,7 @@ A large history takes a while on a phone. With TaskMind open it goes fastest; ot
 
 ### Search my chats
 
-Tap **Search my chats** at the top of the Twin tab to look through your imported WhatsApp history and kept messages yourself.
+Tap **Search my chats** at the top of Ask TaskMind (also **Chats** on the People screen) to look through your imported WhatsApp history and kept messages yourself.
 
 - Type a word, a name or a short question. Messages holding most of your words come first, newest first among equals. Hindi in Devanagari works like English.
 - With search by meaning on, a question of two or more words also shows chats **close in meaning**, at the top, even when they share no words with it.
@@ -518,7 +476,7 @@ Each question, plan or nudge draft is one AI call. A question goes to your AI pr
 
 ## Email
 
-TaskMind reads email two ways: from your mail app's notifications (on by default, any account, no setup), and, if you connect it, from your mailbox directly for the full text and your sent mail. Both are in **Settings, Email**, and every task found lands in the Inbox like any other.
+TaskMind reads email two ways: from your mail app's notifications (on by default, any account, no setup), and, if you connect it, from your mailbox directly for the full text and your sent mail. Both are in **Settings, Email**, and every task found waits on Confirm like any other.
 
 ### Way 1: mail-app notifications (no setup)
 
@@ -547,7 +505,7 @@ Connecting reads each new mail in full, even with notifications off, plus the pr
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| Also read what I send | On | Reads sent mail that promises something ("I'll send it by Friday") so your own commitments reach the Inbox |
+| Also read what I send | On | Reads sent mail that promises something ("I'll send it by Friday") so your own commitments reach Confirm |
 | Only mail addressed to me | On | Skips mail where you are not in To or Cc, such as lists and group aliases |
 | Check every | 3 hours | Hour, 3 hours, 6 hours or once a day |
 | Your other addresses | None | Aliases or a work address forwarded here, so mail to them counts as mail to you |
@@ -599,7 +557,7 @@ Recordings made before you set TaskMind up are ignored, so an old backlog is nev
 
 Call audio can be turned into words on the phone itself, with TinyASR, a free speech engine from Telegram. It is off unless you turn it on.
 
-1. Open **Settings, Advanced, AI providers** and find **Transcribe calls on this phone**.
+1. Open **Settings, Calls** and find **Transcribe calls on this phone**.
 2. Tap **Download** (71 MB, once; Wi-Fi is best).
 3. Turn on **Use it for calls**.
 
@@ -619,7 +577,7 @@ A call recording does not say who is speaking, so TaskMind works it out the way 
 - **A request is for the listener.** If you say "aap quote bhej dijiye", the other person sends the quote. If they say it, you do.
 - **A promise is the speaker's.** "Main kal bhej dunga" belongs to whoever said it.
 - **Names and roles.** Your own names (Settings, About you) and the name of the person on the call are given to the AI, along with who rang whom, so "Priya, can you…" points the right way.
-- **When it is unclear**, the task goes to your Inbox with the note *unclear who does this*, instead of landing on your list as yours.
+- **When it is unclear**, the task waits on Confirm with the note *unclear who does this*, instead of landing on your list as yours.
 
 A task the other person owes reads as theirs: **Priya to send the revised quote**, filed under Waiting on, and its notification says *To chase - Priya owes you*. A second AI check now also looks at who does it, and corrects it rather than dropping the task.
 
@@ -635,7 +593,7 @@ A call and a WhatsApp chat with the same person are read together. From 1.46 the
 - A person's page and the call briefing now include tasks from their calls as well as their chats.
 - A call with a priority person is treated like their chat: straight to your list, with a heads-up.
 
-Call tasks with a clear owner and a clear commitment go straight to the list; ones the AI is less sure of wait in the Inbox for your yes.
+Call tasks with a clear owner and a clear commitment go straight to the list; ones the AI is less sure of wait on Confirm for your yes.
 
 ### Settings, Calls
 
@@ -668,7 +626,7 @@ Xiaomi's HyperAI, meeting tools and other apps can produce transcripts. Copy one
 - Is call recording on in your dialer? Setup's **Check if call recording is on** tells you.
 - On Xiaomi, is **Autostart** on, and is battery optimisation off for TaskMind?
 - Is **All Files Access** granted, or a recordings folder chosen?
-- Is a speech provider key set (**Settings, Advanced, AI providers**)?
+- Is a speech provider key set (**Settings, Calls**)?
 
 Health lists any of these that are missing.
 
@@ -680,7 +638,7 @@ For everything that never arrives as a notification, such as your own thoughts, 
 
 Say or paste everything on your mind, one thing or twenty, in any order and any language. TaskMind splits it into tasks with dates, categories and priorities.
 
-1. Open it from the microphone on the Tasks tab, the Inbox, the widget, or the launcher shortcut (long-press the icon, **Brain dump**).
+1. Open it from **New** on the Tasks tab, the widget, or the launcher shortcut (long-press the icon, **Brain dump**).
 2. Tap **Speak**, or type or paste into the box. Speech uses your phone's own dictation (Indian English), so TaskMind records nothing itself.
 3. Tap **Sort it out**.
 4. Each item appears with a tick box, a **Today** chip and your categories. Untick what you do not want, set Today or an area, then tap **Add N tasks**. **Back to text** returns to the words.
@@ -691,7 +649,7 @@ Without an AI key or with cloud processing off, the list is split line by line i
 
 ### Share anything to TaskMind (from 1.47)
 
-From LinkedIn, Instagram, a browser, WhatsApp, notes or any app, tap **Share** and choose **TaskMind**. **Save to TaskMind** opens over Today with a task already filled in, so a job post, an article, an event or a message becomes a task in a few seconds.
+From LinkedIn, Instagram, a browser, WhatsApp, notes or any app, tap **Share** and choose **TaskMind**. **Save to TaskMind** opens over the Tasks tab with a task already filled in, so a job post, an article, an event or a message becomes a task in a few seconds.
 
 | What you share | The task you get |
 | --- | --- |
@@ -722,7 +680,7 @@ With calendar access on, TaskMind brings each meeting's open items to you 30 min
 
 ### Turn it on
 
-**Settings, Reminders and swipes**, switch on **Today's meetings in the morning brief**, and allow calendar access when Android asks. That one switch covers the brief, the meeting prompts and the Twin's planning.
+**Settings, Reminders, swipes and widget**, switch on **Today's meetings in the morning brief**, and allow calendar access when Android asks. That one switch covers the brief, the meeting prompts and the Twin's planning.
 
 ### What you get
 
@@ -774,21 +732,21 @@ Set your own reminder on the task screen under **When**, with **Remind me**. A s
 
 Each new-task notification shows where it was heard (WhatsApp, Call, Email) and when. Two or more bundle under one line, *3 new tasks*, that lists them; each still has its own buttons when you expand the bundle. A task you settle in the app, from Done to Drop, takes its notification with it, so the shade only holds what is still waiting for you.
 
-The brief, the wrap-up, the weekly review and the 11:30 chase reminder (**Remind me to chase people**) are switched on or off in **Settings, Reminders and swipes**. Android's own notification settings for TaskMind control sound and vibration per kind. From 1.38 each kind has its own category there: **Tasks captured**, **Priority tasks**, **Reminders** (with meeting prep), **Follow-ups** (who to chase, and "anything you agreed?" after a call or meeting), **Caller briefing**, **Daily brief** and **App updates**.
+The brief, the wrap-up, the weekly review and the 11:30 chase reminder (**Remind me to chase people**) are switched on or off in **Settings, Reminders, swipes and widget**. Android's own notification settings for TaskMind control sound and vibration per kind. From 1.38 each kind has its own category there: **Tasks captured**, **Priority tasks**, **Reminders** (with meeting prep), **Follow-ups** (who to chase, and "anything you agreed?" after a call or meeting), **Caller briefing**, **Daily brief** and **App updates**.
 
 ### The home-screen widget
 
 Long-press your home screen, choose Widgets, and drag **TaskMind** out.
 
-- It shows your list, not the Inbox: Today's tasks first, then by date. A task's steps live inside it, not on the widget.
-- The top line counts what is overdue and due today. **N in Inbox** opens the Inbox.
+- It shows your own tasks (not what waits on Confirm or on others): today's first, then by date. A task's steps live inside it, not on the widget.
+- The top line counts what is overdue and due today. **N to confirm** opens Confirm.
 - Tick a row to complete it; tap it to open the task.
 - **+** opens a new task; the microphone opens a brain dump.
-- Eight tasks show at a time, with arrows to page. Turn on **Scroll the widget** in **Settings, Reminders and swipes** to scroll instead.
+- Eight tasks show at a time, with arrows to page. Turn on **Scroll the widget** in **Settings, Reminders, swipes and widget** to scroll instead.
 
 ### Launcher shortcuts
 
-Long-press the TaskMind icon for **Brain dump**, **Inbox** and **Plan my day**. Drag one onto the home screen to keep it there.
+Long-press the TaskMind icon for **Brain dump**, **To confirm** and **Plan my day**. Drag one onto the home screen to keep it there.
 
 ## Categories, matters, people and routines
 
@@ -809,7 +767,7 @@ A category says which part of your life a task belongs to: **Work**, **Personal*
 - **Add your own** while saving a task: in the **Category** row, tap **+ New**, type a name and tap **Add**. Or open **Settings, Routines and categories** and type them separated by commas (up to 10), then **Save**.
 - **File a task** when you add it (the **Category** row of the New task and Save to TaskMind sheets), or open it later and tap a category chip. Tap the chosen chip again to clear it. Every captured task and brain-dump item is filed under one of your categories, and only ever under one on your list.
 - **File several at once.** Long-press a task to start selecting, pick more, then tap the **category** icon in the bar at the top and choose one (or **No category**). **Undo** is offered.
-- **Narrow the list.** On the Tasks tab, a row of category chips sits under the views: tap **Work**, **Job** and so on to see only those, **All** to see everything. The sliders icon still has the same choice, and **By category** grouping.
+- **Narrow the list.** In **More, Search all tasks**, a row of category chips sits under the views: tap **Work**, **Job** and so on to see only those, **All** to see everything. The sliders icon still has the same choice, and **By category** grouping.
 - **Tags** are the finer labels. Add as many as you like in the **Tags** box, for example *job* and *remote*; tap a tag to filter by it.
 - Renaming a category does not move tasks already filed under the old name. Open those and pick the new one.
 - The web page shows each task's category and filters by it. To change one, use the phone.
@@ -826,13 +784,13 @@ A matter is a project, a deal, a hire or a case: anything that will produce more
 
 ### Priority people and groups
 
-Mark the people and groups whose asks you must never miss: **Settings, You and your chats, Priority people and groups** (type a name and tap the matching chat), or the **Priority** switch at the top of a person's page.
+Mark the people and groups whose asks you must never miss: **Settings, People and groups, Priority people and groups** (type a name and tap the matching chat), or the **Priority** switch at the top of a person's page.
 
 For a priority chat:
 
 - Every message in a priority group is read, whatever your group rule says.
 - The AI is told the chat matters, so a borderline ask is treated as a task rather than dropped.
-- Its tasks skip the Inbox and are never left as a quiet maybe: they go straight onto your list at **High** priority or above.
+- Its tasks skip Confirm and are never left as a quiet maybe: they go straight onto your list at **High** priority or above.
 - The alert comes at once, on top of the screen, in its own **Priority tasks** notification category, even if another task alerted a moment ago.
 - Each morning, after WhatsApp's nightly backup has been read, TaskMind checks these chats for messages that no notification showed you (a muted chat, a message rolled into a summary, a phone that held the app back) and reads those too. They appear marked *from the backup*.
 
@@ -840,12 +798,12 @@ A chat you have muted in WhatsApp shows no notification, so TaskMind only sees i
 
 ### People
 
-The **People** view in the Tasks tab lists everyone you have something open with, busiest first. Each row reads like *You owe 2, they owe you 1 - Send the revised deck*, where the last part is the soonest item between you.
+**More, People** lists everyone you have something open with, busiest first. Each row reads like *You owe 2, they owe you 1 - Send the revised deck*, where the last part is the soonest item between you.
 
 - Tap a person to open their page. It shows what you owe them and what they owe you (tap one to open it), then your chat with them from your WhatsApp history: how many messages, since when, the newest ones, and **Search this chat**. **Ask the Twin** asks what is going on with them.
 - The chat is found by the person's name. If they are saved under a different name in your phone, the page says it found no chat; the tasks still show.
 - Open it before a call or a meeting: it is the whole relationship on one line.
-- **Waiting on** shows only what people owe you. The Twin's **Who owes me what?** answers the same question and offers a nudge for each.
+- The **Waiting** tab shows only what people owe you. The Twin's **Who owes me what?** answers the same question and offers a nudge for each.
 
 ### Routines
 
@@ -862,7 +820,7 @@ Tick a routine off and the next one appears with the same gap between reminder a
 
 ## Teaching TaskMind
 
-TaskMind gets better the more it knows about you. Almost all of it lives in **Settings, You and your chats**, and every change applies to the very next message.
+TaskMind gets better the more it knows about you. Most of it lives in **Settings**, under **About you**, **People and groups** and **How many tasks**, and every change applies to the very next message.
 
 ### About you
 
@@ -886,7 +844,7 @@ This is what lets TaskMind tell a request to you from a request between two coll
 | Choice | What happens |
 | --- | --- |
 | Read every message | Every group message is read. Accurate, but noisy in busy groups. |
-| Only when I'm involved (default) | Messages with your name, an @mention of you, or addressed to the whole group. From 1.41 also asks and promises that name nobody ("please share the deck by 5"), for the AI to judge. Colleagues asking each other by name are skipped, and listed under **Not yet tasks** so you can still read any that matter. |
+| Only when I'm involved (default) | Messages with your name, an @mention of you, or addressed to the whole group. From 1.41 also asks and promises that name nobody ("please share the deck by 5"), for the AI to judge. Colleagues asking each other by name are skipped, and listed under **Skipped and dropped** so you can still read any that matter. |
 | Ignore group chats | No group is read. One-to-one messages and calls still are. |
 
 Android gives no reliable "you were mentioned" signal, so **Only when I'm involved** will occasionally miss one. For a group that should always or never be read, use **Groups with their own rule**: type the group's name exactly as WhatsApp shows it, then tap **Always read** or **Never read**.
@@ -897,7 +855,7 @@ Android gives no reliable "you were mentioned" signal, so **Only when I'm involv
 
 ### Work and personal
 
-**People and chats** lists every person and group TaskMind has captured a task from. Tap **Work** or **Personal** beside each; tap the chosen one again to clear it (shown as Both). Then use the sliders icon in the Tasks tab to see only work or only personal tasks.
+**People and chats** lists every person and group TaskMind has captured a task from. Tap **Work** or **Personal** beside each; tap the chosen one again to clear it (shown as Both). Then use the sliders icon in Search all tasks to see only work or only personal tasks.
 
 - Sorting a name moves all of its tasks, including ones captured months ago.
 - A group beats a person when they disagree: a work contact writing in the family group is personal.
@@ -910,7 +868,7 @@ Android gives no reliable "you were mentioned" signal, so **Only when I'm involv
 | Balanced (default) | 80% | 50% | Real commitments; maybes wait for one look |
 | More | 70% | 40% | Catches more, with more maybes to sort |
 
-Anything below the Maybes line is logged and dropped. Pick **More** for weeks when missing something is worse than a longer Inbox.
+Anything below the Maybes line is logged and dropped. Pick **More** for weeks when missing something is worse than a longer list on Confirm.
 
 Below the choice, **Instant first read on the phone** switches the instant first read on or off (see How capture works). It is on unless you turn it off. With **Fewer** it stays out of the way, since a read made on the phone is never that sure.
 
@@ -935,7 +893,7 @@ Tap **Use this rule** or **No**; an idea you said no to is never suggested again
 
 Nothing here needs changing for everyday use.
 
-- **Settings, Advanced, Accuracy** sets the two thresholds by hand (**Create a task at or above** and **Ask me (Maybes) at or above**; from 1.43 the value you set is the value used, to two decimals - before, a few values such as 0.75 or 0.30 were silently read as an older preset), how exactly the quoted words must match for messages, pasted transcripts and calls, and the **Second-opinion pass** (on by default: a second AI call reviews each candidate, at the cost of one extra call). **Reset to defaults** undoes it all.
+- **Settings, How many tasks, Accuracy** sets the two thresholds by hand (**Create a task at or above** and **Ask me (Maybes) at or above**; from 1.43 the value you set is the value used, to two decimals - before, a few values such as 0.75 or 0.30 were silently read as an older preset), how exactly the quoted words must match for messages, pasted transcripts and calls, and the **Second-opinion pass** (on by default: a second AI call reviews each candidate, at the cost of one extra call). **Reset to defaults** undoes it all.
 - **Prompts** (in Health, under Diagnostics) shows the exact instructions the AI follows for messages, calls, email and the second opinion. **Read and edit** changes one, effective on the next message; **Reset** puts it back. Keep the reply format and the quoting rule intact, or tasks start being thrown away.
 
 ## The web page
@@ -947,7 +905,7 @@ The web page is a private copy of your task list that you can open on a laptop. 
 | Sent to the web page | Never sent |
 | --- | --- |
 | Task titles, dates, priority, notes and tags | The full text of your messages and email |
-| Area, today's list and whether a task is still in the Inbox | Call recordings and transcripts |
+| Area, today's list and whether a task is still waiting to be confirmed | Call recordings and transcripts |
 | Matters, with their one-line summary | About you, and your AI keys |
 | From 1.50, the names of the people your tasks came from, with the number your contacts have for them, so a follow-up can open in WhatsApp | Anyone else in your contacts |
 | Who or what a task came from, and the short quoted words | Anything you have not turned into a task |
@@ -963,13 +921,13 @@ There is no place in the web database for full message text or transcripts, so t
 3. **Your login.** Authentication, Users, Add user, Create new user. Tick **Auto Confirm User**. The phone and the browser both sign in with this one account.
 4. **Two values.** From Project Settings, API, copy the **Project URL** and the **anon** (publishable) key. Never use the `service_role` key anywhere.
 5. **The page.** On Vercel, import the repository from GitHub, set **Root Directory** to `web`, and add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` with the two values. Tick Production, Preview and Development for both, then **Deploy**.
-6. **The phone.** Open **Settings, Privacy and security, Web access**. Paste the Project URL and the key, enter the email and password from step 3, and tap **Connect**. It sends everything and tells you how many tasks went.
+6. **The phone.** Open **Settings, Your data and web, Web access**. Paste the Project URL and the key, enter the email and password from step 3, and tap **Connect**. It sends everything and tells you how many tasks went.
 
 Open the address Vercel gives you (like `taskmind-xyz.vercel.app`) and sign in with the same email and password.
 
 ### What you can do there
 
-From 1.40 the web page looks and works like the phone, with the same four tabs: **Today**, **People**, **Ask** and **Tasks** (along the top on a laptop, along the bottom on a phone). Your initials at the top right hold **Refresh** and **Sign out**, and **New** at the bottom right adds a task.
+The web page uses the same look as the phone and keeps its own four tabs (the phone's 1.55 tabs have not reached the web yet): **Today**, **People**, **Ask** and **Tasks** (along the top on a laptop, along the bottom on a phone). Your initials at the top right hold **Refresh** and **Sign out**, and **New** at the bottom right adds a task.
 
 - **Today**:
   - Says when the phone last sent its tasks. If that was more than six hours ago, the line turns red; open TaskMind on the phone to sync.
@@ -985,7 +943,7 @@ From 1.40 the web page looks and works like the phone, with the same four tabs: 
 - Each person has the same initials and badge colour as on the phone.
 - **Look:** press your initial at the top right, then **Look**, to choose colour, text size, spacing, and light or dark for that browser.
 - **Theirs** and **Mine** reach the phone at its next sync, where the title is reworded to match (*Priya to send the revised quote*).
-- The **Ask** tab asks your Twin from the laptop. Type a question (or tap a suggestion) and press **Ask**. Your phone picks it up, usually within a minute while it is on and online, answers it with everything it knows (your tasks, calendar, matters and memory), and the answer appears on the page with the tasks it names and, under **From your messages**, the short snippets it used. Changes the Twin suggests are applied on the phone, never from the web: ask again in the phone's Twin tab to review them. Needs `schema_v6.sql` (the page says so if it has not been run).
+- The **Ask** tab asks your Twin from the laptop. Type a question (or tap a suggestion) and press **Ask**. Your phone picks it up, usually within a minute while it is on and online, answers it with everything it knows (your tasks, calendar, matters and memory), and the answer appears on the page with the tasks it names and, under **From your messages**, the short snippets it used. Changes the Twin suggests are applied on the phone, never from the web: ask again in Ask TaskMind on the phone to review them. Needs `schema_v6.sql` (the page says so if it has not been run).
 
 Dates on the web page are read as Indian time, the same as on the phone.
 
@@ -1005,7 +963,7 @@ The PM Workspace app (a separate project-management page you may also run) uses 
 - Moving a task to another project there files it under the matching matter here, once you have paired that project with a matter in the PM app's sync settings. A move to a matter you have since deleted on the phone is ignored, and nothing is ever unfiled from the web.
 - Status, title, notes, dates and priority travel both ways, as they do with the web page. The later change wins.
 
-**Settings, Privacy and security, Web access** on the phone shows when it last sent, plus these controls: **Keep the web page up to date** (the main switch), **Also check every** (5, 10, 15, 30 minutes or 1 hour), **Sync now**, **Start over** (sends and reads everything again; nothing is lost), and **Disconnect**.
+**Settings, Your data and web, Web access** on the phone shows when it last sent, plus these controls: **Keep the web page up to date** (the main switch), **Also check every** (5, 10, 15, 30 minutes or 1 hour), **Sync now**, **Start over** (sends and reads everything again; nothing is lost), and **Disconnect**.
 
 ### If it does not work
 
@@ -1022,7 +980,7 @@ To remove the web copy completely, drop the tables in Supabase (the commands are
 
 ## Privacy, security and cost
 
-TaskMind keeps your data on the phone and sends only what a job needs, only to services you chose. Capture stays off until you tick **Send my message text and call audio to the cloud provider I configure** in **Settings, Privacy and security**. The task list works either way.
+TaskMind keeps your data on the phone and sends only what a job needs, only to services you chose. Capture stays off until you tick **Send my message text and call audio to the cloud provider I configure** in **Settings, Lock and privacy**. The task list works either way.
 
 ### What leaves the phone, and where it goes
 
@@ -1045,11 +1003,11 @@ Screenshots are read on the phone; the picture itself is never uploaded. Free ti
 
 ### What is kept on the phone, and for how long
 
-In **Settings, Privacy and security, Keeping and deleting**:
+In **Settings, Your data and web, Keeping and deleting**:
 
 - **Keep messages, transcripts and recordings for** 7, 30 (default) or 90 days. After that they are deleted. Your tasks are never deleted with them; each keeps its quote and source.
 - **Delete a recording once it is transcribed** (off by default).
-- **Clear unanswered review items after** 3, 7 (default), 14 or 30 days, or never. Cleared maybes move to Dropped, where you can still bring one back.
+- **Clear unanswered review items after** 3, 7 (default), 14 or 30 days, or never. Cleared maybes move to Skipped and dropped, where you can still bring one back.
 - **Erase everything** empties TaskMind in one tap, tasks included: a fresh start (see Starting over, below).
 - **Erase messages and transcripts, keep tasks** removes every stored message, transcript and log line now. Tasks stay, each with its quote and source.
 - **Delete dropped tasks for good** (from 1.49, shown when there are any) removes the tasks you dropped or deleted. Until then they can be put back; afterwards they cannot. If the web page or PM Workspace is connected, one dropped since the last sync waits for the next one, so that it closes there too.
@@ -1060,7 +1018,7 @@ The Twin's **Search my messages** can only find what is still kept, so a 7-day s
 
 **Erase everything** gives you a clean slate: confirm once and TaskMind is empty, ready for the next message.
 
-- **Goes:** every task, Inbox item and matter; every stored message, mail and call transcript; the activity log and the record of model calls; what TaskMind learned from your corrections; the Twin's record of changes; the copy on the web page, at its next sync.
+- **Goes:** every task, unconfirmed item and matter; every stored message, mail and call transcript; the activity log and the record of model calls; what TaskMind learned from your corrections; the Twin's record of changes; the copy on the web page, at its next sync.
 - **Stays:** settings and API keys; connected email and web accounts; which apps, groups and people TaskMind reads; the rules you approved; your call recordings, in the phone's recorder folder.
 
 Nothing from before comes back: notifications still in the shade and calls already in the call log are not read again, and email remembers what it has read. Recordings stay because they belong to the phone's recorder; with **Delete a recording once it is transcribed** on, the ones TaskMind still holds go too. Export everything to a file first (Backing up, below) if you may want your tasks again.
@@ -1078,7 +1036,7 @@ The lock protects against someone picking up your unlocked phone. Your data is a
 
 ### Keys and passwords
 
-Your AI keys, the web sign-in and your mailbox app password are stored encrypted, locked to this phone. If the phone cannot offer that storage, TaskMind keeps them only until Android closes the app, never in an ordinary file, and a card on the same page says so and explains what to do. **Clear both API keys** under **Settings, Advanced, AI providers** removes the AI keys.
+Your AI keys, the web sign-in and your mailbox app password are stored encrypted, locked to this phone. If the phone cannot offer that storage, TaskMind keeps them only until Android closes the app, never in an ordinary file, and a card on the same page says so and explains what to do. **Clear both API keys** under **Settings, AI keys and models** removes the AI keys.
 
 ### Backing up and moving phones
 
@@ -1103,7 +1061,7 @@ Free tiers run out. Groq's free tier, for example, allows a fixed number of toke
 **To set it up:**
 
 1. Make a free account at openrouter.ai and create an API key under **Keys**.
-2. In **Settings, Advanced, AI providers**, find the **Backup provider** card (below the main one).
+2. In **Settings, AI keys and models**, find the **Backup provider** card (below the main one).
 3. Paste the key and tap **Save**. The base URL and model are filled in for you (`openai/gpt-oss-120b:free`, the same model Groq runs, free on OpenRouter).
 4. Tap **Test backup**. You want a green **OK**.
 
@@ -1119,7 +1077,7 @@ Free tiers run out. Groq's free tier, for example, allows a fixed number of toke
 
 ## Health and troubleshooting
 
-**Health** is where TaskMind tells you whether it is working. Open it from **Settings, Advanced, Health and diagnostics**. **Refresh** at the top checks everything again.
+**Health** is where TaskMind tells you whether it is working. Open it from **Settings, Health and updates, Health and diagnostics**. **Refresh** at the top checks everything again.
 
 ### The Health screen, top to bottom
 
@@ -1176,14 +1134,14 @@ On Xiaomi, Redmi and POCO phones, also turn on **Autostart**: Settings, Apps, Pe
 
 | Problem | Fix |
 | --- | --- |
-| Nothing is captured at all | On Health: tick the privacy setting if Capture is off; **Fix** Notification access; add a key under **Settings, Advanced, AI providers** and tap **Test connection** |
+| Nothing is captured at all | On Health: tick the privacy setting if Capture is off; **Fix** Notification access; add a key under **Settings, AI keys and models** and tap **Test connection** |
 | One app's messages never become tasks | Switch it on in **Which apps to read**. Muted chats and chats open on screen send no notification. |
 | Requests between colleagues become your tasks | Add your names, choose **Only when I'm involved**, and tap **Not mine** when it happens |
 | Too many things that are not tasks | Add an Ignore line to About you, choose **Fewer**, accept rule ideas, use **Not mine** |
 | Real requests are missed | Choose **More**, read the Activity log at DEBUG, run **Test task creation** |
 | Captures pile up under Captures waiting | Check **Model calls** for the error, fix it, then **Retry blocked captures now**. Captures that waited offline are read as soon as the network is back. |
 | Capture stops overnight or when the app is closed | Turn battery optimisation off; on Xiaomi, turn on Autostart |
-| "bad response: model output was not JSON: null", or "the model sent no answer" | A reasoning ("thinking") model, such as NVIDIA's Nemotron or Qwen3, spent its whole output limit thinking and never wrote the answer | From 1.46.1 TaskMind asks these models not to think, gives them more room if they still do, and says plainly when a model sends nothing. If it still happens, pick a non-reasoning model (for NVIDIA: a Llama or Mistral instruct model), and use **Test connection** in Settings, AI to check it |
+| "bad response: model output was not JSON: null", or "the model sent no answer" | A reasoning ("thinking") model, such as NVIDIA's Nemotron or Qwen3, spent its whole output limit thinking and never wrote the answer | From 1.46.1 TaskMind asks these models not to think, gives them more room if they still do, and says plainly when a model sends nothing. If it still happens, pick a non-reasoning model (for NVIDIA: a Llama or Mistral instruct model), and use **Test connection** in Settings, AI keys and models to check it |
 | Tasks sit in the queue, or new messages never become tasks, and **Read now** seems to do nothing | Before 1.46.2, a message whose first read failed (a rate limit, a dropped connection, a model that sent nothing) was closed as "already read" when it was retried, so it was never read. **Read now** also only woke the queue, which skipped anything on a retry timer or in a "chat still talking" wait | From 1.46.2 a failed read no longer marks the message as read, and **Read now** sends every waiting message to the AI at once and reports the result. It also puts back messages from the last three days that were wrongly closed this way. If it reports a reason (a rate limit, a rejected key, no internet), that is what to fix |
 | "Web sync failed: Sign-in expired: HTTP 400 - Invalid Refresh Token: Refresh Token Not Found" | The server ended the phone's sign-in. Almost always a **Sign out** in the TaskMind web page or the PM app: before 1.47.1 / PM's matching update, those buttons signed out **every** device, this phone included | Open **Settings, Web access** and enter your password again (the address, key and email are kept; your tasks are safe). From 1.47.1 the phone says "Signed out by the server" once instead of repeating the error, and the web **Sign out** buttons end only that browser. PM's **Sign out everywhere** still ends the phone's session on purpose |
 | "model output was not JSON: {"reasoning": ..." (the text stops mid-sentence) | The model's answer ran past its output limit and was cut off | From 1.47.1 the limit is higher, the model is asked for a one-line reasoning, and a cut-off answer is asked for again with more room |
@@ -1197,7 +1155,7 @@ On Xiaomi, Redmi and POCO phones, also turn on **Autostart**: Settings, Apps, Pe
 
 Every release stays on the [Releases page](https://github.com/notrishabhjain/tm2/releases). Android will not install an older version over a newer one, so going back takes four steps:
 
-1. **Export tasks to a file**, choosing **Everything** (Settings, Privacy and security, Your data).
+1. **Export tasks to a file**, choosing **Everything** (Settings, Your data and web).
 2. Uninstall TaskMind.
 3. Download and install the older APK from the Releases page.
 4. Go through setup, enter your keys again, and **Restore from a backup**.
@@ -1208,8 +1166,8 @@ The backup holds tasks only, so redo any settings you had changed. For whoever m
 
 ### A day with TaskMind
 
-1. **9:00, the morning brief.** Tap **Plan my day**, untick anything you disagree with, and apply. Then clear the Inbox: **Today**, **Later** or **Drop** on each card. Two minutes.
-2. **During the day.** Work from the Today view and tick things off. Capture runs on its own. When something is on your mind, tap the microphone and say it. When something arrives outside a notification, share it or screenshot it to TaskMind.
+1. **9:00, the morning brief.** Tap **Plan my day**, untick anything you disagree with, and apply. Then clear Confirm: **Yes, add** or **No** on each card. Two minutes.
+2. **During the day.** Work from the Today view and tick things off. Capture runs on its own. When something is on your mind, tap **New**, **Brain dump**, and say it. When something arrives outside a notification, share it or screenshot it to TaskMind.
 3. **11:30.** If someone's promise has gone quiet, **Draft a nudge**, change a word, and send it yourself.
 4. **Around meetings.** Read the prep note before; after, say what was agreed when TaskMind asks.
 5. **18:30, the wrap-up.** **Move all to tomorrow** for what slipped, and **Look at N maybes**.
@@ -1219,24 +1177,25 @@ The backup holds tasks only, so redo any settings you had changed. For whoever m
 
 | To | Do this |
 | --- | --- |
-| Add a task by hand | Tasks, **New task**, and type it in plain words ("Pay Sharma ji kal") |
-| Empty your head | Microphone in the Tasks tab, or long-press the app icon, **Brain dump** |
-| Plan today | Twin, **Plan my day**, or long-press the app icon, **Plan my day** |
-| Plan the week | Twin, **Plan my week** |
-| See who owes you | Tasks, **Waiting on**, or ask the Twin **Who owes me what?** |
+| Add a task by hand | Tasks, **New**, **Type a task**, and type it in plain words ("Pay Sharma ji kal") |
+| Empty your head | Tasks, **New**, **Brain dump**, or long-press the app icon, **Brain dump** |
+| Plan today | More, Ask TaskMind, **Plan my day**, or long-press the app icon, **Plan my day** |
+| Plan the week | More, Ask TaskMind, **Plan my week** |
+| See who owes you | The **Waiting** tab, or ask the Twin **Who owes me what?** |
 | Chase someone | **Draft a nudge** on the task, or **Nudge** in the Twin |
 | Finish a task | Tick it, or swipe right |
 | Push a task to tomorrow | Swipe left (snooze a day) |
 | Act on several tasks | Long-press one, select the rest |
 | Fix a wrong task | Open it and tap **Not mine**, or edit it |
-| Undo something TaskMind did | Twin, **What TaskMind changed**, **Undo** |
-| Get back something you dropped | Inbox, **Dropped**, put it back |
-| Check nothing slipped through | Inbox, bottom of the list, **Did I miss anything?** |
+| Undo something TaskMind did | Ask TaskMind, **What TaskMind changed**, **Undo** |
+| Get back something you dropped | More, Skipped and dropped, **Dropped or set aside** |
+| Check nothing slipped through | More, Skipped and dropped |
 | Find an old conversation | Ask the Twin, with **Search my messages when I ask** on |
-| Check it is working | Settings, Advanced, **Health and diagnostics** |
+| Check it is working | Settings, Health and updates, **Health and diagnostics** |
 | Change colour, text size or spacing | Settings, **Look** |
-| Change what the swipes do | Settings, Reminders and swipes, **Swipe on a task** |
-| Start over with nothing in it | Settings, Privacy and security, Keeping and deleting, Erase everything |
+| Change what the swipes do | Settings, Reminders, swipes and widget, **Swipe on a task** |
+| Start over with nothing in it | Settings, Your data and web, Keeping and deleting, Erase everything |
+| Find a setting | Settings, type in **Search settings** |
 
 ### Glossary
 
@@ -1247,8 +1206,8 @@ The backup holds tasks only, so redo any settings you had changed. For whoever m
 | Brief | The 9:00 morning notification; the wrap-up is its 18:30 evening counterpart |
 | Capture | TaskMind noticing a commitment in a message, call, email or screenshot |
 | Confidence | How sure the AI is that something is a task; it decides between your list, Maybes and nothing |
-| Dropped | Inbox items and maybes you said no to, kept so you can change your mind |
-| Inbox | Where every captured task waits for your Today, Later or Drop |
+| Confirm | The tab where every captured task waits for your yes or no |
+| Dropped | What you said no to, kept so you can change your mind |
 | Matter | An ongoing piece of work, such as a deal or a hire, that groups related tasks |
 | Maybe | Something TaskMind was not sure about; it waits for your yes or no |
 | Not mine | Telling TaskMind a task was meant for someone else. It removes the task and teaches TaskMind. |
@@ -1256,8 +1215,8 @@ The backup holds tasks only, so redo any settings you had changed. For whoever m
 | Quoted words (evidence) | The exact words from the message that justify a task, checked against the original |
 | Routine | A task that repeats, like rent, with a reminder days before it is due |
 | Rule | An instruction TaskMind follows when reading, suggested by it or written by you |
-| Today list | The short list you choose each morning; the rest waits in Agenda |
-| Twin | The tab that answers questions about your work, plans your day and proposes changes for you to approve |
+| Today list | The short list you choose each morning; the rest waits under Upcoming |
+| Twin | Ask TaskMind, under More: it answers questions about your work, plans your day and proposes changes for you to approve |
 | Waiting on | A promise someone made to you, kept so you know whom to chase |
 
 TaskMind is built to be trusted rather than watched: nothing reaches your list without you, every change it makes can be undone, and Health always says whether it is working.
