@@ -5,14 +5,17 @@ import type { Session } from "@supabase/supabase-js";
 import { isConfigured, supabase } from "@/lib/supabase";
 import type { Matter, NewTask, ReviewItem, Task } from "@/lib/types";
 import { addTask } from "@/lib/mutations";
-import { initials } from "@/lib/people";
+import { isWaitingOn } from "@/lib/relate";
 import TwinPanel from "./TwinPanel";
 import { relative } from "@/lib/format";
 import { TaskForm } from "./TaskRow";
 import { NotConfigured, Login } from "./SignIn";
 import type { IconName } from "./icons";
 import { PersonContext, Icon, PageTitle } from "./parts";
-import { TodayView } from "./TodayView";
+import { TasksTab } from "./TasksTab";
+import { ConfirmTab, MAYBE_DONE } from "./ConfirmTab";
+import { WaitingTab } from "./WaitingTab";
+import { MoreTab, type MorePage } from "./MoreTab";
 import { PeopleView } from "./PeopleView";
 import { TasksView } from "./TasksView";
 import { LookPanel } from "./LookPanel";
@@ -41,20 +44,21 @@ export default function Page() {
 }
 
 /**
- * The same four places as the phone (v1.40): Today to decide and do, People
- * for who owes what, Ask for the Twin, Tasks for everything.
+ * The same four places as the phone (v1.55): what you said yes to, what needs
+ * your yes, what others owe you, and everything else.
  */
-type Tab = "today" | "people" | "ask" | "tasks";
+type Tab = "tasks" | "confirm" | "waiting" | "more";
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: "today", label: "Today", icon: "house" },
-  { id: "people", label: "People", icon: "users" },
-  { id: "ask", label: "Ask", icon: "sparkles" },
   { id: "tasks", label: "Tasks", icon: "square-check" },
+  { id: "confirm", label: "Confirm", icon: "circle-check" },
+  { id: "waiting", label: "Waiting", icon: "hourglass" },
+  { id: "more", label: "More", icon: "menu" },
 ];
 
 function Dashboard({ email }: { email: string }) {
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>("tasks");
+  const [page, setPage] = useState<MorePage | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [queued, setQueued] = useState<NewTask[]>([]);
@@ -62,14 +66,13 @@ function Dashboard({ email }: { email: string }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [looking, setLooking] = useState(false);
   useEffect(() => watchLook(), []);
   // v1.41: a person's name anywhere on the page opens their page.
   const [person, setPerson] = useState<string | null>(null);
   const openPerson = useCallback((name: string) => {
     setPerson(name);
-    setTab("people");
+    setTab("more");
+    setPage("people");
   }, []);
 
   const load = useCallback(async () => {
@@ -127,15 +130,22 @@ function Dashboard({ email }: { email: string }) {
   );
   const active = useMemo(() => allActive.filter((t) => t.inbox !== true), [allActive]);
 
-  // One number for "to decide", here and on the phone: new tasks and the unsure ones.
-  const toDecide = inbox.length + reviews.filter((r) => !r.web_decision).length;
+  const mine = useMemo(() => active.filter((t) => !isWaitingOn(t)), [active]);
+  const waiting = useMemo(() => active.filter((t) => isWaitingOn(t)), [active]);
+  const finished = useMemo(() => active.filter((t) => t.tags.includes(MAYBE_DONE)), [active]);
+  const done = useMemo(
+    () => tasks.filter((t) => (t.status === "COMPLETED" || t.status === "ARCHIVED") && !t.parent_task_id)
+      .sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? "")),
+    [tasks],
+  );
+
+  // One number on Confirm, here and on the phone.
+  const toConfirm = inbox.length + reviews.filter((r) => !r.web_decision).length + finished.length;
 
   const lastSync = useMemo(() => {
     const stamps = [...tasks, ...reviews].map((r) => r.synced_at).filter(Boolean);
     return stamps.length ? stamps.reduce((a, b) => (a > b ? a : b)) : null;
   }, [tasks, reviews]);
-
-  const initialsOf = initials(email.split("@")[0].replace(/[._-]+/g, " "));
 
   return (
     <PersonContext.Provider value={openPerson}>
@@ -150,46 +160,30 @@ function Dashboard({ email }: { email: string }) {
               aria-current={tab === t.id ? "page" : undefined}
               onClick={() => {
                 setTab(t.id);
-                if (t.id === "people") setPerson(null);
+                setPage(null);
+                setAdding(false);
+                window.scrollTo(0, 0);
               }}
             >
               <span className="tab-pill">
                 <Icon name={t.icon} size={24} />
-                {t.id === "today" && toDecide > 0 && <span className="count" aria-label={`${toDecide} to decide`}>{toDecide}</span>}
+                {t.id === "confirm" && toConfirm > 0 && <span className="count" aria-label={`${toConfirm} to confirm`}>{toConfirm}</span>}
               </span>
               <span className="tab-label">{t.label}</span>
             </button>
           ))}
         </nav>
-        <div className="spacer" />
-        <div className="me">
-          <button className="avatar" aria-label="Account" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
-            {initialsOf}
-          </button>
-          {menu && (
-            <div className="menu" role="menu">
-              <div className="menu-who">{email}</div>
-              <button role="menuitem" onClick={() => { setMenu(false); void load(); }}>
-                <Icon name="refresh-cw" />
-                Refresh
-              </button>
-              <button role="menuitem" onClick={() => { setMenu(false); setLooking(true); window.scrollTo(0, 0); }}>
-                <Icon name="sliders-horizontal" />
-                Look
-              </button>
-              <button role="menuitem" onClick={() => void supabase.auth.signOut({ scope: "local" })}>
-                <Icon name="log-out" />
-                Sign out
-              </button>
-            </div>
-          )}
-        </div>
       </div></header>
       <main className="shell">
 
       {error && <div className="error" role="alert"><Icon name="triangle-alert" /><span>{error}</span></div>}
 
-      {looking && <LookPanel onClose={() => setLooking(false)} />}
+      {tab === "tasks" && !loading && (!lastSync || Date.now() - new Date(lastSync).getTime() > 6 * 60 * 60 * 1000) && (
+        <button className="pulse warn" onClick={() => void load()} title="Check again now">
+          <Icon name="triangle-alert" />
+          {lastSync ? `Phone last sent ${relative(lastSync)}` : "Your phone has not sent anything yet"}. Open TaskMind on the phone to sync.
+        </button>
+      )}
 
       {adding && (
         <TaskForm
@@ -201,33 +195,38 @@ function Dashboard({ email }: { email: string }) {
         />
       )}
 
-      {loading && tab !== "ask" ? (
-        <div className="empty">Loading…</div>
-      ) : tab === "today" ? (
-        <TodayView
-          inbox={inbox}
-          active={active}
-          reviews={reviews}
-          queued={queued}
-          lastSync={lastSync}
-          mutate={mutate}
-          onSeeWaiting={() => setTab("tasks")}
-          onOpenPerson={openPerson}
-          onRefresh={() => void load()}
-        />
-      ) : tab === "people" ? (
-        <PeopleView active={active} mutate={mutate} open={person} onOpen={setPerson} />
-      ) : tab === "ask" ? (
-        <>
-          <PageTitle title="Ask" line="Your Twin answers from your phone, with the messages it used." />
-          <TwinPanel />
-        </>
-      ) : (
-        <TasksView tasks={tasks} active={active} matters={matters} mutate={mutate} />
+      {tab === "more" && page && (
+        <button className="link back" onClick={() => (page === "people" && person ? setPerson(null) : setPage(null))}>
+          <Icon name="chevron-left" />
+          {page === "people" && person ? "All people" : "More"}
+        </button>
       )}
 
-      {!adding && tab !== "ask" && (
-        <button className="fab" onClick={() => setAdding(true)}>
+      {loading && tab !== "more" ? (
+        <div className="empty">Loading…</div>
+      ) : tab === "tasks" ? (
+        <TasksTab mine={mine} done={done} queued={queued} mutate={mutate} />
+      ) : tab === "confirm" ? (
+        <ConfirmTab fresh={inbox} finished={finished} reviews={reviews} mutate={mutate} />
+      ) : tab === "waiting" ? (
+        <WaitingTab waiting={waiting} mutate={mutate} />
+      ) : page === "people" ? (
+        <PeopleView active={active} mutate={mutate} open={person} onOpen={setPerson} />
+      ) : page === "ask" ? (
+        <>
+          <PageTitle title="Ask TaskMind" line="Your phone answers, with the messages it used." />
+          <TwinPanel />
+        </>
+      ) : page === "search" ? (
+        <TasksView tasks={tasks} active={active} matters={matters} mutate={mutate} />
+      ) : page === "look" ? (
+        <LookPanel onClose={() => setPage(null)} />
+      ) : (
+        <MoreTab email={email} onOpen={(p) => { setPerson(null); setPage(p); window.scrollTo(0, 0); }} onRefresh={() => void load()} />
+      )}
+
+      {!adding && tab === "tasks" && (
+        <button className="fab" onClick={() => { setAdding(true); window.scrollTo(0, 0); }}>
           <Icon name="plus" size={24} />
           <span>New task</span>
         </button>

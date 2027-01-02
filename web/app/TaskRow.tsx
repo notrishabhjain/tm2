@@ -10,7 +10,13 @@ import { PersonContext, Icon, type Mutate, Badge, Fact } from "./parts";
 
 const PRIORITIES: Priority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
 
-export function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mutate; onOpenPerson?: (name: string) => void }) {
+export function TaskRow({ task, mutate, onOpenPerson, underToday = false }: {
+  task: Task;
+  mutate: Mutate;
+  onOpenPerson?: (name: string) => void;
+  /** the heading above already says Today, so the row does not repeat it */
+  underToday?: boolean;
+}) {
   const fromContext = useContext(PersonContext);
   const openPerson = onOpenPerson ?? fromContext;
   const [open, setOpen] = useState(false);
@@ -70,7 +76,7 @@ export function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mu
                 {name}
               </span>
             )}
-            {onToday && !completed && <span className="pill accent">Today</span>}
+            {onToday && !completed && !underToday && <span className="pill accent">Today</span>}
             {theirs && <span className="pill"><Icon name="hourglass" size={16} />Waiting on</span>}
           </span>
         </button>
@@ -90,17 +96,6 @@ export function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mu
             </div>
           )}
           {task.notes && <p className="notes">{task.notes}</p>}
-          <dl className="facts">
-            <Fact label="Due" value={fullDate(task.due_at)} />
-            <Fact label="Priority" value={priorityLabel(task.priority)} />
-            {task.area && <Fact label="Category" value={task.area} />}
-            {task.reminder_at && <Fact label="Reminder" value={fullDate(task.reminder_at)} />}
-            {task.recurrence_rule && <Fact label="Repeats" value={task.recurrence_rule} />}
-            {task.completed_at && <Fact label="Completed" value={fullDate(task.completed_at)} />}
-            {task.confidence != null && <Fact label="Confidence" value={`${Math.round(task.confidence * 100)}%`} />}
-            <Fact label="Created" value={fullDate(task.created_at)} />
-          </dl>
-
           {captured && !completed && (
             <div className="owner" role="group" aria-label="Whose move">
               <span>Whose move</span>
@@ -128,6 +123,20 @@ export function TaskRow({ task, mutate, onOpenPerson }: { task: Task; mutate: Mu
               Delete
             </button>
           </div>
+          <details className="more">
+            <summary>More details</summary>
+            <dl className="facts">
+              <Fact label="Due" value={fullDate(task.due_at)} />
+              <Fact label="Priority" value={priorityLabel(task.priority)} />
+              {task.area && <Fact label="Category" value={task.area} />}
+              {task.reminder_at && <Fact label="Reminder" value={fullDate(task.reminder_at)} />}
+              {task.recurrence_rule && <Fact label="Repeats" value={task.recurrence_rule} />}
+              {task.completed_at && <Fact label="Completed" value={fullDate(task.completed_at)} />}
+              {task.confidence != null && <Fact label="Confidence" value={`${Math.round(task.confidence * 100)}%`} />}
+              <Fact label="Created" value={fullDate(task.created_at)} />
+            </dl>
+
+          </details>
           <p className="hint">The full message or transcript stays on your phone and is not sent here.</p>
         </div>
       )}

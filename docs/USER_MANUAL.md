@@ -927,23 +927,16 @@ Open the address Vercel gives you (like `taskmind-xyz.vercel.app`) and sign in w
 
 ### What you can do there
 
-The web page uses the same look as the phone and keeps its own four tabs (the phone's 1.55 tabs have not reached the web yet): **Today**, **People**, **Ask** and **Tasks** (along the top on a laptop, along the bottom on a phone). Your initials at the top right hold **Refresh** and **Sign out**, and **New** at the bottom right adds a task.
+The web page has the same four tabs as the phone (1.55): **Tasks**, **Confirm**, **Waiting** and **More** (along the top on a laptop, along the bottom on a phone). Each task shows in one place.
 
-- **Today**:
-  - Says when the phone last sent its tasks. If that was more than six hours ago, the line turns red; open TaskMind on the phone to sync.
-  - **To decide** shows the newest captured task with **Add to list**, **Today**, **Theirs** (or **Mine**) and **Not a task**. **See all** shows every one.
-  - **Your day** lists today's tasks and anything late. **Waiting on** lists what people owe you. Under **To decide**, the ones TaskMind was not sure of ask **Is this a task?**, with **Add to list** and **Not a task**. **Waiting for your phone** lists your decisions and the tasks typed here that the phone has not picked up yet.
-- **People**: everyone with something open between you, with what you owe them and what they owe you. Tap a person for their tasks. Their chats and calls stay on the phone.
-- **Tasks**:
-  - **Agenda**, **All**, **Waiting on** and **Done**.
-  - **Search** covers titles, notes, quoted words, people and tags.
-  - **Filter** holds **By matter**, **Group related**, the categories, and the people and topics.
-  - Tick a task off or reopen it. Open one to see who said it and their words, and to switch **Whose move** between **Mine** and theirs.
-  - From an open task you can also **Edit** it (title, notes, due date and priority), put it **On today's list** or take it off, or **Delete** it.
+- **Tasks:** **Today** (what is **Late**, then what is due or planned today), **Upcoming** (**Tomorrow**, **This week**, **Later**, **No date**) and **Done**. Tick a task off, or open it to see who said it and their words, switch **Whose move**, **Edit**, put it on or off today's list, or **Delete** it; dates and other facts are under **More details**. **New task** at the bottom right adds one; until the phone picks it up it is listed under **On the way to your phone**, with **Cancel**. If the phone has not sent anything for more than six hours, a line at the top says so.
+- **Confirm:** **New tasks** (**Yes, add**, **No**, **Theirs, I am waiting**, and **Yes to all new**), **Not sure these are tasks** (**Yes, add**, **No**, **No to all**) and **Looks done** (**Mark done**, **Still open**). The number on the tab counts these. Your answers to the unsure ones show under **Waiting for your phone** until it carries them out.
+- **Waiting:** what people owe you. **Nudge** opens WhatsApp with a short follow-up already typed; you choose the chat and send it yourself. **Received** closes it.
+- **More:** **People** (what you owe each other), **Ask TaskMind**, **Search all tasks**, **Look**, **Refresh** and **Sign out**. **Search all tasks** searches titles, notes, quoted words, people and tags, with **Agenda**, **All**, **Waiting on**, **Done** and **Filter** (**By matter**, **Group related**, categories, people and topics).
 - Each person has the same initials and badge colour as on the phone.
-- **Look:** press your initial at the top right, then **Look**, to choose colour, text size, spacing, and light or dark for that browser.
+- **Look:** under **More → Look**, choose colour, text size, spacing, and light or dark for that browser.
 - **Theirs** and **Mine** reach the phone at its next sync, where the title is reworded to match (*Priya to send the revised quote*).
-- The **Ask** tab asks your Twin from the laptop. Type a question (or tap a suggestion) and press **Ask**. Your phone picks it up, usually within a minute while it is on and online, answers it with everything it knows (your tasks, calendar, matters and memory), and the answer appears on the page with the tasks it names and, under **From your messages**, the short snippets it used. Changes the Twin suggests are applied on the phone, never from the web: ask again in Ask TaskMind on the phone to review them. Needs `schema_v6.sql` (the page says so if it has not been run).
+- **More → Ask TaskMind** asks your Twin from the laptop. Type a question (or tap a suggestion) and press **Ask**. Your phone picks it up, usually within a minute while it is on and online, answers it with everything it knows (your tasks, calendar, matters and memory), and the answer appears on the page with the tasks it names and, under **From your messages**, the short snippets it used. Changes the Twin suggests are applied on the phone, never from the web: ask again in Ask TaskMind on the phone to review them. Needs `schema_v6.sql` (the page says so if it has not been run).
 
 Dates on the web page are read as Indian time, the same as on the phone.
 
